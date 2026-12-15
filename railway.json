@@ -7,6 +7,7 @@
   "deploy": {
     "healthcheckPath": "/healthz",
     "restartPolicyType": "ON_FAILURE",
-    "restartPolicyMaxRetries": 5
+    "restartPolicyMaxRetries": 5,
+    "startCommand": "node --no-warnings=ExperimentalWarning apps/control/src/server.ts"
   }
 }

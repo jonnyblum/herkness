@@ -48,7 +48,8 @@ test("import via MCP creates a project, re-import adds a version, tampered bytes
     assert.equal(bad.isError, true);
     assert.match(bad.content[0].text, /don't match/);
 
-    const page = await (await fetch(`${base}/p/${slug}`)).text();
+    assert.equal((await fetch(`${base}/o/${"x".repeat(40)}/p/${slug}`)).status, 404);
+    const page = await (await fetch(`${base}/o/${KEY}/p/${slug}`)).text();
     assert.match(page, /Last imported:/);
     assert.match(page, /mcp-push/);
   });
