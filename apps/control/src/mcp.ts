@@ -24,6 +24,8 @@ export interface McpContext {
   userId: string;
   publicBaseUrl: string;
   uploads: Map<string, PendingUpload>;
+  /** Public link for a project, if it has one. */
+  linkFor?: (p: import("../../../packages/core/src/store.ts").ProjectRow) => string | undefined;
 }
 
 export const UPLOAD_TTL_MS = 15 * 60 * 1000;
@@ -75,11 +77,11 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
     analysis ? `What I found: ${analysis.summary}` : `Format: ${acquired.format}. Detailed analysis for this format isn't available yet.`,
     ...(analysis?.findings.map(f => `${f.level === "block" ? "BLOCKING: " : f.level === "warn" ? "Review: " : "- "}${f.text}`) ?? []),
     "",
-    ...renderOutcome(outcome, stageError, consoleUrl),
+    ...renderOutcome(outcome, stageError, consoleUrl, ctx.linkFor?.(ctx.store.getProject(r.project.id)!)),
   ].filter((l, i, a) => l !== "" || a[i - 1] !== "");
   return {
     content: [{ type: "text", text: report.join("\n") }],
-    structuredContent: { project: r.project.slug, sourceVersion: r.sourceVersionId, seq: r.seq, created: r.created, unchanged: r.unchanged, deployment: staged?.id ?? null, verification: outcome?.report?.status ?? null, published: outcome?.promoted ?? false, console: consoleUrl, summary: analysis?.summary ?? null },
+    structuredContent: { project: r.project.slug, sourceVersion: r.sourceVersionId, seq: r.seq, created: r.created, unchanged: r.unchanged, deployment: staged?.id ?? null, verification: outcome?.report?.status ?? null, published: outcome?.promoted ?? false, url: ctx.linkFor?.(ctx.store.getProject(r.project.id)!) ?? null, console: consoleUrl, summary: analysis?.summary ?? null },
   };
 }
 
@@ -119,8 +121,8 @@ function uploadMode(ctx: McpContext, args: ImportArgs) {
   };
 }
 
-function renderOutcome(o: Awaited<ReturnType<typeof stageVerifyMaybePromote>> | undefined, stageError: string, consoleUrl: string): string[] {
-  if (!o) return [stageError ? `Couldn't build a deployment: ${stageError}` : `Nothing new to build. Project: ${consoleUrl}`];
+function renderOutcome(o: Awaited<ReturnType<typeof stageVerifyMaybePromote>> | undefined, stageError: string, consoleUrl: string, link?: string): string[] {
+  if (!o) return [stageError ? `Couldn't build a deployment: ${stageError}` : `Nothing new to build.${link ? ` Live at ${link}` : ""} Project: ${consoleUrl}`];
   const lines = [`Built deployment ${o.deployment.id}.`];
   if (o.verifyError) lines.push(`Render check didn't complete (${o.verifyError}). Nothing was published.`);
   else if (o.report) {
@@ -128,7 +130,10 @@ function renderOutcome(o: Awaited<ReturnType<typeof stageVerifyMaybePromote>> | 
     for (const c of o.report.changes.slice(0, 5)) lines.push(`- ${c}`);
     for (const pr of o.report.problems.slice(0, 5)) lines.push(`- Problem: ${pr}`);
   }
-  if (o.promoted) lines.push("It matched, so it's now live. The previous version is kept for instant rollback.");
+  if (o.promoted) {
+    lines.push(o.wasLive ? "It matched, so it's now live. The previous version is kept for instant rollback." : "It matched the original, so it's published.");
+    if (link) lines.unshift(`LIVE: ${link}`);
+  }
   else if (o.wasLive) lines.push(o.report?.status === "fail" ? "The live version was left as it was." : "Held for your OK before it replaces the live version.");
   else lines.push("Not published yet: the first publish is yours. Preview it, choose who can open it, and publish:");
   lines.push(consoleUrl);
@@ -175,7 +180,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
     async () => {
       const rows = ctx.store.listProjects();
       const text = rows.length
-        ? rows.map(p => `- ${p.name}: ${p.live_deployment_id ? "live" : "not published"}${ctx.store.listDomains(p.id).length ? ` at ${ctx.store.listDomains(p.id).map(d => "https://" + d).join(", ")}` : ""}; last imported ${p.last_imported_at ?? "never"}. Console: ${ctx.publicBaseUrl}/console/p/${p.slug}`).join("\n")
+        ? rows.map(p => `- ${p.name}: ${p.live_deployment_id ? `live${ctx.linkFor?.(p) ? ` at ${ctx.linkFor(p)}` : ""}` : "not published"}${ctx.store.listDomains(p.id).length ? ` at ${ctx.store.listDomains(p.id).map(d => "https://" + d).join(", ")}` : ""}; last imported ${p.last_imported_at ?? "never"}. Console: ${ctx.publicBaseUrl}/console/p/${p.slug}`).join("\n")
         : "No projects yet.";
       return { content: [{ type: "text", text }] };
     },

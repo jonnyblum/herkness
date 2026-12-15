@@ -17,13 +17,14 @@ const sha = createHash("sha256").update(fixture).digest("hex");
 const KEY = "k".repeat(40);
 const CONTROL = "control.test";
 const APP = "dash.client.test";
+const APPS = "apps.test";
 
 type Res = { status: number; headers: Record<string, any>; body: string };
 
-test("owner publishes, viewers sign in by magic link, others are kept out", async () => {
+test("import publishes a public link; owner can switch to sign-in on a custom domain; viewers sign in by magic link", async () => {
   const mail: Array<{ to: string; text: string }> = [];
   const { server } = createControlServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), "al-")), connectorKey: KEY, ownerEmail: "Owner@Agency.com",
-    publicBaseUrl: `https://${CONTROL}`, mailer: { describe: "test", async send(to, _s, text) { mail.push({ to, text }); } } });
+    publicBaseUrl: `https://${CONTROL}`, appsBaseUrl: `https://${APPS}`, mailer: { describe: "test", async send(to, _s, text) { mail.push({ to, text }); } } });
   await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
   const port = (server.address() as any).port;
   try {
@@ -60,7 +61,34 @@ test("owner publishes, viewers sign in by magic link, others are kept out", asyn
   assert.ok(!imp.isError, imp.content?.[0]?.text);
   const slug = imp.structuredContent.project, dep = imp.structuredContent.deployment;
   assert.match(dep, /^dep_/);
+  assert.equal(imp.structuredContent.published, true, imp.content[0].text);
+  const link: string = imp.structuredContent.url;
+  assert.match(link, new RegExp(`^https://${APPS}/ample-hydration-performance-dashboard-[a-z0-9]{12}/$`));
+  assert.match(imp.content[0].text, /^LIVE: https:\/\/apps\.test\//m);
+
+  // Re-sending identical bytes changes nothing.
+  const same: any = await client.callTool({ name: "import_artifact", arguments: { artifact_slug: "9d2a", files: [{ path: "index.html", content: fixture, sha256: sha }] } });
+  assert.equal(same.structuredContent.unchanged, true);
+  assert.equal(same.structuredContent.deployment, null);
+
+  // A changed version that drops a section is held, not published.
+  const edited = fixture.replace(/<h2 class="blocktitle">Every ad set<\/h2>/, "");
+  assert.notEqual(edited, fixture);
+  const ch: any = await client.callTool({ name: "import_artifact", arguments: { artifact_slug: "9d2a", files: [{ path: "index.html", content: edited, sha256: createHash("sha256").update(edited).digest("hex") }] } });
+  assert.equal(ch.structuredContent.verification, "changed", ch.content[0].text);
+  assert.equal(ch.structuredContent.published, false);
+  assert.match(ch.content[0].text, /Sections removed: Every ad set/);
+  assert.match(ch.content[0].text, /Held for your OK/);
   await client.close();
+
+  // 0. The public link works without sign-in, on the apps origin only.
+  const pub = await http(APPS, "GET", new URL(link).pathname);
+  assert.equal(pub.status, 200);
+  assert.match(pub.body, /Ample Hydration — Performance Dashboard/);
+  assert.equal(pub.headers["set-cookie"], undefined);
+  assert.ok(pub.body.includes('<h2 class="blocktitle">Every ad set</h2>'), "the held version did not replace the live one");
+  assert.equal((await http(APPS, "GET", "/console")).status, 404);
+  assert.equal((await http(APPS, "GET", "/ample-hydration-performance-dashboard-zzzzzzzzzzzz/")).status, 404);
 
   // 2. Console requires the owner.
   assert.equal((await http(CONTROL, "GET", "/console")).status, 303);
@@ -83,11 +111,14 @@ test("owner publishes, viewers sign in by magic link, others are kept out", asyn
   assert.equal((await http(CONTROL, "POST", `/console/p/${slug}`, { cookie: owner, origin: "https://evil.test", form: { do: "promote", deployment: dep } })).status, 403);
 
   // 5. Publish, add domain and a viewer domain.
-  for (const form of [{ do: "promote", deployment: dep }, { do: "add_domain", hostname: APP }, { do: "add_viewer", pattern: "@client.test" }]) {
+  for (const form of [{ do: "access", access: "signin" }, { do: "add_domain", hostname: APP }, { do: "add_viewer", pattern: "@client.test" }]) {
     const r = await http(CONTROL, "POST", `/console/p/${slug}`, { cookie: owner, origin: `https://${CONTROL}`, form });
     assert.equal(r.status, 303);
     assert.doesNotMatch(decodeURIComponent(r.headers.location), /Couldn't|Enter/);
   }
+
+  // Switching to sign-in takes the public link down at once.
+  assert.equal((await http(APPS, "GET", new URL(link).pathname)).status, 404);
 
   // 6. The app: login required, viewer domain admitted, others not, owner session doesn't leak across hosts.
   const anon = await http(APP, "GET", "/");

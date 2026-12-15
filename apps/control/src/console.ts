@@ -38,13 +38,13 @@ ul.find{margin:6px 0 0;padding-left:18px}
 <main>${banner}${body}</main></html>`;
 }
 
-export function projectsPage(store: Store, owner: string, banner: string): string {
+export function projectsPage(store: Store, owner: string, banner: string, linkFor: (p: ProjectRow) => string | undefined = () => undefined): string {
   const rows = store.listProjects();
   const body = `<h1>Projects</h1>
 <table><tr><th>Project</th><th>Last imported</th><th>Live</th><th>Domains</th></tr>
 ${rows.map(p => `<tr><td><a href="/console/p/${e(p.slug)}">${e(p.name)}</a><div class="muted">${e(p.source_kind)}${p.upstream_url ? ` · <a href="${e(p.upstream_url)}">source</a>` : ""}</div></td>
 <td><b>${ago(p.last_imported_at)}</b><div class="muted">${fmt(p.last_imported_at)}</div></td>
-<td>${p.live_deployment_id ? `<span class="pill live">live</span>` : `<span class="pill">not published</span>`}</td>
+<td>${p.live_deployment_id ? `<span class="pill live">live</span>${linkFor(p) ? `<div><a href="${e(linkFor(p))}">public link</a></div>` : ""}` : `<span class="pill">not published</span>`}</td>
 <td>${store.listDomains(p.id).map(d => `<a href="https://${e(d)}">${e(d)}</a>`).join("<br>") || "—"}</td></tr>`).join("")}
 ${rows.length ? "" : `<tr><td colspan=4 class="muted">No projects yet. In Claude, ask: “use my assignlink MCP to publish this artifact”.</td></tr>`}
 </table>`;
@@ -60,7 +60,7 @@ function depRow(d: DeploymentRow, p: ProjectRow): string {
 <td>${canPromote ? `<form class="inline" method="post" action="/console/p/${e(p.slug)}"><input type="hidden" name="do" value="promote"><input type="hidden" name="deployment" value="${e(d.id)}"><button type="submit"${d.status === "failed" ? ' class="ghost" title="Verification failed: publishing anyway is your call"' : ""}>${p.live_deployment_id && d.created_at < (p as any)._liveCreated ? "Roll back to this" : "Publish"}</button></form>` : ""}</td></tr>`;
 }
 
-export function projectPage(store: Store, owner: string, p: ProjectRow, banner: string): string {
+export function projectPage(store: Store, owner: string, p: ProjectRow, banner: string, linkFor: (p: ProjectRow) => string | undefined = () => undefined): string {
   const versions = store.listVersions(p.id) as Array<Record<string, any>>;
   const deps = store.listDeployments(p.id);
   const live = deps.find(d => d.id === p.live_deployment_id);
@@ -76,6 +76,11 @@ export function projectPage(store: Store, owner: string, p: ProjectRow, banner: 
   const body = `<h1>${e(p.name)}</h1>
 <div class="muted">${e(p.source_kind)} artifact${p.upstream_url ? ` · <a href="${e(p.upstream_url)}">${e(p.upstream_url)}</a>` : ""} · owner ${e(p.owner)}</div>
 <div class="stamp">Last imported <b>${ago(p.last_imported_at)}</b> · ${fmt(p.last_imported_at)}</div>
+${live && linkFor(p) ? `<div class="stamp">Public link: <a href="${e(linkFor(p))}">${e(linkFor(p))}</a></div>` : ""}
+<form method="post" action="/console/p/${e(p.slug)}" class="card" style="margin:8px 0"><input type="hidden" name="do" value="access">
+<label><input type="radio" name="access" value="public" ${p.access === "public" ? "checked" : ""}> Anyone with the link</label> &nbsp;
+<label><input type="radio" name="access" value="signin" ${p.access === "signin" ? "checked" : ""}> Only people I add, by email sign-in (served on its own custom domain)</label>
+<button type="submit" class="ghost">Save</button></form>
 <div>${live ? `<span class="pill live">live</span> ${domains.length ? domains.map(d => `<a href="https://${e(d)}">${e(d)}</a>`).join(", ") : `<span class="muted">no domain yet: <a href="/preview/${e(live.id)}/">preview</a></span>`}` : `<span class="pill">not published</span>`}</div>
 
 ${analysis ? `<h2>What the analyzer found</h2><div class="card"><b>${e(analysis.summary)}</b><ul class="find">${analysis.findings.map((f: any) => `<li>${f.level === "warn" ? "Review: " : f.level === "block" ? "BLOCKING: " : ""}${e(f.text)}</li>`).join("")}</ul></div>` : ""}
