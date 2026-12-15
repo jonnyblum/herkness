@@ -2,7 +2,7 @@
 # Runs TypeScript directly on Node's built-in type stripping (no build step).
 FROM node:22-slim
 WORKDIR /app
-RUN corepack enable
+RUN npm install -g pnpm@10.28.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/control/package.json apps/control/
 RUN pnpm install --frozen-lockfile --prod --filter @assignlink/control
