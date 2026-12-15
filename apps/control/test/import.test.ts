@@ -63,37 +63,33 @@ test("wrong connector key gets 404", async () => {
   server.close();
 });
 
-test("direct upload: begin_import, PUT the file, finish_import", async () => {
+test("direct upload inside import_artifact: declare, PUT, call again", async () => {
   await withServer(async (call, base) => {
-    const size = Buffer.byteLength(fixture);
-    const begin = await call("begin_import", { artifact_slug: "9d2a9f2c-4122-4653-b7e5-11d7acaf6616", artifact_version: "v1", artifact_url: "https://claude.ai/artifact/LQe8PHBJASm3FeurFTzudP",
-      files: [{ path: "index.html", sha256: sha, size }] });
-    assert.ok(!begin.isError, begin.content?.[0]?.text);
-    const id = begin.structuredContent.upload_id;
-    assert.match(begin.content[0].text, /curl .*--data-binary @<saved copy of index.html>.*\/upload\//);
+    const declare = () => call("import_artifact", { artifact_slug: "9d2a9f2c-4122-4653-b7e5-11d7acaf6616", artifact_version: "v1",
+      artifact_url: "https://claude.ai/artifact/LQe8PHBJASm3FeurFTzudP", files: [{ path: "index.html", sha256: sha }] });
 
-    // finishing early names what's missing
-    const early = await call("finish_import", { upload_id: id });
-    assert.equal(early.isError, true);
-    assert.match(early.content[0].text, /Still waiting for: index.html/);
+    const first = await declare();
+    assert.ok(!first.isError, first.content?.[0]?.text);
+    assert.equal(first.structuredContent.status, "awaiting_upload");
+    const url = (first.content[0].text as string).match(/'(http[^']+\/upload\/[^']+)'/)![1].replace("http://test", base);
 
-    // a corrupted upload is refused and not recorded
-    const bad = await fetch(`${base}/upload/${id}/index.html`, { method: "PUT", body: fixture.slice(1) });
-    assert.equal(bad.status, 422);
-    // undeclared path refused
-    assert.equal((await fetch(`${base}/upload/${id}/other.js`, { method: "PUT", body: "x" })).status, 404);
+    // asking again before uploading returns the same link, not a new upload
+    const again = await declare();
+    assert.equal(again.structuredContent.status, "awaiting_upload");
+    assert.ok((again.content[0].text as string).includes(url.replace(base, "http://test")));
 
-    const ok = await fetch(`${base}/upload/${id}/index.html`, { method: "PUT", body: fixture });
+    assert.equal((await fetch(url, { method: "PUT", body: fixture.slice(1) })).status, 422); // changed bytes refused
+    assert.equal((await fetch(url.replace("index.html", "other.js"), { method: "PUT", body: "x" })).status, 404); // undeclared path
+    const ok = await fetch(url, { method: "PUT", body: fixture });
     assert.equal(ok.status, 200);
 
-    const done = await call("finish_import", { upload_id: id });
+    const done = await declare();
     assert.ok(!done.isError, done.content?.[0]?.text);
     assert.match(done.content[0].text, /Created project/);
     assert.match(done.content[0].text, /1 checked against the source's hashes: intact/);
 
-    // single use
-    const again = await call("finish_import", { upload_id: id });
-    assert.equal(again.isError, true);
-    assert.equal((await fetch(`${base}/upload/${id}/index.html`, { method: "PUT", body: fixture })).status, 404);
+    assert.equal((await fetch(url, { method: "PUT", body: fixture })).status, 404); // single use
+    const next = await declare(); // a later identical call starts a fresh upload
+    assert.equal(next.structuredContent.status, "awaiting_upload");
   });
 });
