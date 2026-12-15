@@ -72,6 +72,8 @@ test("direct upload inside import_artifact: declare, PUT, call again", async () 
     const first = await declare();
     assert.ok(!first.isError, first.content?.[0]?.text);
     assert.equal(first.structuredContent.status, "awaiting_upload");
+    assert.match(first.structuredContent.upload_commands[0], /^curl .*\/upload\//);
+    assert.match(first.structuredContent.next, /call import_artifact again/);
     const url = (first.content[0].text as string).match(/'(http[^']+\/upload\/[^']+)'/)![1].replace("http://test", base);
 
     // asking again before uploading returns the same link, not a new upload
@@ -87,6 +89,7 @@ test("direct upload inside import_artifact: declare, PUT, call again", async () 
     const done = await declare();
     assert.ok(!done.isError, done.content?.[0]?.text);
     assert.match(done.content[0].text, /Created project/);
+    assert.equal(done.structuredContent.report, done.content[0].text);
     assert.match(done.content[0].text, /1 checked against the source's hashes: intact/);
 
     assert.equal((await fetch(url, { method: "PUT", body: fixture })).status, 404); // single use
