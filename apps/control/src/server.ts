@@ -95,7 +95,8 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     dataDir: env.AL_DATA_DIR ?? ".data",
     connectorKey: env.AL_CONNECTOR_KEY ?? "",
     ownerEmail: env.AL_OWNER_EMAIL ?? "owner",
-    publicBaseUrl: (env.AL_PUBLIC_BASE_URL ?? `http://localhost:${env.PORT ?? 8080}`).replace(/\/$/, ""),
+    publicBaseUrl: (env.AL_PUBLIC_BASE_URL
+      ?? (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${env.PORT ?? 8080}`)).replace(/\/$/, ""),
   };
   if (cfg.connectorKey.length < 32) { console.error("AL_CONNECTOR_KEY must be set (32+ random characters)."); process.exit(1); }
   createControlServer(cfg).server.listen(cfg.port, () => console.log(`assignlink control on :${cfg.port}`));
