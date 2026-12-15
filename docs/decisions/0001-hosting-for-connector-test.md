@@ -1,14 +1,16 @@
-# 0001 — Host the control plane on Render for the connector test
+# 0001 — Host the control plane on Railway
 
-Status: accepted for the test stage; revisit before the milestone deploy.
+Status: accepted. (First draft said Render; switched to Railway at the owner's request.)
 
-The plan named Fly.io. For the first deployment the requirement is narrower: Claude on the web must reach
-our MCP endpoint over public HTTPS. Render deploys straight from this GitHub repo with a Dockerfile, so
-nobody pastes a platform token into a session and no CLI has to work through the sandbox proxy.
+Railway builds this repo's Dockerfile straight from GitHub, so no platform token has to come into a
+build session, and it has the pieces the milestone needs on the same account: Postgres, volumes,
+separate worker services, custom domains with automatic TLS.
 
-What stays swappable: the app is one Docker image reading env vars. Moving to Fly, Railway or anything
-that runs a container means writing that platform's config file, nothing else.
+Config: `railway.json` (Dockerfile builder, health check on /healthz). Railway injects `PORT` and
+`RAILWAY_PUBLIC_DOMAIN`; the server uses the latter as its public URL unless `AL_PUBLIC_BASE_URL` is set.
 
-Known limits at this stage: free plan has no disk (SQLite and blobs reset on restart), cold starts after
-idle. The milestone needs Postgres (Neon) + object storage (R2) anyway, which removes the disk question.
-Custom domains with automatic TLS are supported by Render; that's re-checked at the milestone step.
+What stays swappable: the app is one Docker image configured by env vars. Moving platforms means a new
+config file, not code changes.
+
+Test-stage limits: without a volume mounted at /data, SQLite and blobs reset on each deploy. Add a volume
+(or move to Railway Postgres + object storage, as planned for the milestone) before anything real is stored.
