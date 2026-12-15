@@ -8,6 +8,7 @@ import { randomBytes, createHash } from "node:crypto";
 import type { Store } from "../../../packages/core/src/store.ts";
 import { claudeAdapter } from "../../../packages/sources/src/claude.ts";
 import { analyzeHtml } from "../../../packages/analyzer/src/html.ts";
+import { stageDeployment } from "./deploy.ts";
 
 export interface PendingUpload {
   id: string;
@@ -56,6 +57,13 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
     return { isError: true, content: [{ type: "text", text: `Nothing was imported: the bytes received don't match the source's own hashes, so something changed them in transit.\n${lines.join("\n")}\nRead the files again and send them unchanged.` }] };
   }
 
+  // Build a staged deployment right away (deterministic, no model calls), so there's something to preview.
+  let staged: { id: string } | undefined;
+  let stageError = "";
+  if (!r.unchanged || !r.project.live_deployment_id) {
+    try { staged = stageDeployment(ctx.store, r.project.id, ctx.userId, r.sourceVersionId); } catch (e) { stageError = (e as Error).message; }
+  }
+  const consoleUrl = `${ctx.publicBaseUrl}/console/p/${r.project.slug}`;
   const verified = Object.keys(upstreamSha256).length;
   const report = [
     r.created ? `Created project "${r.project.name}" (${r.project.slug}).` : `Added version ${r.seq} to "${r.project.name}" (${r.project.slug}).`,
@@ -65,11 +73,12 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
     analysis ? `What I found: ${analysis.summary}` : `Format: ${acquired.format}. Detailed analysis for this format isn't available yet.`,
     ...(analysis?.findings.map(f => `${f.level === "block" ? "BLOCKING: " : f.level === "warn" ? "Review: " : "- "}${f.text}`) ?? []),
     "",
-    `Next: build a staging deployment, check it renders the same as this source, then publish behind a magic-link login. Project id: ${r.project.slug}. Use list_projects to see every project and when it was last imported.`,
+    staged ? `Built staging deployment ${staged.id}. Preview and publish it here (owner sign-in): ${consoleUrl}`
+      : stageError ? `Couldn't build a deployment: ${stageError}` : `Nothing new to build. Project: ${consoleUrl}`,
   ].filter((l, i, a) => l !== "" || a[i - 1] !== "");
   return {
     content: [{ type: "text", text: report.join("\n") }],
-    structuredContent: { project: r.project.slug, sourceVersion: r.sourceVersionId, seq: r.seq, created: r.created, unchanged: r.unchanged, summary: analysis?.summary ?? null },
+    structuredContent: { project: r.project.slug, sourceVersion: r.sourceVersionId, seq: r.seq, created: r.created, unchanged: r.unchanged, deployment: staged?.id ?? null, console: consoleUrl, summary: analysis?.summary ?? null },
   };
 }
 
@@ -149,7 +158,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
     async () => {
       const rows = ctx.store.listProjects();
       const text = rows.length
-        ? rows.map(p => `- ${p.name} (${p.slug}), source ${p.source_kind}${p.upstream_url ? ` ${p.upstream_url}` : ""}, last imported ${p.last_imported_at ?? "never"}`).join("\n")
+        ? rows.map(p => `- ${p.name}: ${p.live_deployment_id ? "live" : "not published"}${ctx.store.listDomains(p.id).length ? ` at ${ctx.store.listDomains(p.id).map(d => "https://" + d).join(", ")}` : ""}; last imported ${p.last_imported_at ?? "never"}. Console: ${ctx.publicBaseUrl}/console/p/${p.slug}`).join("\n")
         : "No projects yet.";
       return { content: [{ type: "text", text }] };
     },
