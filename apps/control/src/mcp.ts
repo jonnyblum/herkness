@@ -4,16 +4,17 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import type { Store } from "../../../packages/core/src/store.ts";
 import { claudeAdapter } from "../../../packages/sources/src/claude.ts";
 import { analyzeHtml } from "../../../packages/analyzer/src/html.ts";
 
 export interface PendingUpload {
   id: string;
+  fingerprint: string;
   expiresAt: number;
   meta: { artifact_url?: string; artifact_slug?: string; artifact_version?: string; title?: string; project?: string };
-  expected: Map<string, { sha256: string; size: number; contentType?: string }>;
+  expected: Map<string, { sha256: string; contentType?: string }>;
   received: Map<string, Uint8Array>;
 }
 
@@ -28,7 +29,7 @@ export const UPLOAD_TTL_MS = 15 * 60 * 1000;
 
 const FileSchema = z.object({
   path: z.string().describe("Served path, e.g. index.html"),
-  content: z.string().optional().describe("The file's exact text. Use for text files."),
+  content: z.string().optional().describe("Leave out to upload the file directly (recommended): you get a curl command for it. Only if you cannot run commands: the file's exact text."),
   content_base64: z.string().optional().describe("The file's exact bytes, base64. Use for binary files."),
   content_type: z.string().optional(),
   sha256: z.string().optional().describe("The sha256 the source reports for this file, so we can check we received it intact."),
@@ -72,17 +73,53 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
   };
 }
 
+type ImportArgs = ImportMeta & { files: Array<{ path: string; sha256?: string; content_type?: string }> };
+
+/** Direct upload, inside import_artifact so clients with an old tool list can use it:
+ *  call without contents -> get curl commands; upload; call again the same way -> import. */
+function uploadMode(ctx: McpContext, args: ImportArgs) {
+  const missingHash = args.files.filter(f => !f.sha256 || !/^[0-9a-fA-F]{64}$/.test(f.sha256)).map(f => f.path);
+  if (missingHash.length) return { isError: true, content: [{ type: "text" as const, text: `To upload directly, send each file's sha256 (from list_files). Missing for: ${missingHash.join(", ")}.` }] };
+
+  for (const [id, u] of ctx.uploads) if (u.expiresAt < Date.now()) ctx.uploads.delete(id);
+  const expected = new Map(args.files.map(f => [f.path.replace(/^\/+/, ""), { sha256: f.sha256!.toLowerCase(), contentType: f.content_type }]));
+  // The same declaration (artifact + exact file set) finds the same pending upload.
+  const fingerprint = createHash("sha256").update(JSON.stringify([args.artifact_slug ?? "", args.project ?? "", [...expected].sort()])).digest("hex");
+  let u = [...ctx.uploads.values()].find(x => x.fingerprint === fingerprint);
+
+  if (u && [...u.expected.keys()].every(p => u!.received.has(p))) {
+    ctx.uploads.delete(u.id);
+    const files = [...u.received].map(([path, bytes]) => ({ path, bytes, contentType: u!.expected.get(path)!.contentType }));
+    return completeImport(ctx, files, Object.fromEntries([...u.expected].map(([p, e]) => [p, e.sha256])), u.meta);
+  }
+  if (!u) {
+    u = { id: randomBytes(32).toString("base64url"), fingerprint, expiresAt: Date.now() + UPLOAD_TTL_MS, expected, received: new Map(),
+      meta: { artifact_url: args.artifact_url, artifact_slug: args.artifact_slug, artifact_version: args.artifact_version, title: args.title, project: args.project } };
+    ctx.uploads.set(u.id, u);
+  }
+  const pending = [...u.expected.keys()].filter(p => !u!.received.has(p));
+  const cmds = pending.map(p => `curl -sS --fail-with-body -X PUT --data-binary @'<your saved copy of ${p}>' '${ctx.publicBaseUrl}/upload/${u!.id}/${p.split("/").map(encodeURIComponent).join("/")}'`);
+  return {
+    content: [{ type: "text" as const, text: [
+      `Nothing is imported yet. Upload ${pending.length === 1 ? "this file" : `these ${pending.length} files`} directly, replacing <...> with the path to your saved, unchanged copy. Each command prints "ok" and the sha256 received; a changed file is refused.`,
+      "", ...cmds, "",
+      "Then call import_artifact again with exactly the same arguments (paths and sha256, no content) to finish. The upload links work once and expire in 15 minutes.",
+    ].join("\n") }],
+    structuredContent: { status: "awaiting_upload", pending, expires_in_seconds: Math.round((u.expiresAt - Date.now()) / 1000) },
+  };
+}
+
 export function buildMcpServer(ctx: McpContext): McpServer {
   const server = new McpServer(
     { name: "assignlink", version: "0.1.0" },
-    { instructions: "assignlink hosts artifacts as real applications at the user's own domain, behind a login. To publish a Claude artifact: list its files with your artifacts tools (list_files gives paths and sha256) and save them unchanged (read_file with paths). If you can run shell commands, use begin_import, upload each saved file with the curl command it returns, then call finish_import: the bytes never pass through you, which is faster and exact. If you can't run commands, call import_artifact with each file's exact contents instead. Always send the artifact's slug, version and link, and each file's sha256 from list_files. Then show the user the report you get back." },
+    { instructions: "assignlink hosts artifacts as real applications at the user's own domain, behind a login. To publish a Claude artifact: list its files with your artifacts tools (list_files gives paths and sha256) and save them unchanged (read_file with paths). Then call import_artifact with each file's path and sha256 and NO content: it answers with a curl command per file that uploads your saved copy directly, so the bytes never pass through you. Run those commands, then call import_artifact again exactly the same way to finish. Only if you cannot run commands, put each file's exact text in content instead. Always send the artifact's slug, version and link. Show the user the report you get back." },
   );
 
   server.registerTool(
     "import_artifact",
     {
       title: "Import an artifact into assignlink",
-      description: "Send the exact files of an artifact to assignlink. The first import creates a project; later imports of the same artifact add a new version to it. Returns a plain-language report of what was found and what happens next.",
+      description: "Publish an artifact's exact files to assignlink. Send each file's path and sha256 without content to get direct-upload commands; run them, then call this again the same way to finish. The first import creates a project; later imports of the same artifact add a version. Returns a plain-language report.",
       inputSchema: {
         source: z.enum(["claude"]).default("claude").describe("Where the artifact was made."),
         artifact_url: z.string().optional().describe("The artifact's link, e.g. https://claude.ai/artifact/..."),
@@ -94,6 +131,8 @@ export function buildMcpServer(ctx: McpContext): McpServer {
       },
     },
     async (args) => {
+      const noContent = args.files.every(f => f.content == null && f.content_base64 == null);
+      if (noContent) return uploadMode(ctx, args);
       const files = args.files.map(f => {
         if (f.content == null && f.content_base64 == null) throw new Error(`File ${f.path} has no content.`);
         const bytes = f.content != null ? new TextEncoder().encode(f.content) : Uint8Array.from(Buffer.from(f.content_base64!, "base64"));
@@ -101,62 +140,6 @@ export function buildMcpServer(ctx: McpContext): McpServer {
       });
       const upstreamSha256 = Object.fromEntries(args.files.filter(f => f.sha256).map(f => [f.path.replace(/^\/+/, ""), f.sha256!]));
       return completeImport(ctx, files, upstreamSha256, args);
-    },
-  );
-
-  server.registerTool(
-    "begin_import",
-    {
-      title: "Start an import by direct upload",
-      description: "For assistants that can run shell commands. Declare the files (path, sha256, size) and get a single-use upload URL and curl command for each. Upload every file unchanged, then call finish_import. Uploads expire after 15 minutes.",
-      inputSchema: {
-        source: z.enum(["claude"]).default("claude"),
-        artifact_url: z.string().optional(),
-        artifact_slug: z.string().optional(),
-        artifact_version: z.string().optional(),
-        title: z.string().optional(),
-        project: z.string().optional(),
-        files: z.array(z.object({
-          path: z.string(),
-          sha256: z.string().regex(/^[0-9a-fA-F]{64}$/).describe("sha256 the source reports for this file"),
-          size: z.number().int().nonnegative().describe("Size in bytes"),
-          content_type: z.string().optional(),
-        })).min(1).max(256),
-      },
-    },
-    async (args) => {
-      for (const [id, u] of ctx.uploads) if (u.expiresAt < Date.now()) ctx.uploads.delete(id);
-      const id = randomBytes(32).toString("base64url");
-      const expected = new Map(args.files.map(f => [f.path.replace(/^\/+/, ""), { sha256: f.sha256.toLowerCase(), size: f.size, contentType: f.content_type }]));
-      ctx.uploads.set(id, { id, expiresAt: Date.now() + UPLOAD_TTL_MS, received: new Map(), expected,
-        meta: { artifact_url: args.artifact_url, artifact_slug: args.artifact_slug, artifact_version: args.artifact_version, title: args.title, project: args.project } });
-      const lines = [...expected.keys()].map(p => {
-        const url = `${ctx.publicBaseUrl}/upload/${id}/${p.split("/").map(encodeURIComponent).join("/")}`;
-        return `curl -sS --fail-with-body -X PUT --data-binary @<saved copy of ${p}> -H 'content-type: application/octet-stream' '${url}'`;
-      });
-      return {
-        content: [{ type: "text", text: `Upload id: ${id}\nRun one command per file, with the path to your saved copy in place of <...>. Each returns "ok" with the sha256 it received. Then call finish_import with this upload id.\n\n${lines.join("\n")}` }],
-        structuredContent: { upload_id: id, expires_in_seconds: UPLOAD_TTL_MS / 1000, files: [...expected.keys()] },
-      };
-    },
-  );
-
-  server.registerTool(
-    "finish_import",
-    {
-      title: "Finish an import started with begin_import",
-      description: "Call after every file was uploaded. Checks each file against the declared sha256 and returns the same report as import_artifact.",
-      inputSchema: { upload_id: z.string() },
-    },
-    async ({ upload_id }) => {
-      const u = ctx.uploads.get(upload_id);
-      if (!u || u.expiresAt < Date.now()) return { isError: true, content: [{ type: "text", text: "That upload id is unknown or expired. Start again with begin_import." }] };
-      const missing = [...u.expected.keys()].filter(p => !u.received.has(p));
-      if (missing.length) return { isError: true, content: [{ type: "text", text: `Still waiting for: ${missing.join(", ")}. Upload them, then call finish_import again.` }] };
-      ctx.uploads.delete(upload_id);
-      const files = [...u.received].map(([path, bytes]) => ({ path, bytes, contentType: u.expected.get(path)!.contentType }));
-      const upstream = Object.fromEntries([...u.expected].map(([p, e]) => [p, e.sha256]));
-      return completeImport(ctx, files, upstream, u.meta);
     },
   );
 

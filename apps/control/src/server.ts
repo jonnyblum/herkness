@@ -62,8 +62,8 @@ export function createControlServer(cfg: ControlConfig) {
         return;
       }
 
-      // Single-use upload targets created by the begin_import tool. The id is the credential:
-      // 256 random bits, expires in 15 minutes, only accepts the paths, sizes and hashes declared.
+      // Single-use upload targets handed out by import_artifact (called without file contents). The id is the credential:
+      // 256 random bits, expires in 15 minutes, only accepts the declared paths with the declared sha256.
       const up = url.pathname.match(/^\/upload\/([A-Za-z0-9_-]{43})\/(.+)$/);
       if (up) {
         if (req.method !== "PUT" && req.method !== "POST") { res.writeHead(405, { allow: "PUT" }).end(); return; }
@@ -74,8 +74,8 @@ export function createControlServer(cfg: ControlConfig) {
         if (!exp) { res.writeHead(404, { "content-type": "text/plain" }).end(`${path} was not declared in begin_import\n`); return; }
         const body = await readBody(req);
         const got = createHash("sha256").update(body).digest("hex");
-        if (body.length !== exp.size || got !== exp.sha256) {
-          res.writeHead(422, { "content-type": "text/plain" }).end(`mismatch for ${path}: received ${body.length} bytes sha256 ${got}, declared ${exp.size} bytes sha256 ${exp.sha256}\n`);
+        if (got !== exp.sha256) {
+          res.writeHead(422, { "content-type": "text/plain" }).end(`refused ${path}: received ${body.length} bytes with sha256 ${got}, expected ${exp.sha256}. Upload the unchanged file.\n`);
           return;
         }
         u.received.set(path, new Uint8Array(body));
