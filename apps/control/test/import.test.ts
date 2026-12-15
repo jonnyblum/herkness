@@ -38,7 +38,7 @@ test("import via MCP creates a project, re-import adds a version, tampered bytes
     assert.match(text, /Created project "Ample Hydration — Performance Dashboard"/);
     assert.match(text, /1 checked against the source's hashes: intact/);
     assert.match(text, /hosted exactly as is/);
-    assert.match(text, /Inter/); // unloaded font flagged
+    assert.match(text, /Handled: assignlink serves Inter/);
     const slug = first.structuredContent.project;
 
     const second = await call("import_artifact", args());
