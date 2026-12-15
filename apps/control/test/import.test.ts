@@ -1,4 +1,6 @@
-import { test } from "node:test";
+import { test, after } from "node:test";
+import { closeBrowser } from "../src/verify.ts";
+after(() => closeBrowser());
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -48,7 +50,9 @@ test("import via MCP creates a project, re-import adds a version, tampered bytes
     assert.equal(bad.isError, true);
     assert.match(bad.content[0].text, /don't match/);
 
-    assert.match(text, /Built staging deployment dep_/);
+    assert.match(text, /Built deployment dep_/);
+    assert.match(text, /Render check against the original artifact[^:]*: Renders the same/);
+    assert.match(text, /first publish is yours/);
   });
 });
 

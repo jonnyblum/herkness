@@ -55,8 +55,8 @@ function depRow(d: DeploymentRow, p: ProjectRow): string {
   const v = d.verify_json ? JSON.parse(d.verify_json) : undefined;
   const canPromote = d.status !== "live";
   return `<tr><td><code>${e(d.id)}</code><div class="muted">${fmt(d.created_at)}</div></td>
-<td><span class="pill ${e(d.status)}">${e(d.status)}</span>${v?.summary ? `<div class="muted">${e(v.summary)}</div>` : ""}</td>
-<td><a href="/preview/${e(d.id)}/">preview</a></td>
+<td><span class="pill ${e(d.status)}">${e(d.status)}</span>${v ? ` <span class="pill ${v.status === "pass" ? "verified" : v.status === "fail" ? "failed" : "staged"}">check: ${e(v.status)}</span><div class="muted">${e(v.summary)}</div>${[...(v.problems ?? []), ...(v.changes ?? [])].map((x: string) => `<div class="muted">• ${e(x)}</div>`).join("")}<div class="muted">compared with ${e(v.reference)}</div>` : `<div class="muted">not checked</div>`}</td>
+<td><a href="/preview/${e(d.id)}/">preview</a>${v?.screenshot ? `<br><a href="/console/capture/${e(d.id)}/screenshot.png">capture</a>` : ""}${v?.diff ? `<br><a href="/console/capture/${e(d.id)}/diff.png">diff</a>` : ""}</td>
 <td>${canPromote ? `<form class="inline" method="post" action="/console/p/${e(p.slug)}"><input type="hidden" name="do" value="promote"><input type="hidden" name="deployment" value="${e(d.id)}"><button type="submit"${d.status === "failed" ? ' class="ghost" title="Verification failed: publishing anyway is your call"' : ""}>${p.live_deployment_id && d.created_at < (p as any)._liveCreated ? "Roll back to this" : "Publish"}</button></form>` : ""}</td></tr>`;
 }
 

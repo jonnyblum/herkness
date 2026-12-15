@@ -1,5 +1,7 @@
 // End to end: import -> owner signs in -> publish -> custom domain -> viewers sign in and see the app.
-import { test } from "node:test";
+import { test, after } from "node:test";
+import { closeBrowser } from "../src/verify.ts";
+after(() => closeBrowser());
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
