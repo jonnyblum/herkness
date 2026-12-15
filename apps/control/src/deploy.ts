@@ -67,13 +67,17 @@ export async function verifyDeployment(store: Store, deploymentId: string): Prom
     reference = "the original artifact, rendered without assignlink's layer";
   }
 
-  const v = compare(ref, cand);
+  // Against the unwrapped original, serving a font is a deliberate change: pixels will differ
+  // wherever the original fell back to a system font. Structure must still match exactly.
+  const layers = JSON.parse(d.layers_json) as Layers;
+  const fontOnly = reference.startsWith("the original") && layers.fonts.length > 0 && layers.hide.length === 0;
+  const v = compare(ref, cand, fontOnly ? { visualIsExpected: `expected: assignlink serves ${layers.fonts.join(", ")} where the original used each viewer's system font` } : {});
   const extra = sanity(cand).filter(s => !v.problems.includes(s));
   const problems = [...v.problems, ...extra];
   const status = problems.length ? "fail" : v.status;
   const report: VerifyReport = {
     status, summary: problems.length && v.status !== "fail" ? `Failed: ${problems[0]}` : v.summary,
-    problems, changes: v.changes, visualDiffRatio: v.visualDiffRatio,
+    problems, changes: v.changes, notes: v.notes, visualDiffRatio: v.visualDiffRatio,
     reference, screenshot: store.putBlob(cand.screenshot), diff: v.diffImage ? store.putBlob(v.diffImage) : undefined,
     signature: cand.signature, settings: cand.settings, at: new Date().toISOString(),
   };

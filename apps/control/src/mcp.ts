@@ -133,6 +133,7 @@ function renderOutcome(o: Awaited<ReturnType<typeof stageVerifyMaybePromote>> | 
   else if (o.report) {
     lines.push(`Render check against ${o.report.reference}: ${o.report.summary}`);
     for (const c of o.report.changes.slice(0, 5)) lines.push(`- ${c}`);
+    for (const n of (o.report.notes ?? []).slice(0, 3)) if (!o.report.summary.includes(n)) lines.push(`- Note: ${n}`);
     for (const pr of o.report.problems.slice(0, 5)) lines.push(`- Problem: ${pr}`);
   }
   if (o.promoted) {

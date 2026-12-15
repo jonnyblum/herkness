@@ -26,6 +26,7 @@ export interface Verdict {
   summary: string;
   problems: string[];            // why it failed
   changes: string[];             // what differs (needs a person's OK)
+  notes: string[];               // differences that are expected and don't block
   visualDiffRatio: number | null;
   diffImage?: Buffer;
 }
@@ -129,9 +130,9 @@ const TOLERANCE = 0.005; // 0.5% of pixels may differ (sub-pixel text rendering)
  * - changed: structure or look differs; a person should OK it before it goes live.
  * - pass: same structure, and the pixels match within tolerance (or only numbers moved, if allowDataChange).
  */
-export function compare(ref: Capture, cand: Capture, opts: { allowDataChange?: boolean } = {}): Verdict {
+export function compare(ref: Capture, cand: Capture, opts: { allowDataChange?: boolean; visualIsExpected?: string } = {}): Verdict {
   const r = ref.signature, c = cand.signature;
-  const problems: string[] = [], changes: string[] = [];
+  const problems: string[] = [], changes: string[] = [], notes: string[] = [];
   const newErrors = c.pageErrors.filter(e => !r.pageErrors.includes(e));
   if (newErrors.length) problems.push(`Script errors: ${newErrors.slice(0, 3).join(" | ")}`);
   if (c.blockedRequests.length) problems.push(`Tried to load from outside the app: ${[...new Set(c.blockedRequests)].slice(0, 3).join(", ")}`);
@@ -150,13 +151,15 @@ export function compare(ref: Capture, cand: Capture, opts: { allowDataChange?: b
 
   const v = visualDiff(ref.screenshot, cand.screenshot);
   const visualChanged = v.ratio > TOLERANCE || Math.abs(v.heightChange) > 24;
-  if (visualChanged && !opts.allowDataChange) changes.push(`Looks different: ${(v.ratio * 100).toFixed(2)}% of pixels changed${v.heightChange ? `, page ${v.heightChange > 0 ? "taller" : "shorter"} by ${Math.abs(v.heightChange)}px` : ""}.`);
+  const visualText = `${(v.ratio * 100).toFixed(2)}% of pixels changed${v.heightChange ? `, page ${v.heightChange > 0 ? "taller" : "shorter"} by ${Math.abs(v.heightChange)}px` : ""}`;
+  if (visualChanged && opts.visualIsExpected) notes.push(`${visualText} (${opts.visualIsExpected}).`);
+  else if (visualChanged && !opts.allowDataChange) changes.push(`Looks different: ${visualText}.`);
 
   const status = problems.length ? "fail" : changes.length ? "changed" : "pass";
   const summary = status === "fail" ? `Failed: ${problems[0]}`
     : status === "changed" ? `Renders, but differs: ${changes[0]}${changes.length > 1 ? ` (+${changes.length - 1} more)` : ""}`
-    : `Renders the same: ${c.charts.length} charts, ${c.counts.tables} tables, ${c.counts.tableRows} rows, no errors; ${(v.ratio * 100).toFixed(2)}% pixel difference.`;
-  return { status, summary, problems, changes, visualDiffRatio: v.ratio, diffImage: v.image };
+    : `Renders the same: ${c.charts.length} charts, ${c.counts.tables} tables, ${c.counts.tableRows} rows, no errors; ${notes.length ? notes[0] : `${(v.ratio * 100).toFixed(2)}% pixel difference.`}`;
+  return { status, summary, problems, changes, notes, visualDiffRatio: v.ratio, diffImage: v.image };
 }
 
 /** Checks that need no reference (first deployment). */
