@@ -308,6 +308,11 @@ export class Store {
   }
 
   // ---- access ----
+  /** The most recently published public project (what the control domain's root shows). */
+  latestPublicLive(): ProjectRow | undefined {
+    return this.db.prepare(`SELECT p.* FROM projects p JOIN deployments d ON d.id = p.live_deployment_id
+      WHERE p.access = 'public' ORDER BY d.promoted_at DESC LIMIT 1`).get() as unknown as ProjectRow | undefined;
+  }
   projectByPublicPath(path: string): ProjectRow | undefined {
     return this.db.prepare("SELECT * FROM projects WHERE public_path = ?").get(path) as unknown as ProjectRow | undefined;
   }

@@ -88,6 +88,9 @@ test("import publishes a public link; owner can switch to sign-in on a custom do
   assert.equal(pub.headers["set-cookie"], undefined);
   assert.ok(pub.body.includes('<h2 class="blocktitle">Every ad set</h2>'), "the held version did not replace the live one");
   assert.equal((await http(APPS, "GET", "/console")).status, 404);
+  const root = await http(CONTROL, "GET", "/");
+  assert.equal(root.status, 302);
+  assert.equal(root.headers.location, link);
   assert.equal((await http(APPS, "GET", "/ample-hydration-performance-dashboard-zzzzzzzzzzzz/")).status, 404);
 
   // 2. Console requires the owner.

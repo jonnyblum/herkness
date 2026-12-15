@@ -5,6 +5,7 @@
 //   POST /mcp/:key                 MCP connector (key in path until OAuth replaces it)
 //   PUT  /upload/:id/:path         single-use uploads handed out by import_artifact
 //   /__al/login|auth|logout        owner sign-in (magic link)
+//   GET  /                         redirects to the most recently published public app
 //   /console, /console/p/:slug     owner console
 //   /preview/:deployment/…         any deployment, owner only
 //
@@ -138,13 +139,21 @@ export function createControlServer(cfg: ControlConfig) {
       return;
     }
 
+    // The root sends visitors to the most recently published public app (on the apps domain).
+    // The console lives at /console.
+    if (url.pathname === "/" && (req.method === "GET" || req.method === "HEAD")) {
+      const featured = store.latestPublicLive();
+      const link = featured && linkFor(featured);
+      if (link) { res.writeHead(302, { location: link, "cache-control": "no-store" }).end(); return; }
+    }
+
     if (await authRoutes(req, res, url, controlHost, "assignlink", email => email === owner)) return;
 
     // Everything below is owner-only.
     const email = currentEmail(store, req, controlHost);
     if (email !== owner) { requireSignIn(req, res, url); return; }
 
-    if (url.pathname === "/" || url.pathname === "/console" || url.pathname === "/console/") {
+    if (url.pathname === "/console" || url.pathname === "/console/") {
       html(res, 200, projectsPage(store, owner, mailWarning, linkFor)); return;
     }
 
