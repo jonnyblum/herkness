@@ -81,7 +81,7 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
   ].filter((l, i, a) => l !== "" || a[i - 1] !== "");
   return {
     content: [{ type: "text", text: report.join("\n") }],
-    structuredContent: { project: r.project.slug, sourceVersion: r.sourceVersionId, seq: r.seq, created: r.created, unchanged: r.unchanged, deployment: staged?.id ?? null, verification: outcome?.report?.status ?? null, published: outcome?.promoted ?? false, url: ctx.linkFor?.(ctx.store.getProject(r.project.id)!) ?? null, console: consoleUrl, summary: analysis?.summary ?? null },
+    structuredContent: { report: report.join("\n"), project: r.project.slug, sourceVersion: r.sourceVersionId, seq: r.seq, created: r.created, unchanged: r.unchanged, deployment: staged?.id ?? null, verification: outcome?.report?.status ?? null, published: outcome?.promoted ?? false, url: ctx.linkFor?.(ctx.store.getProject(r.project.id)!) ?? null, console: consoleUrl, summary: analysis?.summary ?? null },
   };
 }
 
@@ -117,7 +117,12 @@ function uploadMode(ctx: McpContext, args: ImportArgs) {
       "", ...cmds, "",
       "Then call import_artifact again with exactly the same arguments (paths and sha256, no content) to finish. The upload links work once and expire in 15 minutes.",
     ].join("\n") }],
-    structuredContent: { status: "awaiting_upload", pending, expires_in_seconds: Math.round((u.expiresAt - Date.now()) / 1000) },
+    // Some clients show only structuredContent, so it carries the instructions too.
+    structuredContent: {
+      status: "awaiting_upload", pending, expires_in_seconds: Math.round((u.expiresAt - Date.now()) / 1000),
+      upload_commands: cmds,
+      next: "Run each upload command with the path to your saved, unchanged copy in place of <...>, then call import_artifact again with exactly the same arguments (paths and sha256, no content) to finish.",
+    },
   };
 }
 
