@@ -52,7 +52,7 @@ test("import via MCP creates a project, re-import adds a version, tampered bytes
 
     assert.match(text, /Built deployment dep_/);
     assert.match(text, /Render check against the original artifact[^:]*: Renders the same/);
-    assert.match(text, /first publish is yours/);
+    assert.match(text, /It matched the original, so it's published/);
   });
 });
 

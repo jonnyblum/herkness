@@ -30,6 +30,8 @@ export interface ControlConfig {
   connectorKey: string;
   ownerEmail: string;
   publicBaseUrl: string;
+  /** Separate origin for public apps, so artifact code never runs on the console's origin. */
+  appsBaseUrl?: string;
   mailer?: Mailer;
 }
 
@@ -67,6 +69,9 @@ export function createControlServer(cfg: ControlConfig) {
   const uploads = new Map<string, PendingUpload>();
   const mailer = cfg.mailer ?? makeMailer(process.env);
   const controlHost = new URL(cfg.publicBaseUrl).host.toLowerCase();
+  const appsBaseUrl = cfg.appsBaseUrl?.replace(/\/$/, "");
+  const appsHost = appsBaseUrl ? new URL(appsBaseUrl).host.toLowerCase() : undefined;
+  const linkFor = (p: ProjectRow) => p.access === "public" && appsBaseUrl ? `${appsBaseUrl}/${p.public_path}/` : undefined;
   const owner = cfg.ownerEmail.toLowerCase();
   const mailWarning = mailer.describe.startsWith("server log")
     ? `<div class="warn"><b>Sign-in emails aren't being sent.</b> No mail provider is configured, so sign-in links are written to the server log. Set <code>RESEND_API_KEY</code> and <code>AL_MAIL_FROM</code> before giving anyone else access.</div>` : "";
@@ -105,7 +110,7 @@ export function createControlServer(cfg: ControlConfig) {
       if (req.method !== "POST") { res.writeHead(405, { allow: "POST" }).end(); return; }
       const body = JSON.parse((await readBody(req)).toString("utf8") || "null");
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-      const mcpServer = buildMcpServer({ store, userId: owner, publicBaseUrl: cfg.publicBaseUrl, uploads });
+      const mcpServer = buildMcpServer({ store, userId: owner, publicBaseUrl: cfg.publicBaseUrl, uploads, linkFor });
       res.on("close", () => { transport.close(); mcpServer.close(); });
       await mcpServer.connect(transport);
       await transport.handleRequest(req, res, body);
@@ -140,7 +145,7 @@ export function createControlServer(cfg: ControlConfig) {
     if (email !== owner) { requireSignIn(req, res, url); return; }
 
     if (url.pathname === "/" || url.pathname === "/console" || url.pathname === "/console/") {
-      html(res, 200, projectsPage(store, owner, mailWarning)); return;
+      html(res, 200, projectsPage(store, owner, mailWarning, linkFor)); return;
     }
 
     const pv = url.pathname.match(/^\/preview\/(dep_[a-z0-9]+)(\/.*)?$/);
@@ -171,7 +176,7 @@ export function createControlServer(cfg: ControlConfig) {
         return;
       }
       const m = url.searchParams.get("m");
-      html(res, 200, projectPage(store, owner, store.getProject(p.id)!, mailWarning + (m ? `<div class="warn">${escapeHtml(m)}</div>` : "")));
+      html(res, 200, projectPage(store, owner, store.getProject(p.id)!, mailWarning + (m ? `<div class="warn">${escapeHtml(m)}</div>` : ""), linkFor));
       return;
     }
 
@@ -197,6 +202,11 @@ export function createControlServer(cfg: ControlConfig) {
           if (!(normalizeEmail(v) || /^@[a-z0-9.-]+\.[a-z]{2,}$/.test(v))) return "Enter an email or @domain.";
           store.addViewer(p.id, v, owner); return `${v} can now sign in.`;
         }
+        case "access": {
+          const a = f.get("access") === "signin" ? "signin" : "public";
+          store.setAccess(p.id, a, owner);
+          return a === "public" ? "Anyone with the link can now open it." : "Now sign-in only: viewers open it on its custom domain.";
+        }
         case "remove_viewer": { store.removeViewer(p.id, f.get("pattern") ?? "", owner); return "Access removed."; }
         case "add_domain": {
           const h = (f.get("hostname") ?? "").trim().toLowerCase();
@@ -211,7 +221,21 @@ export function createControlServer(cfg: ControlConfig) {
     }
   }
 
+  /** The shared apps origin: public projects only, by unguessable path. Sets no cookies. */
+  function publicAppRoutes(req: IncomingMessage, res: ServerResponse, url: URL) {
+    const m = url.pathname.match(/^\/([a-z0-9-]{8,80})(\/.*)?$/);
+    const p = m ? store.projectByPublicPath(m[1]) : undefined;
+    if (!m || !p || p.access !== "public") { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
+    if (!m[2]) { res.writeHead(301, { location: `/${m[1]}/` }).end(); return; }
+    if (!p.live_deployment_id) { html(res, 503, page(p.name, `<h1>${escapeHtml(p.name)}</h1><p>This hasn't been published yet.</p>`)); return; }
+    serveFromDeployment(store, req, res, p.live_deployment_id, m[2]);
+  }
+
   async function appRoutes(req: IncomingMessage, res: ServerResponse, url: URL, host: string, p: ProjectRow) {
+    if (p.access === "public") {
+      if (!p.live_deployment_id) { html(res, 503, page(p.name, `<h1>${escapeHtml(p.name)}</h1><p>This hasn't been published yet.</p>`)); return; }
+      serveFromDeployment(store, req, res, p.live_deployment_id, url.pathname); return;
+    }
     const isAllowed = (email: string) => email === owner || allowedBy(store.listViewers(p.id), email);
     if (url.pathname.startsWith("/__al/") && !url.pathname.startsWith("/__al/fonts/") && url.pathname !== "/__al/layer.css") {
       if (await authRoutes(req, res, url, host, p.name, isAllowed)) return;
@@ -233,6 +257,7 @@ export function createControlServer(cfg: ControlConfig) {
       // Health, the connector and uploads authenticate by their own secrets, so they answer on any host.
       const hostFree = url.pathname === "/healthz" || /^\/(mcp|upload)\//.test(url.pathname);
       if (host === controlHost || hostFree) { await controlRoutes(req, res, url); return; }
+      if (appsHost && host === appsHost) { publicAppRoutes(req, res, url); return; }
       const p = store.projectForHost(host.replace(/:\d+$/, ""));
       if (p) { await appRoutes(req, res, url, host.replace(/:\d+$/, ""), p); return; }
       res.writeHead(404, { "content-type": "text/plain" }).end("unknown site");
@@ -253,6 +278,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     ownerEmail: env.AL_OWNER_EMAIL ?? "",
     publicBaseUrl: (env.AL_PUBLIC_BASE_URL
       ?? (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${env.PORT ?? 8080}`)).replace(/\/$/, ""),
+    appsBaseUrl: env.AL_APPS_BASE_URL || undefined,
   };
   if (cfg.connectorKey.length < 32) { console.error("AL_CONNECTOR_KEY must be set (32+ random characters)."); process.exit(1); }
   if (!normalizeEmail(cfg.ownerEmail)) { console.error("AL_OWNER_EMAIL must be set to the owner's email."); process.exit(1); }

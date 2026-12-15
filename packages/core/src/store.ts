@@ -5,7 +5,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomUUID, randomBytes } from "node:crypto";
 import type { AcquiredSource } from "./source.ts";
 
 export const DEFAULT_ORG = "org_default";
@@ -123,6 +123,7 @@ export interface ProjectRow {
   id: string; org_id: string; slug: string; name: string; owner: string; source_kind: string;
   upstream_id: string | null; upstream_url: string | null; latest_source_version_id: string | null;
   live_deployment_id: string | null; last_imported_at: string | null; created_at: string; layers_json: string | null;
+  access: "public" | "signin"; public_path: string;
 }
 
 export interface DeploymentRow {
@@ -151,6 +152,10 @@ export class Store {
     this.db.exec("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;");
     this.db.exec(SCHEMA);
     this.addColumn("projects", "layers_json", "TEXT");
+    this.addColumn("projects", "access", "TEXT NOT NULL DEFAULT 'public'");   // public | signin
+    this.addColumn("projects", "public_path", "TEXT");
+    for (const r of this.db.prepare("SELECT id, slug FROM projects WHERE public_path IS NULL").all() as Array<{ id: string; slug: string }>)
+      this.db.prepare("UPDATE projects SET public_path = ? WHERE id = ?").run(publicPath(r.slug), r.id);
   }
 
   private addColumn(table: string, col: string, type: string) {
@@ -216,9 +221,9 @@ export class Store {
       if (!project) {
         const id = "prj_" + randomUUID().replace(/-/g, "").slice(0, 16);
         const slug = opts.projectSlug ?? slugify(src.title ?? "app") + "-" + id.slice(4, 8);
-        this.db.prepare(`INSERT INTO projects (id, org_id, slug, name, owner, source_kind, upstream_id, upstream_url, created_at)
-          VALUES (?,?,?,?,?,?,?,?,?)`).run(id, DEFAULT_ORG, slug, src.title ?? slug, src.acquiredBy, src.kind,
-          src.upstreamId ?? null, src.upstreamUrl ?? null, now);
+        this.db.prepare(`INSERT INTO projects (id, org_id, slug, name, owner, source_kind, upstream_id, upstream_url, created_at, public_path)
+          VALUES (?,?,?,?,?,?,?,?,?,?)`).run(id, DEFAULT_ORG, slug, src.title ?? slug, src.acquiredBy, src.kind,
+          src.upstreamId ?? null, src.upstreamUrl ?? null, now, publicPath(slug));
         project = this.getProject(id)!;
         created = true;
         this.audit(src.acquiredBy, "project.created", id, { slug, kind: src.kind, upstreamId: src.upstreamId });
@@ -303,6 +308,13 @@ export class Store {
   }
 
   // ---- access ----
+  projectByPublicPath(path: string): ProjectRow | undefined {
+    return this.db.prepare("SELECT * FROM projects WHERE public_path = ?").get(path) as unknown as ProjectRow | undefined;
+  }
+  setAccess(projectId: string, access: "public" | "signin", by: string) {
+    this.db.prepare("UPDATE projects SET access = ? WHERE id = ?").run(access, projectId);
+    this.audit(by, "access.mode_changed", projectId, { access });
+  }
   listViewers(projectId: string): string[] {
     return (this.db.prepare("SELECT pattern FROM project_viewers WHERE project_id = ? ORDER BY pattern").all(projectId) as Array<{ pattern: string }>).map(r => r.pattern);
   }
@@ -352,6 +364,13 @@ export class Store {
   auditFor(projectId: string, limit = 50) {
     return this.db.prepare("SELECT at, actor, action, detail_json FROM audit_events WHERE project_id = ? ORDER BY at DESC LIMIT ?").all(projectId, limit) as Array<{ at: string; actor: string; action: string; detail_json: string }>;
   }
+}
+
+/** Unguessable path for a project's public link: readable prefix + 60 random bits. */
+export function publicPath(slug: string): string {
+  const alphabet = "abcdefghijkmnpqrstuvwxyz23456789";
+  const rnd = [...randomBytes(12)].map(b => alphabet[b % 32]).join("");
+  return `${slug.replace(/-[0-9a-f]{4}$/, "").slice(0, 40)}-${rnd}`;
 }
 
 export function slugify(s: string): string {
