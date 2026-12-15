@@ -8,7 +8,7 @@ import { randomBytes, createHash } from "node:crypto";
 import type { Store } from "../../../packages/core/src/store.ts";
 import { claudeAdapter } from "../../../packages/sources/src/claude.ts";
 import { analyzeHtml } from "../../../packages/analyzer/src/html.ts";
-import { stageDeployment } from "./deploy.ts";
+import { stageVerifyMaybePromote } from "./deploy.ts";
 
 export interface PendingUpload {
   id: string;
@@ -57,12 +57,14 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
     return { isError: true, content: [{ type: "text", text: `Nothing was imported: the bytes received don't match the source's own hashes, so something changed them in transit.\n${lines.join("\n")}\nRead the files again and send them unchanged.` }] };
   }
 
-  // Build a staged deployment right away (deterministic, no model calls), so there's something to preview.
-  let staged: { id: string } | undefined;
+  // Build, render-check, and (for a project that's already live) publish automatically if nothing
+  // changed that a person should look at. Deterministic: no model calls.
+  let outcome: Awaited<ReturnType<typeof stageVerifyMaybePromote>> | undefined;
   let stageError = "";
   if (!r.unchanged || !r.project.live_deployment_id) {
-    try { staged = stageDeployment(ctx.store, r.project.id, ctx.userId, r.sourceVersionId); } catch (e) { stageError = (e as Error).message; }
+    try { outcome = await stageVerifyMaybePromote(ctx.store, r.project.id, ctx.userId, r.sourceVersionId); } catch (e) { stageError = (e as Error).message; }
   }
+  const staged = outcome?.deployment;
   const consoleUrl = `${ctx.publicBaseUrl}/console/p/${r.project.slug}`;
   const verified = Object.keys(upstreamSha256).length;
   const report = [
@@ -73,12 +75,11 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
     analysis ? `What I found: ${analysis.summary}` : `Format: ${acquired.format}. Detailed analysis for this format isn't available yet.`,
     ...(analysis?.findings.map(f => `${f.level === "block" ? "BLOCKING: " : f.level === "warn" ? "Review: " : "- "}${f.text}`) ?? []),
     "",
-    staged ? `Built staging deployment ${staged.id}. Preview and publish it here (owner sign-in): ${consoleUrl}`
-      : stageError ? `Couldn't build a deployment: ${stageError}` : `Nothing new to build. Project: ${consoleUrl}`,
+    ...renderOutcome(outcome, stageError, consoleUrl),
   ].filter((l, i, a) => l !== "" || a[i - 1] !== "");
   return {
     content: [{ type: "text", text: report.join("\n") }],
-    structuredContent: { project: r.project.slug, sourceVersion: r.sourceVersionId, seq: r.seq, created: r.created, unchanged: r.unchanged, deployment: staged?.id ?? null, console: consoleUrl, summary: analysis?.summary ?? null },
+    structuredContent: { project: r.project.slug, sourceVersion: r.sourceVersionId, seq: r.seq, created: r.created, unchanged: r.unchanged, deployment: staged?.id ?? null, verification: outcome?.report?.status ?? null, published: outcome?.promoted ?? false, console: consoleUrl, summary: analysis?.summary ?? null },
   };
 }
 
@@ -116,6 +117,22 @@ function uploadMode(ctx: McpContext, args: ImportArgs) {
     ].join("\n") }],
     structuredContent: { status: "awaiting_upload", pending, expires_in_seconds: Math.round((u.expiresAt - Date.now()) / 1000) },
   };
+}
+
+function renderOutcome(o: Awaited<ReturnType<typeof stageVerifyMaybePromote>> | undefined, stageError: string, consoleUrl: string): string[] {
+  if (!o) return [stageError ? `Couldn't build a deployment: ${stageError}` : `Nothing new to build. Project: ${consoleUrl}`];
+  const lines = [`Built deployment ${o.deployment.id}.`];
+  if (o.verifyError) lines.push(`Render check didn't complete (${o.verifyError}). Nothing was published.`);
+  else if (o.report) {
+    lines.push(`Render check against ${o.report.reference}: ${o.report.summary}`);
+    for (const c of o.report.changes.slice(0, 5)) lines.push(`- ${c}`);
+    for (const pr of o.report.problems.slice(0, 5)) lines.push(`- Problem: ${pr}`);
+  }
+  if (o.promoted) lines.push("It matched, so it's now live. The previous version is kept for instant rollback.");
+  else if (o.wasLive) lines.push(o.report?.status === "fail" ? "The live version was left as it was." : "Held for your OK before it replaces the live version.");
+  else lines.push("Not published yet: the first publish is yours. Preview it, choose who can open it, and publish:");
+  lines.push(consoleUrl);
+  return lines;
 }
 
 export function buildMcpServer(ctx: McpContext): McpServer {

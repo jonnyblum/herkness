@@ -20,7 +20,7 @@ import { buildMcpServer, type PendingUpload } from "./mcp.ts";
 import { makeMailer, type Mailer, currentEmail, requestLink, completeSignIn, signOut, loginPage, page, normalizeEmail, allowedBy, safeReturn, escapeHtml } from "./auth.ts";
 import { serveFromDeployment, securityHeaders } from "./serve.ts";
 import { projectsPage, projectPage } from "./console.ts";
-import { stageDeployment, projectLayers } from "./deploy.ts";
+import { stageVerifyMaybePromote, projectLayers } from "./deploy.ts";
 
 const MAX_BODY = 20 * 1024 * 1024;
 
@@ -151,6 +151,15 @@ export function createControlServer(cfg: ControlConfig) {
       return;
     }
 
+    const img = url.pathname.match(/^\/console\/capture\/(dep_[a-z0-9]+)\/(screenshot|diff)\.png$/);
+    if (img) {
+      const d = store.getDeployment(img[1]);
+      const hash = d?.verify_json ? JSON.parse(d.verify_json)[img[2]] : undefined;
+      if (!hash) { res.writeHead(404).end("not found"); return; }
+      res.writeHead(200, { ...securityHeaders("image/png"), "cache-control": "private, max-age=86400" }).end(store.getBlob(hash));
+      return;
+    }
+
     const cp = url.pathname.match(/^\/console\/p\/([a-z0-9-]+)\/?$/);
     if (cp) {
       const p = store.getProject(cp[1]);
@@ -172,7 +181,10 @@ export function createControlServer(cfg: ControlConfig) {
   async function consoleAction(p: ProjectRow, f: URLSearchParams): Promise<string> {
     try {
       switch (f.get("do")) {
-        case "stage": { const d = stageDeployment(store, p.id, owner); return `Built ${d.id}. Preview it, then publish.`; }
+        case "stage": {
+          const o = await stageVerifyMaybePromote(store, p.id, owner);
+          return `Built ${o.deployment.id}. ${o.report ? `Render check: ${o.report.summary}` : `Render check didn't complete: ${o.verifyError}`}${o.promoted ? " Published automatically." : ""}`;
+        }
         case "promote": { store.promote(p.id, f.get("deployment") ?? "", owner); return "Published."; }
         case "layers": {
           const hide = (f.get("hide") ?? "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);

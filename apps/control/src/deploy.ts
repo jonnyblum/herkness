@@ -3,6 +3,7 @@
 
 import type { Store, DeploymentRow } from "../../../packages/core/src/store.ts";
 import { buildBundle, DEFAULT_LAYERS, type Layers } from "../../../packages/builder/src/build.ts";
+import { captureFiles, compare, sanity, type Capture, type Verdict } from "./verify.ts";
 
 /** Layers proposed from the analysis, used until the owner changes them. */
 export function proposedLayers(analysis: any): Layers {
@@ -25,4 +26,77 @@ export function stageDeployment(store: Store, projectId: string, by: string, sou
   const layers = projectLayers(store, p.id);
   const bundle = buildBundle(store.sourceFiles(svId), layers);
   return store.createDeployment(p.id, svId, layers, bundle.files, by);
+}
+
+// ---- verification ----
+
+function filesOf(store: Store, deploymentId: string) {
+  const rows = store.db.prepare("SELECT path, content_type, sha256 FROM deployment_files WHERE deployment_id = ?").all(deploymentId) as Array<{ path: string; content_type: string; sha256: string }>;
+  return new Map(rows.map(r => [r.path, { bytes: new Uint8Array(store.getBlob(r.sha256)), contentType: r.content_type }]));
+}
+
+export interface VerifyReport extends Omit<Verdict, "diffImage"> {
+  reference: string;             // what it was compared with
+  screenshot: string;            // blob hash of the candidate's screenshot
+  diff?: string;                 // blob hash of the diff image
+  signature: Capture["signature"];
+  settings: Record<string, unknown>;
+  at: string;
+}
+
+/**
+ * Render a deployment and compare it with its reference: the live deployment if there is one,
+ * otherwise the artifact's own source rendered without our layer (the original).
+ */
+export async function verifyDeployment(store: Store, deploymentId: string): Promise<VerifyReport> {
+  const d = store.getDeployment(deploymentId)!;
+  const p = store.getProject(d.project_id)!;
+  const sv = store.getSourceVersion(d.source_version_id)!;
+  const frozenTime = sv.acquired_at as string;
+  const cand = await captureFiles(filesOf(store, d.id), { frozenTime });
+
+  let ref: Capture, reference: string;
+  if (p.live_deployment_id && p.live_deployment_id !== d.id) {
+    const live = store.getDeployment(p.live_deployment_id)!;
+    const liveSv = store.getSourceVersion(live.source_version_id)!;
+    ref = await captureFiles(filesOf(store, live.id), { frozenTime: liveSv.acquired_at });
+    reference = `live deployment ${live.id}`;
+  } else {
+    const original = new Map(store.sourceFiles(d.source_version_id).map(f => [f.path, { bytes: f.bytes, contentType: f.contentType }]));
+    ref = await captureFiles(original, { frozenTime });
+    reference = "the original artifact, rendered without assignlink's layer";
+  }
+
+  const v = compare(ref, cand);
+  const extra = sanity(cand).filter(s => !v.problems.includes(s));
+  const problems = [...v.problems, ...extra];
+  const status = problems.length ? "fail" : v.status;
+  const report: VerifyReport = {
+    status, summary: problems.length && v.status !== "fail" ? `Failed: ${problems[0]}` : v.summary,
+    problems, changes: v.changes, visualDiffRatio: v.visualDiffRatio,
+    reference, screenshot: store.putBlob(cand.screenshot), diff: v.diffImage ? store.putBlob(v.diffImage) : undefined,
+    signature: cand.signature, settings: cand.settings, at: new Date().toISOString(),
+  };
+  store.setDeploymentVerification(d.id, status === "fail" ? "failed" : "verified", report);
+  store.audit("assignlink", `deployment.verify_${status}`, p.id, { deploymentId: d.id, summary: report.summary });
+  return report;
+}
+
+/**
+ * The re-import path: build, verify, and publish automatically only when nothing changed in a
+ * way a person should look at. First publish always waits for the owner.
+ */
+export async function stageVerifyMaybePromote(store: Store, projectId: string, by: string, sourceVersionId?: string) {
+  const d = stageDeployment(store, projectId, by, sourceVersionId);
+  let report: VerifyReport | undefined, verifyError = "";
+  try { report = await withTimeout(verifyDeployment(store, d.id), 90_000); }
+  catch (e) { verifyError = (e as Error).message; store.audit("assignlink", "deployment.verify_error", projectId, { deploymentId: d.id, error: verifyError }); }
+  const p = store.getProject(projectId)!;
+  let promoted = false;
+  if (report?.status === "pass" && p.live_deployment_id) { store.promote(projectId, d.id, "assignlink (verified re-import)"); promoted = true; }
+  return { deployment: d, report, verifyError, promoted, wasLive: Boolean(p.live_deployment_id) };
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`verification timed out after ${ms / 1000}s`)), ms))]);
 }
