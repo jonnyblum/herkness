@@ -1,7 +1,7 @@
 // Control plane HTTP server.
 //   GET  /healthz
 //   POST /mcp/:key       MCP (streamable HTTP, stateless) — the connector URL given to Claude
-//   GET  /p/:slug        project status: versions and last-imported time
+//   GET  /o/:key/p/:slug project status (owner only): versions and last-imported time
 //
 // Auth for now: a long random connector key in the path, held by the one owner.
 // This is a test-stage measure. It's replaced by OAuth (magic link sign-in) before anyone else
@@ -61,10 +61,11 @@ export function createControlServer(cfg: ControlConfig) {
         return;
       }
 
-      const proj = url.pathname.match(/^\/p\/([a-z0-9-]+)\/?$/);
+      // Owner-only until the magic-link login lands: same secret as the connector, in the path.
+      const proj = url.pathname.match(/^\/o\/([^/]+)\/p\/([a-z0-9-]+)\/?$/);
       if (proj && req.method === "GET") {
-        // Status pages will sit behind the owner's login once the auth proxy lands.
-        const p = store.getProject(proj[1]);
+        if (!keyOk(proj[1], cfg.connectorKey)) { res.writeHead(404).end("not found"); return; }
+        const p = store.getProject(proj[2]);
         if (!p) { res.writeHead(404).end("not found"); return; }
         const versions = store.listVersions(p.id) as Array<Record<string, unknown>>;
         res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(`<!doctype html><meta charset=utf-8><title>${esc(p.name)} · assignlink</title>

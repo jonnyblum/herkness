@@ -71,7 +71,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
         analysis ? `What I found: ${analysis.summary}` : `Format: ${acquired.format}. Detailed analysis for this format isn't available yet.`,
         ...(analysis?.findings.map(f => `${f.level === "block" ? "BLOCKING: " : f.level === "warn" ? "Review: " : "- "}${f.text}`) ?? []),
         "",
-        `Next: build a staging deployment, check it renders the same as this source, then publish behind a magic-link login. Status: ${ctx.publicBaseUrl}/p/${r.project.slug}`,
+        `Next: build a staging deployment, check it renders the same as this source, then publish behind a magic-link login. Project id: ${r.project.slug}. Use list_projects to see every project and when it was last imported.`,
       ].filter((l, i, a) => l !== "" || a[i - 1] !== "");
       return {
         content: [{ type: "text", text: report.join("\n") }],
