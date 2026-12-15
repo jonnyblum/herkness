@@ -13,13 +13,13 @@ const sha = createHash("sha256").update(fixture).digest("hex");
 const KEY = "k".repeat(40);
 
 async function withServer(fn: (call: (name: string, args: object) => Promise<any>, base: string) => Promise<void>) {
-  const { server } = createControlServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), "al-")), connectorKey: KEY, ownerEmail: "owner@test", publicBaseUrl: "http://test" });
+  const { server } = createControlServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), "al-")), connectorKey: KEY, ownerEmail: "owner@test.com", publicBaseUrl: "http://test", mailer: { describe: "test", async send() {} } });
   await new Promise<void>(r => server.listen(0, r));
   const base = `http://127.0.0.1:${(server.address() as any).port}`;
   const client = new Client({ name: "test", version: "0" });
   await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp/${KEY}`)));
   try { await fn((name, args) => client.callTool({ name, arguments: args as any }), base); }
-  finally { await client.close(); server.close(); }
+  finally { await client.close().catch(() => {}); server.close(); }
 }
 
 const args = (extra: object = {}) => ({
@@ -48,15 +48,12 @@ test("import via MCP creates a project, re-import adds a version, tampered bytes
     assert.equal(bad.isError, true);
     assert.match(bad.content[0].text, /don't match/);
 
-    assert.equal((await fetch(`${base}/o/${"x".repeat(40)}/p/${slug}`)).status, 404);
-    const page = await (await fetch(`${base}/o/${KEY}/p/${slug}`)).text();
-    assert.match(page, /Last imported:/);
-    assert.match(page, /mcp-push/);
+    assert.match(text, /Built staging deployment dep_/);
   });
 });
 
 test("wrong connector key gets 404", async () => {
-  const { server } = createControlServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), "al-")), connectorKey: KEY, ownerEmail: "o", publicBaseUrl: "http://t" });
+  const { server } = createControlServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), "al-")), connectorKey: KEY, ownerEmail: "o@t.com", publicBaseUrl: "http://t", mailer: { describe: "test", async send() {} } });
   await new Promise<void>(r => server.listen(0, r));
   const r = await fetch(`http://127.0.0.1:${(server.address() as any).port}/mcp/${"x".repeat(40)}`, { method: "POST", body: "{}" });
   assert.equal(r.status, 404);

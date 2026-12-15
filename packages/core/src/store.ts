@@ -55,6 +55,59 @@ CREATE TABLE IF NOT EXISTS source_files (
   PRIMARY KEY (source_version_id, path)
 );
 
+CREATE TABLE IF NOT EXISTS deployments (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  source_version_id TEXT NOT NULL REFERENCES source_versions(id),
+  layers_json TEXT NOT NULL,
+  status TEXT NOT NULL,           -- staged | verified | failed | live | retired
+  verify_json TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  promoted_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS deployment_files (
+  deployment_id TEXT NOT NULL REFERENCES deployments(id),
+  path TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  sha256 TEXT NOT NULL,
+  PRIMARY KEY (deployment_id, path)
+);
+
+-- Who may open a project's app: exact emails or whole domains ("@client.com").
+CREATE TABLE IF NOT EXISTS project_viewers (
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  pattern TEXT NOT NULL,
+  added_by TEXT NOT NULL,
+  added_at TEXT NOT NULL,
+  PRIMARY KEY (project_id, pattern)
+);
+
+CREATE TABLE IF NOT EXISTS domains (
+  hostname TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS magic_tokens (
+  token_hash TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  host TEXT NOT NULL,             -- the site the link signs in to
+  return_to TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  used_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  host TEXT NOT NULL,             -- a session is only valid on the host it was issued for
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS audit_events (
   id TEXT PRIMARY KEY,
   org_id TEXT NOT NULL,
@@ -69,7 +122,12 @@ CREATE TABLE IF NOT EXISTS audit_events (
 export interface ProjectRow {
   id: string; org_id: string; slug: string; name: string; owner: string; source_kind: string;
   upstream_id: string | null; upstream_url: string | null; latest_source_version_id: string | null;
-  live_deployment_id: string | null; last_imported_at: string | null; created_at: string;
+  live_deployment_id: string | null; last_imported_at: string | null; created_at: string; layers_json: string | null;
+}
+
+export interface DeploymentRow {
+  id: string; project_id: string; source_version_id: string; layers_json: string; status: string;
+  verify_json: string | null; created_by: string; created_at: string; promoted_at: string | null;
 }
 
 export interface ImportResult {
@@ -92,6 +150,12 @@ export class Store {
     this.db = new DatabaseSync(join(dataDir, "assignlink.db"));
     this.db.exec("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;");
     this.db.exec(SCHEMA);
+    this.addColumn("projects", "layers_json", "TEXT");
+  }
+
+  private addColumn(table: string, col: string, type: string) {
+    const cols = this.db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+    if (!cols.some(c => c.name === col)) this.db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
   }
 
   putBlob(bytes: Uint8Array): string {
@@ -181,6 +245,112 @@ export class Store {
       this.db.exec("ROLLBACK");
       throw e;
     }
+  }
+
+  // ---- source versions ----
+  getSourceVersion(id: string) {
+    return this.db.prepare("SELECT * FROM source_versions WHERE id = ?").get(id) as Record<string, any> | undefined;
+  }
+  sourceFiles(sourceVersionId: string): Array<{ path: string; contentType: string; bytes: Uint8Array }> {
+    const rows = this.db.prepare("SELECT path, content_type, sha256 FROM source_files WHERE source_version_id = ?").all(sourceVersionId) as Array<{ path: string; content_type: string; sha256: string }>;
+    return rows.map(r => ({ path: r.path, contentType: r.content_type, bytes: new Uint8Array(this.getBlob(r.sha256)) }));
+  }
+
+  // ---- deployments: immutable bundles; the project's live pointer is the only thing that moves ----
+  createDeployment(projectId: string, sourceVersionId: string, layers: unknown, files: Array<{ path: string; contentType: string; bytes: Uint8Array; sha256: string }>, by: string): DeploymentRow {
+    const id = "dep_" + randomUUID().replace(/-/g, "").slice(0, 16);
+    this.db.exec("BEGIN");
+    try {
+      this.db.prepare("INSERT INTO deployments (id, project_id, source_version_id, layers_json, status, created_by, created_at) VALUES (?,?,?,?,?,?,?)")
+        .run(id, projectId, sourceVersionId, JSON.stringify(layers), "staged", by, new Date().toISOString());
+      const ins = this.db.prepare("INSERT INTO deployment_files VALUES (?,?,?,?,?)");
+      for (const f of files) { this.putBlob(f.bytes); ins.run(id, f.path, f.contentType, f.bytes.byteLength, f.sha256); }
+      this.audit(by, "deployment.created", projectId, { deploymentId: id, sourceVersionId });
+      this.db.exec("COMMIT");
+    } catch (e) { this.db.exec("ROLLBACK"); throw e; }
+    return this.getDeployment(id)!;
+  }
+  getDeployment(id: string): DeploymentRow | undefined {
+    return this.db.prepare("SELECT * FROM deployments WHERE id = ?").get(id) as unknown as DeploymentRow | undefined;
+  }
+  listDeployments(projectId: string): DeploymentRow[] {
+    return this.db.prepare("SELECT * FROM deployments WHERE project_id = ? ORDER BY created_at DESC").all(projectId) as unknown as DeploymentRow[];
+  }
+  deploymentFile(deploymentId: string, path: string): { contentType: string; sha256: string; size: number } | undefined {
+    const r = this.db.prepare("SELECT content_type, sha256, size FROM deployment_files WHERE deployment_id = ? AND path = ?").get(deploymentId, path) as { content_type: string; sha256: string; size: number } | undefined;
+    return r && { contentType: r.content_type, sha256: r.sha256, size: r.size };
+  }
+  setDeploymentVerification(id: string, status: "verified" | "failed", report: unknown) {
+    this.db.prepare("UPDATE deployments SET status = CASE WHEN status IN ('live','retired') THEN status ELSE ? END, verify_json = ? WHERE id = ?").run(status, JSON.stringify(report), id);
+  }
+  /** Make a deployment live (also used for rollback: promote an older one). */
+  promote(projectId: string, deploymentId: string, by: string) {
+    const d = this.getDeployment(deploymentId);
+    if (!d || d.project_id !== projectId) throw new Error("Deployment does not belong to this project.");
+    const p = this.getProject(projectId)!;
+    this.db.exec("BEGIN");
+    try {
+      if (p.live_deployment_id) this.db.prepare("UPDATE deployments SET status = 'retired' WHERE id = ? AND id <> ?").run(p.live_deployment_id, deploymentId);
+      this.db.prepare("UPDATE deployments SET status = 'live', promoted_at = ? WHERE id = ?").run(new Date().toISOString(), deploymentId);
+      this.db.prepare("UPDATE projects SET live_deployment_id = ? WHERE id = ?").run(deploymentId, projectId);
+      this.audit(by, p.live_deployment_id ? "deployment.promoted" : "deployment.first_live", projectId, { from: p.live_deployment_id, to: deploymentId });
+      this.db.exec("COMMIT");
+    } catch (e) { this.db.exec("ROLLBACK"); throw e; }
+  }
+  setProjectLayers(projectId: string, layers: unknown, by: string) {
+    this.db.prepare("UPDATE projects SET layers_json = ? WHERE id = ?").run(JSON.stringify(layers), projectId);
+    this.audit(by, "project.layers_changed", projectId, layers);
+  }
+
+  // ---- access ----
+  listViewers(projectId: string): string[] {
+    return (this.db.prepare("SELECT pattern FROM project_viewers WHERE project_id = ? ORDER BY pattern").all(projectId) as Array<{ pattern: string }>).map(r => r.pattern);
+  }
+  addViewer(projectId: string, pattern: string, by: string) {
+    this.db.prepare("INSERT OR IGNORE INTO project_viewers VALUES (?,?,?,?)").run(projectId, pattern.toLowerCase().trim(), by, new Date().toISOString());
+    this.audit(by, "access.granted", projectId, { pattern });
+  }
+  removeViewer(projectId: string, pattern: string, by: string) {
+    this.db.prepare("DELETE FROM project_viewers WHERE project_id = ? AND pattern = ?").run(projectId, pattern);
+    this.audit(by, "access.revoked", projectId, { pattern });
+  }
+
+  // ---- domains ----
+  projectForHost(host: string): ProjectRow | undefined {
+    return this.db.prepare("SELECT p.* FROM domains d JOIN projects p ON p.id = d.project_id WHERE d.hostname = ?").get(host.toLowerCase()) as unknown as ProjectRow | undefined;
+  }
+  listDomains(projectId: string): string[] {
+    return (this.db.prepare("SELECT hostname FROM domains WHERE project_id = ?").all(projectId) as Array<{ hostname: string }>).map(r => r.hostname);
+  }
+  addDomain(projectId: string, hostname: string, by: string) {
+    this.db.prepare("INSERT INTO domains VALUES (?,?,?)").run(hostname.toLowerCase(), projectId, new Date().toISOString());
+    this.audit(by, "domain.added", projectId, { hostname });
+  }
+
+  // ---- magic links & sessions (only hashes of tokens are stored) ----
+  createMagicToken(tokenHash: string, email: string, host: string, returnTo: string, ttlMs: number) {
+    this.db.prepare("INSERT INTO magic_tokens (token_hash, email, host, return_to, expires_at) VALUES (?,?,?,?,?)")
+      .run(tokenHash, email, host, returnTo, Date.now() + ttlMs);
+  }
+  /** Single use: returns the token's data and marks it used, or undefined. */
+  consumeMagicToken(tokenHash: string, host: string): { email: string; return_to: string } | undefined {
+    const r = this.db.prepare("SELECT email, return_to, expires_at, used_at, host FROM magic_tokens WHERE token_hash = ?").get(tokenHash) as { email: string; return_to: string; expires_at: number; used_at: number | null; host: string } | undefined;
+    if (!r || r.used_at || r.expires_at < Date.now() || r.host !== host) return undefined;
+    const u = this.db.prepare("UPDATE magic_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL").run(Date.now(), tokenHash);
+    return u.changes === 1 ? { email: r.email, return_to: r.return_to } : undefined;
+  }
+  createSession(tokenHash: string, email: string, host: string, ttlMs: number) {
+    this.db.prepare("INSERT INTO sessions VALUES (?,?,?,?,?)").run(tokenHash, email, host, Date.now(), Date.now() + ttlMs);
+  }
+  sessionEmail(tokenHash: string, host: string): string | undefined {
+    const r = this.db.prepare("SELECT email, host, expires_at FROM sessions WHERE token_hash = ?").get(tokenHash) as { email: string; host: string; expires_at: number } | undefined;
+    return r && r.host === host && r.expires_at > Date.now() ? r.email : undefined;
+  }
+  deleteSession(tokenHash: string) {
+    this.db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
+  }
+  auditFor(projectId: string, limit = 50) {
+    return this.db.prepare("SELECT at, actor, action, detail_json FROM audit_events WHERE project_id = ? ORDER BY at DESC LIMIT ?").all(projectId, limit) as Array<{ at: string; actor: string; action: string; detail_json: string }>;
   }
 }
 
