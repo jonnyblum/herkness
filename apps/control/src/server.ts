@@ -8,10 +8,10 @@
 // gets a connector, because a key in a URL can't be scoped per user or revoked per device.
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual, createHash } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { Store } from "../../../packages/core/src/store.ts";
-import { buildMcpServer } from "./mcp.ts";
+import { buildMcpServer, type PendingUpload } from "./mcp.ts";
 
 const MAX_BODY = 20 * 1024 * 1024;
 
@@ -41,6 +41,7 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&a
 
 export function createControlServer(cfg: ControlConfig) {
   const store = new Store(cfg.dataDir);
+  const uploads = new Map<string, PendingUpload>();
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     try {
@@ -54,10 +55,31 @@ export function createControlServer(cfg: ControlConfig) {
         if (req.method !== "POST") { res.writeHead(405, { allow: "POST" }).end(); return; }
         const body = JSON.parse((await readBody(req)).toString("utf8") || "null");
         const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-        const mcpServer = buildMcpServer({ store, userId: cfg.ownerEmail, publicBaseUrl: cfg.publicBaseUrl });
+        const mcpServer = buildMcpServer({ store, userId: cfg.ownerEmail, publicBaseUrl: cfg.publicBaseUrl, uploads });
         res.on("close", () => { transport.close(); mcpServer.close(); });
         await mcpServer.connect(transport);
         await transport.handleRequest(req, res, body);
+        return;
+      }
+
+      // Single-use upload targets created by the begin_import tool. The id is the credential:
+      // 256 random bits, expires in 15 minutes, only accepts the paths, sizes and hashes declared.
+      const up = url.pathname.match(/^\/upload\/([A-Za-z0-9_-]{43})\/(.+)$/);
+      if (up) {
+        if (req.method !== "PUT" && req.method !== "POST") { res.writeHead(405, { allow: "PUT" }).end(); return; }
+        const u = uploads.get(up[1]);
+        if (!u || u.expiresAt < Date.now()) { res.writeHead(404, { "content-type": "text/plain" }).end("unknown or expired upload id\n"); return; }
+        const path = up[2].split("/").map(decodeURIComponent).join("/");
+        const exp = u.expected.get(path);
+        if (!exp) { res.writeHead(404, { "content-type": "text/plain" }).end(`${path} was not declared in begin_import\n`); return; }
+        const body = await readBody(req);
+        const got = createHash("sha256").update(body).digest("hex");
+        if (body.length !== exp.size || got !== exp.sha256) {
+          res.writeHead(422, { "content-type": "text/plain" }).end(`mismatch for ${path}: received ${body.length} bytes sha256 ${got}, declared ${exp.size} bytes sha256 ${exp.sha256}\n`);
+          return;
+        }
+        u.received.set(path, new Uint8Array(body));
+        res.writeHead(200, { "content-type": "text/plain" }).end(`ok ${path} ${got}\n`);
         return;
       }
 
