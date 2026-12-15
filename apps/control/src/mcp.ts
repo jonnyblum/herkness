@@ -53,7 +53,9 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
   const analysis = acquired.format === "html-document" || acquired.format === "static-site"
     ? analyzeHtml(new TextDecoder().decode(index.bytes)) : undefined;
 
-  const r = ctx.store.importSource(acquired, { projectSlug: args.project, analysis });
+  // A project id the caller remembers may no longer exist; fall back to matching by the artifact's own id, and say so.
+  const unknownProject = args.project && !ctx.store.getProject(args.project) ? args.project : undefined;
+  const r = ctx.store.importSource(acquired, { projectSlug: unknownProject ? undefined : args.project, analysis });
   if (r.hashMismatches.length) {
     const lines = r.hashMismatches.map(m => `- ${m.path}: received ${m.ours.slice(0, 12)}…, source says ${m.upstream.slice(0, 12)}…`);
     return { isError: true, content: [{ type: "text", text: `Nothing was imported: the bytes received don't match the source's own hashes, so something changed them in transit.\n${lines.join("\n")}\nRead the files again and send them unchanged.` }] };
@@ -71,6 +73,7 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
   const verified = Object.keys(upstreamSha256).length;
   const report = [
     r.created ? `Created project "${r.project.name}" (${r.project.slug}).` : `Added version ${r.seq} to "${r.project.name}" (${r.project.slug}).`,
+    unknownProject ? `There's no project "${unknownProject}" any more; matched this artifact by its own id instead. Use "${r.project.slug}" from now on.` : "",
     r.unchanged ? "These bytes are identical to the previous version: nothing changed upstream." : "",
     `Received ${acquired.files.length} file${acquired.files.length === 1 ? "" : "s"}, ${acquired.files.reduce((n, f) => n + f.bytes.byteLength, 0).toLocaleString("en-US")} bytes. ${verified ? `${verified} checked against the source's hashes: intact.` : "No source hashes were sent, so integrity wasn't checked."}`,
     "",
