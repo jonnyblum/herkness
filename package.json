@@ -1,0 +1,12 @@
+{
+  "name": "assignlink",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test 'packages/*/test/*.test.ts' 'apps/*/test/*.test.ts'",
+    "al": "node packages/cli/src/main.ts"
+  }
+}
