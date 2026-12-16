@@ -24,34 +24,35 @@ const face = (family: string, id: string, file: string) =>
 const CSS = `
 ${face("Geist", "geist", "geist-latin-wght-normal.woff2")}
 ${face("Geist Mono", "geist-mono", "geist-mono-latin-wght-normal.woff2")}
-:root{--ink:#0b0b0c;--ink2:#3a3a3f;--muted:#86868b;--line:#e8e8ed;--line2:#d9d9de;--silver:#f5f5f7;--silver2:#ececf0;--white:#fff;--accent:#3b5bfd;--accent-soft:#eef1ff}
+:root{--ink:#0b0b0c;--ink2:#3a3a3f;--muted:#86868b;--line:#e8e8ed;--line2:#d9d9de;--silver:#f3f3f5;--page:#fafafa;--silver2:#ececf0;--white:#fff;--accent:#3b5bfd;--accent-soft:#eef1ff}
 *{box-sizing:border-box}html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-body{margin:0;background:var(--white);color:var(--ink);font:16px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 a{color:inherit;text-decoration:none}.mono{font-family:"Geist Mono",ui-monospace,monospace}
 .wrap{max-width:1200px;margin:0 auto;padding:0 32px}
 
-nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid transparent}
+nav{position:sticky;top:0;z-index:10;background:rgba(250,250,250,.82);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid transparent}
 nav.scrolled{border-bottom-color:var(--line)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
-.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:17px;letter-spacing:-.02em}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:-.02em}
 .logo i{width:9px;height:9px;border-radius:3px;background:var(--accent);display:block}
-.navlinks{display:flex;align-items:center;gap:28px;font-size:14px;color:var(--ink2)}
+.navlinks{display:flex;align-items:center;gap:24px;font-size:13px;color:var(--ink2)}
 .navlinks a:hover{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;font:500 14px Geist,sans-serif;border:0;cursor:pointer;transition:background .15s,box-shadow .15s}
+.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:9px;font:500 13px Geist,sans-serif;border:0;cursor:pointer;transition:background .15s,box-shadow .15s}
 .btn.dark{background:var(--ink);color:#fff}.btn.dark:hover{background:#2a2a2e}
 .btn.light{background:var(--white);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}.btn.light:hover{box-shadow:inset 0 0 0 1px #b9b9c0}
 
-.hero{padding:26px 0 56px;text-align:center}
+.hero{padding:40px 0 44px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end}
 .chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:99px;background:var(--silver);color:var(--ink2);font-size:13px}
 .chip b{width:6px;height:6px;border-radius:50%;background:var(--accent)}
-h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spacing:-.05em;margin:24px auto 0}
-.sub{font-size:19px;color:var(--ink2);margin:22px auto 0;max-width:33em;text-wrap:balance}
-.prompt{max-width:720px;margin:40px auto 0;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -16px rgba(0,0,0,.12);overflow:hidden}
-.prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 18px;border-bottom:1px solid var(--line);background:var(--silver)}
+h1{font-weight:600;font-size:clamp(40px,5vw,64px);line-height:1.02;letter-spacing:-.045em;margin:18px 0 0}
+.sub{font-size:17px;color:var(--ink2);margin:0;max-width:34em;text-wrap:pretty}
+.prompt{margin:20px 0 0;background:var(--white);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:7px 7px 7px 14px;border-bottom:1px solid var(--line);background:var(--silver)}
 .prompt .bar span{font-size:13px;color:var(--muted)}
-.prompt pre{margin:0;padding:18px;white-space:pre-wrap;font:13.5px/1.7 "Geist Mono",monospace;color:var(--ink2)}
+.prompt pre{margin:0;padding:14px;white-space:pre-wrap;font:13px/1.65 "Geist Mono",monospace;color:var(--ink2)}
 .prompt pre em{font-style:normal;color:var(--accent)}
-.fine{margin:18px auto 0;font-size:13px;color:var(--muted)}.fine code{font-family:"Geist Mono",monospace;font-size:12.5px;color:var(--ink2);background:var(--silver);padding:3px 8px;border-radius:6px}
+.fine{margin:12px 0 0;font-size:12.5px;color:var(--muted)}.fine code{font-family:"Geist Mono",monospace;font-size:12.5px;color:var(--ink2);background:var(--silver);padding:3px 8px;border-radius:6px}
 .fine button{font:inherit;background:none;border:0;padding:0;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;cursor:pointer}
 
 /* ---------- the picture ---------- */
@@ -60,11 +61,11 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 .coltitle::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--line2)}
 .coltitle:nth-child(2)::before{background:var(--accent)}
 .coltitle{margin:0 0 -4px}
-.stage{margin:24px 0 0;padding:56px;border-radius:28px;background:linear-gradient(180deg,var(--silver) 0%,#fafafb 100%);border:1px solid var(--line)}
+.stage{padding:48px 56px;border-radius:20px;background:var(--white);border:1px solid var(--line)}
 .flow{position:relative;display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px 88px;align-items:center}
 .sources{display:flex;flex-direction:column;gap:14px;position:relative;z-index:2}
 .sources .win:nth-child(1){margin-right:34px}.sources .win:nth-child(2){margin-left:22px}.sources .win:nth-child(3){margin-right:12px}.sources .win:nth-child(4){margin-left:40px}
-.win{background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -14px rgba(0,0,0,.18);overflow:hidden}
+.win{background:var(--white);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .win .tb{display:flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-bottom:1px solid var(--line);background:#fbfbfc}
 .win .tb i{width:7px;height:7px;border-radius:50%;background:var(--line2)}
 .win .tb span{margin-left:4px;font-size:10.5px;font-weight:500;color:var(--ink2);display:flex;align-items:center;gap:5px}
@@ -84,7 +85,7 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 .wires path{fill:none;stroke:#c9c9d0;stroke-width:1.25}
 .wires circle{fill:var(--accent)}
 
-.browser{position:relative;z-index:2;background:var(--white);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,.04),0 30px 60px -28px rgba(10,10,30,.28)}
+.browser{position:relative;z-index:2;background:var(--white);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .chrome{background:#f1f1f4;border-bottom:1px solid var(--line)}
 .tabs{display:flex;align-items:flex-end;gap:6px;height:38px;padding:0 12px}
 .lights{display:flex;gap:7px;margin-right:12px;align-self:center}.lights i{width:11px;height:11px;border-radius:50%;display:block}
@@ -104,7 +105,7 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 .brand i{width:18px;height:18px;border-radius:5px;background:var(--ink);display:grid;place-items:center;color:#fff;font-style:normal;font-size:11px}
 .side a{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;font-size:12px;color:var(--ink2)}
 .side a span{width:6px;height:6px;border-radius:2px}
-.side .si{width:13px;height:13px;display:block;flex:none}.side b{width:6px;height:6px;border-radius:2px;display:block}
+.side a i{width:6px;height:6px;border-radius:2px;background:var(--line2);display:block;flex:none}.side a.on i{background:var(--accent)}
 .side a.on{background:var(--white);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-weight:500}
 .side small{display:block;padding:14px 8px 6px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#a1a1a8}
 .main{padding:20px 22px;min-width:0}
@@ -120,25 +121,32 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 .chart .lg{display:flex;gap:14px;font-size:10.5px;color:var(--muted)}.chart .lg span{display:flex;align-items:center;gap:5px}.chart .lg i{width:8px;height:8px;border-radius:2px;display:block}
 
 /* ---------- pitch ---------- */
-.pitch{text-align:center;padding:112px 0 0}
-.pitch h2{font-weight:600;font-size:clamp(32px,4.4vw,52px);letter-spacing:-.045em;line-height:1.06;margin:0}
+.pitch{text-align:center;padding:96px 0 0}
+.pitch h2{font-weight:600;font-size:clamp(28px,3.4vw,42px);letter-spacing:-.045em;line-height:1.06;margin:0}
 .pitch h2 span{color:#a1a1a8}
-.pitch p{font-size:18px;color:var(--ink2);margin:18px auto 0;max-width:34em}
-.feats{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:56px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.feats div{padding:28px 22px 30px;border-right:1px solid var(--line)}.feats div:last-child{border-right:0}
-.feats b{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:-.01em}
-.feats b::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--accent)}
-.feats p{margin:8px 0 0;font-size:14px;line-height:1.55;color:var(--ink2)}
+.pitch p{font-size:17px;color:var(--ink2);margin:18px auto 0;max-width:34em}
+.feats{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin:48px 0 0}
+.feat{position:relative;z-index:2;grid-column:span 2;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:18px 20px 20px}
+.feat.l{grid-column:2/span 2}.feat.r{grid-column:4/span 2}
+.feat b{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.feat b::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--accent)}
+.feat p{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hub{grid-column:1/-1;display:flex;justify-content:center;padding:28px 0;position:relative;z-index:2}
+.pill{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px 0 16px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;font-size:17px;letter-spacing:-.02em;box-shadow:0 0 0 6px var(--page),0 0 0 7px var(--line)}
+.pill i{width:10px;height:10px;border-radius:3px;background:var(--accent);display:block}
+.spokes{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:visible}
+.spokes path{fill:none;stroke:var(--line2);stroke-width:1;stroke-dasharray:3 4}
 .end{text-align:center;padding:96px 0 104px}
-.end h3{font-weight:600;font-size:clamp(34px,4.8vw,56px);letter-spacing:-.045em;line-height:1.05;margin:0}
+.end h3{font-weight:600;font-size:clamp(30px,3.6vw,46px);letter-spacing:-.045em;line-height:1.05;margin:0}
 .end h3 span{color:#a1a1a8}
 .end .btns{display:flex;gap:10px;justify-content:center;margin-top:28px}
 footer{border-top:1px solid var(--line)}footer .wrap{display:flex;justify-content:space-between;align-items:center;height:72px;font-size:13px;color:var(--muted)}
 
 @media (prefers-reduced-motion:reduce){.wires circle{display:none}}
-@media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.coltitle{display:none}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}}
-@media (max-width:820px){.feats{grid-template-columns:1fr 1fr}.feats div{border-bottom:1px solid var(--line)}.sources{grid-template-columns:1fr 1fr}.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.wrap{padding:0 18px}.hero{padding:16px 0 40px}.feats{grid-template-columns:1fr}.feats div{border-right:0}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}}
+@media (max-width:900px){.hero .wrap{grid-template-columns:1fr}}
+@media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.coltitle{display:none}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}.feats{grid-template-columns:1fr 1fr}.feat,.feat.l,.feat.r{grid-column:auto}.hub{grid-row:1}.spokes{display:none}}
+@media (max-width:820px){.sources{grid-template-columns:1fr 1fr}.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.wrap{padding:0 18px}.hero{padding:24px 0 32px}.feats{grid-template-columns:1fr}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}}
 `;
 
 const LOCK = `<svg width="10" height="11" viewBox="0 0 10 11" fill="none"><rect x=".75" y="4.75" width="8.5" height="5.5" rx="1.5" stroke="#86868b" stroke-width="1.2"/><path d="M2.75 4.75V3.5a2.25 2.25 0 014.5 0v1.25" stroke="#86868b" stroke-width="1.2"/></svg>`;
@@ -168,7 +176,7 @@ function portalBrowser(): string {
   </div>
   <div class="portal">
     <div class="side"><div class="brand"><i>a</i>acme</div>
-      <a class="on">${brandIcon("claude", "#d97757").replace('class="bi"', 'class="si"')}Revenue</a><a>${brandIcon("chatgpt", "#10a37f").replace('class="bi"', 'class="si"')}Pipeline</a><a>${brandIcon("lovable", "#e94cc2").replace('class="bi"', 'class="si"')}Onboarding</a><a>${brandIcon("tableau", "#1f77b4").replace('class="bi"', 'class="si"')}Customers</a>
+      <a class="on"><i></i>Revenue</a><a><i></i>Pipeline</a><a><i></i>Onboarding</a><a><i></i>Customers</a>
       <small>Shared with</small><a>Finance team</a><a>Leadership</a></div>
     <div class="main">
       <div class="mhead"><div><h4>Revenue</h4><p>Updated 4 minutes ago · from Stripe</p></div><span class="live"><i></i>Live</span></div>
@@ -193,11 +201,11 @@ export function landingHtml(connectorUrl: string): string {
 <div class="navlinks"><a class="hide" href="#how">How it works</a><a href="/login">Sign in</a><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button></div></div></nav>
 
 <header class="hero"><div class="wrap">
-  <span class="chip"><b></b>Build anywhere. Host in one place.</span>
-  <h1>Anyone can<br>push to prod.</h1>
-  <p class="sub">Turn what you built into a production-grade app in one click: sign-in, security, your domain and your brand.</p>
+  <div><span class="chip"><b></b>Build anywhere. Host in one place.</span>
+  <h1>Anyone can<br>push to prod.</h1></div>
+  <div><p class="sub">Turn what you built into a production-grade app in one click: sign-in, security, your domain and your brand.</p>
   <div class="prompt"><div class="bar"><span>Paste into the chat where you built it</span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
-  <p class="fine">First time? Add the connector in Claude → Settings → Connectors: <code>${e(connectorUrl.replace(/^https?:\/\//, ""))}</code> <button type="button" data-copy="${e(connectorUrl)}">Copy</button> · or <button type="button" id="pick">drop an HTML file</button></p>
+  <p class="fine">First time? Add the connector in Claude → Settings → Connectors: <code>${e(connectorUrl.replace(/^https?:\/\//, ""))}</code> <button type="button" data-copy="${e(connectorUrl)}">Copy</button> · or <button type="button" id="pick">drop an HTML file</button></p></div>
   <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
 </div></header>
 
@@ -212,13 +220,15 @@ export function landingHtml(connectorUrl: string): string {
   <h2>Your artifact, as a production app. <span>In one click.</span></h2>
   <p>You built something that works. Herkness gives it everything it needs to be used for real, without rebuilding anything.</p>
 </div>
-<div class="feats">
-  <div><b>Single sign-on</b><p>Your team signs in once. Viewers get in by email link.</p></div>
-  <div><b>Security</b><p>Every app runs sealed off from the others, in an environment IT can sign off on.</p></div>
-  <div><b>Privacy</b><p>Only you, specific people, a team, the company, or anyone with the link.</p></div>
-  <div><b>Your domain</b><p>yourcompany.herkness.com from day one, or your own reports.yourcompany.com.</p></div>
-  <div><b>Your brand</b><p>Stack apps into one portal with your name on it.</p></div>
-</div></section>
+<div class="feats" id="feats">
+  <div class="feat"><b>Privacy</b><p>Only you, specific people, a team, the company, or anyone with the link.</p></div>
+  <div class="feat"><b>Your brand</b><p>Stack apps into one portal with your name on it.</p></div>
+  <div class="feat"><b>Security</b><p>Every app runs sealed off from the others, in an environment IT can sign off on.</p></div>
+  <div class="hub"><span class="pill" id="pill"><i></i>herkness</span></div>
+  <div class="feat l"><b>Single sign-on</b><p>Your team signs in once. Viewers get in by email link.</p></div>
+  <div class="feat r"><b>Your domain</b><p>yourcompany.herkness.com from day one, or your own reports.yourcompany.com.</p></div>
+  <svg class="spokes" id="spokes" aria-hidden="true"></svg>
+</div></div></section>
 
 <section class="end"><div class="wrap"><h3>Build anywhere.<br><span>Host in one place.</span></h3>
 <div class="btns"><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button><a class="btn light" href="/login">Sign in</a></div></div></section>
@@ -237,6 +247,12 @@ function draw(){svg.innerHTML="";if(getComputedStyle(svg).display==="none")retur
 document.querySelectorAll(".win").forEach(function(w,i){var r=w.getBoundingClientRect();var x1=r.right-f.left,y1=r.top+r.height/2-f.top;var x2=b.left-f.left,y2=b.top-f.top+b.height*(.3+i*.14);
 var mx=(x1+x2)/2;var d="M"+x1+" "+y1+" C"+mx+" "+y1+" "+mx+" "+y2+" "+x2+" "+y2;var p=document.createElementNS(NS,"path");p.setAttribute("d",d);svg.appendChild(p);
 var c=document.createElementNS(NS,"circle");c.setAttribute("r","3");var a=document.createElementNS(NS,"animateMotion");a.setAttribute("dur","2.8s");a.setAttribute("repeatCount","indefinite");a.setAttribute("begin",(-i*.7)+"s");a.setAttribute("path",d);a.setAttribute("keyPoints","0;1;1");a.setAttribute("keyTimes","0;.7;1");a.setAttribute("calcMode","linear");c.appendChild(a);svg.appendChild(c)})}
+addEventListener("resize",draw);if(document.fonts)document.fonts.ready.then(draw);draw()})();
+// Spokes: a dashed line from each feature card to the herkness pill.
+(function(){var svg=document.getElementById("spokes"),box=document.getElementById("feats"),pill=document.getElementById("pill");var NS="http://www.w3.org/2000/svg";
+function draw(){svg.innerHTML="";if(getComputedStyle(svg).display==="none")return;var f=box.getBoundingClientRect(),p=pill.getBoundingClientRect();var px=p.left+p.width/2-f.left;
+document.querySelectorAll(".feat").forEach(function(c){var r=c.getBoundingClientRect();var above=r.bottom<=p.top;var x1=r.left+r.width/2-f.left,y1=(above?r.bottom:r.top)-f.top,y2=(above?p.top:p.bottom)-f.top;var my=(y1+y2)/2;
+var el=document.createElementNS(NS,"path");el.setAttribute("d","M"+x1+" "+y1+" C"+x1+" "+my+" "+px+" "+my+" "+px+" "+y2);svg.appendChild(el)})}
 addEventListener("resize",draw);if(document.fonts)document.fonts.ready.then(draw);draw()})();
 </script></body></html>`;
 }
