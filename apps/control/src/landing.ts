@@ -32,27 +32,26 @@ a{color:inherit;text-decoration:none}.mono{font-family:"Geist Mono",ui-monospace
 
 nav{position:sticky;top:0;z-index:10;background:rgba(250,250,250,.82);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid transparent}
 nav.scrolled{border-bottom-color:var(--line)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
-.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:-.02em}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:17px;letter-spacing:-.02em}
 .logo i{width:9px;height:9px;border-radius:3px;background:var(--accent);display:block}
-.navlinks{display:flex;align-items:center;gap:24px;font-size:13px;color:var(--ink2)}
+.navlinks{display:flex;align-items:center;gap:28px;font-size:14px;color:var(--ink2)}
 .navlinks a:hover{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:9px;font:500 13px Geist,sans-serif;border:0;cursor:pointer;transition:background .15s,box-shadow .15s}
+.btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;font:500 14px Geist,sans-serif;border:0;cursor:pointer;transition:background .15s,box-shadow .15s}
 .btn.dark{background:var(--ink);color:#fff}.btn.dark:hover{background:#2a2a2e}
 .btn.light{background:var(--white);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}.btn.light:hover{box-shadow:inset 0 0 0 1px #b9b9c0}
 
-.hero{padding:40px 0 44px}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end}
+.hero{padding:26px 0 56px;text-align:center}
 .chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:99px;background:var(--silver);color:var(--ink2);font-size:13px}
 .chip b{width:6px;height:6px;border-radius:50%;background:var(--accent)}
-h1{font-weight:600;font-size:clamp(40px,5vw,64px);line-height:1.02;letter-spacing:-.045em;margin:18px 0 0}
-.sub{font-size:17px;color:var(--ink2);margin:0;max-width:34em;text-wrap:pretty}
-.prompt{margin:20px 0 0;background:var(--white);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:7px 7px 7px 14px;border-bottom:1px solid var(--line);background:var(--silver)}
+h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spacing:-.05em;margin:24px auto 0}
+.sub{font-size:19px;color:var(--ink2);margin:22px auto 0;max-width:33em;text-wrap:balance}
+.prompt{max-width:720px;margin:40px auto 0;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -16px rgba(0,0,0,.12);overflow:hidden}
+.prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 18px;border-bottom:1px solid var(--line);background:var(--silver)}
 .prompt .bar span{font-size:13px;color:var(--muted)}
-.prompt pre{margin:0;padding:14px;white-space:pre-wrap;font:13px/1.65 "Geist Mono",monospace;color:var(--ink2)}
+.prompt pre{margin:0;padding:18px;white-space:pre-wrap;font:13.5px/1.7 "Geist Mono",monospace;color:var(--ink2)}
 .prompt pre em{font-style:normal;color:var(--accent)}
-.fine{margin:12px 0 0;font-size:12.5px;color:var(--muted)}.fine code{font-family:"Geist Mono",monospace;font-size:12.5px;color:var(--ink2);background:var(--silver);padding:3px 8px;border-radius:6px}
+.fine{margin:18px auto 0;font-size:13px;color:var(--muted)}.fine code{font-family:"Geist Mono",monospace;font-size:12.5px;color:var(--ink2);background:var(--silver);padding:3px 8px;border-radius:6px}
 .fine button{font:inherit;background:none;border:0;padding:0;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;cursor:pointer}
 
 /* ---------- the picture ---------- */
@@ -137,10 +136,9 @@ h1{font-weight:600;font-size:clamp(40px,5vw,64px);line-height:1.02;letter-spacin
 footer{border-top:1px solid var(--line)}footer .wrap{display:flex;justify-content:space-between;align-items:center;height:72px;font-size:13px;color:var(--muted)}
 
 @media (prefers-reduced-motion:reduce){.wires circle{display:none}}
-@media (max-width:900px){.hero .wrap{grid-template-columns:1fr}}
 @media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.coltitle{display:none}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}.feats{grid-template-columns:1fr 1fr}}
 @media (max-width:820px){.sources{grid-template-columns:1fr 1fr}.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.wrap{padding:0 18px}footer .wrap{flex-direction:column;justify-content:center;gap:4px;height:auto;padding:22px 18px}.hero{padding:24px 0 32px}.feats{grid-template-columns:1fr}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}}
+@media (max-width:560px){.wrap{padding:0 18px}footer .wrap{flex-direction:column;justify-content:center;gap:4px;height:auto;padding:22px 18px}.hero{padding:16px 0 40px}.feats{grid-template-columns:1fr}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}}
 `;
 
 const LOCK = `<svg width="10" height="11" viewBox="0 0 10 11" fill="none"><rect x=".75" y="4.75" width="8.5" height="5.5" rx="1.5" stroke="#86868b" stroke-width="1.2"/><path d="M2.75 4.75V3.5a2.25 2.25 0 014.5 0v1.25" stroke="#86868b" stroke-width="1.2"/></svg>`;
@@ -195,11 +193,11 @@ export function landingHtml(connectorUrl: string): string {
 <div class="navlinks"><a class="hide" href="#how">How it works</a><a href="/login">Sign in</a><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button></div></div></nav>
 
 <header class="hero"><div class="wrap">
-  <div><span class="chip"><b></b>Build anywhere. Host in one place.</span>
-  <h1>Anyone can<br>push to prod.</h1></div>
-  <div><p class="sub">Turn what you built into a production-grade app in one click: sign-in, security, your domain and your brand.</p>
+  <span class="chip"><b></b>Build anywhere. Host in one place.</span>
+  <h1>Anyone can<br>push to prod.</h1>
+  <p class="sub">Turn what you built into a production-grade app in one click: sign-in, security, your domain and your brand.</p>
   <div class="prompt"><div class="bar"><span>Paste into the chat where you built it</span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
-  <p class="fine">First time? Add the connector in Claude → Settings → Connectors: <code>${e(connectorUrl.replace(/^https?:\/\//, ""))}</code> <button type="button" data-copy="${e(connectorUrl)}">Copy</button> · or <button type="button" id="pick">drop an HTML file</button></p></div>
+  <p class="fine">First time? Add the connector in Claude → Settings → Connectors: <code>${e(connectorUrl.replace(/^https?:\/\//, ""))}</code> <button type="button" data-copy="${e(connectorUrl)}">Copy</button> · or <button type="button" id="pick">drop an HTML file</button></p>
   <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
 </div></header>
 
