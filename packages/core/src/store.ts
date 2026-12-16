@@ -29,7 +29,6 @@ CREATE TABLE IF NOT EXISTS projects (
   last_imported_at TEXT,
   created_at TEXT NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS projects_upstream ON projects(org_id, source_kind, upstream_id);
 
 CREATE TABLE IF NOT EXISTS source_versions (
   id TEXT PRIMARY KEY,
@@ -124,6 +123,7 @@ export interface ProjectRow {
   upstream_id: string | null; upstream_url: string | null; latest_source_version_id: string | null;
   live_deployment_id: string | null; last_imported_at: string | null; created_at: string; layers_json: string | null;
   access: "public" | "signin"; public_path: string;
+  space_id: string | null; visibility: string | null; team_id: string | null; created_by_user: string | null;
 }
 
 export interface DeploymentRow {
@@ -156,6 +156,10 @@ export class Store {
     this.addColumn("projects", "public_path", "TEXT");
     for (const r of this.db.prepare("SELECT id, slug FROM projects WHERE public_path IS NULL").all() as Array<{ id: string; slug: string }>)
       this.db.prepare("UPDATE projects SET public_path = ? WHERE id = ?").run(publicPath(r.slug), r.id);
+    for (const [c, t] of [["space_id", "TEXT"], ["visibility", "TEXT"], ["team_id", "TEXT"], ["created_by_user", "TEXT"]]) this.addColumn("projects", c, t);
+    // An artifact maps to one project per space (two people publishing the same artifact get separate projects).
+    this.db.exec("DROP INDEX IF EXISTS projects_upstream");
+    this.db.exec("CREATE INDEX IF NOT EXISTS projects_space_upstream ON projects(space_id, source_kind, upstream_id)");
   }
 
   private addColumn(table: string, col: string, type: string) {
@@ -187,9 +191,10 @@ export class Store {
     return this.db.prepare("SELECT * FROM projects WHERE id = ? OR slug = ?").get(idOrSlug, idOrSlug) as unknown as ProjectRow | undefined;
   }
 
-  findByUpstream(kind: string, upstreamId: string): ProjectRow | undefined {
-    return this.db.prepare("SELECT * FROM projects WHERE org_id = ? AND source_kind = ? AND upstream_id = ?")
-      .get(DEFAULT_ORG, kind, upstreamId) as unknown as ProjectRow | undefined;
+  findByUpstream(kind: string, upstreamId: string, spaceId?: string): ProjectRow | undefined {
+    return (spaceId
+      ? this.db.prepare("SELECT * FROM projects WHERE space_id = ? AND source_kind = ? AND upstream_id = ?").get(spaceId, kind, upstreamId)
+      : this.db.prepare("SELECT * FROM projects WHERE source_kind = ? AND upstream_id = ?").get(kind, upstreamId)) as unknown as ProjectRow | undefined;
   }
 
   listVersions(projectId: string) {
@@ -197,7 +202,7 @@ export class Store {
   }
 
   /** Store an acquired source as a new immutable version, creating the project on first import. */
-  importSource(src: AcquiredSource, opts: { projectSlug?: string; analysis?: unknown }): ImportResult {
+  importSource(src: AcquiredSource, opts: { projectSlug?: string; analysis?: unknown; spaceId?: string; userId?: string; visibility?: string }): ImportResult {
     const now = new Date().toISOString();
     const hashMismatches: ImportResult["hashMismatches"] = [];
     for (const f of src.files) {
@@ -213,7 +218,8 @@ export class Store {
       src.files.map(f => `${f.path}\0${f.sha256}`).sort().join("\n")));
 
     let project = opts.projectSlug ? this.getProject(opts.projectSlug) : undefined;
-    if (!project && src.upstreamId) project = this.findByUpstream(src.kind, src.upstreamId);
+    if (project && opts.spaceId && project.space_id && project.space_id !== opts.spaceId) project = undefined; // never write into another space
+    if (!project && src.upstreamId) project = this.findByUpstream(src.kind, src.upstreamId, opts.spaceId);
     let created = false;
 
     this.db.exec("BEGIN");
@@ -221,9 +227,10 @@ export class Store {
       if (!project) {
         const id = "prj_" + randomUUID().replace(/-/g, "").slice(0, 16);
         const slug = opts.projectSlug ?? slugify(src.title ?? "app") + "-" + id.slice(4, 8);
-        this.db.prepare(`INSERT INTO projects (id, org_id, slug, name, owner, source_kind, upstream_id, upstream_url, created_at, public_path)
-          VALUES (?,?,?,?,?,?,?,?,?,?)`).run(id, DEFAULT_ORG, slug, src.title ?? slug, src.acquiredBy, src.kind,
-          src.upstreamId ?? null, src.upstreamUrl ?? null, now, publicPath(slug));
+        this.db.prepare(`INSERT INTO projects (id, org_id, slug, name, owner, source_kind, upstream_id, upstream_url, created_at, public_path, space_id, visibility, created_by_user, access)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, DEFAULT_ORG, slug, src.title ?? slug, src.acquiredBy, src.kind,
+          src.upstreamId ?? null, src.upstreamUrl ?? null, now, publicPath(slug), opts.spaceId ?? null, opts.visibility ?? "public", opts.userId ?? null,
+          (opts.visibility ?? "public") === "public" ? "public" : "signin");
         project = this.getProject(id)!;
         created = true;
         this.audit(src.acquiredBy, "project.created", id, { slug, kind: src.kind, upstreamId: src.upstreamId });

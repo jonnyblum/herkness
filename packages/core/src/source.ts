@@ -68,5 +68,5 @@ export interface SourceAdapter {
   capabilities: AdapterCapabilities;
   /** True when this adapter recognises the input (e.g. a URL on its domain). */
   matches(input: AcquireInput): boolean;
-  acquire(input: AcquireInput, ctx: { userId: string }): Promise<AcquiredSource>;
+  acquire(input: AcquireInput, ctx: { userId: string; upstreamUrl?: string; title?: string }): Promise<AcquiredSource>;
 }

@@ -1,0 +1,176 @@
+// Serving hosted artifacts and portals: the shared apps domain (public links by unguessable path)
+// and customers' own domains. Our wrapper page does the access check, then frames the artifact's
+// signed, sandboxed content. Artifact code never runs with this origin.
+
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Store, ProjectRow } from "../../../packages/core/src/store.ts";
+import type { Accounts, Portal, User } from "../../../packages/core/src/accounts.ts";
+import { signContentPath, verifyContentToken, contentCsp, SANDBOX } from "./sign.ts";
+import { serveContent } from "./serve.ts";
+import { escapeHtml as e } from "./auth.ts";
+
+export interface AppsContext {
+  store: Store;
+  accounts: Accounts;
+  key: Buffer;
+  controlOrigin: string; // the product UI may frame content for previews
+  currentUser: (req: IncomingMessage, host: string) => User | undefined;
+  /** Sign-in routes at /__al/* on a host; canSignIn gets the email and the page they were heading to. */
+  authRoutes: (req: IncomingMessage, res: ServerResponse, url: URL, host: string, siteName: (returnTo: string) => string, canSignIn: (email: string, returnTo: string) => boolean) => Promise<boolean>;
+}
+
+const WRAP_HEADERS = {
+  "content-type": "text/html; charset=utf-8",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "strict-transport-security": "max-age=31536000",
+  "cache-control": "private, no-cache",
+};
+
+function wrapperCsp(): string {
+  // Our wrapper: only our inline bootstrap, frames from this origin.
+  return "default-src 'none'; frame-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
+}
+
+/** A full-viewport sandboxed frame; the URL fragment is passed through (e.g. #update deep links). */
+export function artifactWrapper(title: string, src: string): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)}</title>
+<style>html,body{margin:0;height:100%;background:#fff}iframe{display:block;border:0;width:100%;height:100%}</style></head>
+<body><iframe id="a" title="${e(title)}" sandbox="${SANDBOX}" src="${e(src)}"></iframe>
+<script>(function(){var f=document.getElementById("a");if(location.hash)f.src=f.getAttribute("src")+location.hash;addEventListener("hashchange",function(){f.src=f.getAttribute("src")+location.hash})})()</script>
+</body></html>`;
+}
+
+export function portalPage(portal: Portal, tiles: Array<{ name: string; src: string }>, viewer: User | undefined): string {
+  const layout = JSON.parse(portal.layout_json);
+  const brand = JSON.parse(portal.branding_json || "{}");
+  const accent = /^#[0-9a-f]{3,8}$/i.test(brand.accent ?? "") ? brand.accent : "#111111";
+  const grid = layout.style === "grid";
+  const tabs = tiles.map((t, i) => `<button role="tab" aria-selected="${i === 0}" data-i="${i}">${e(t.name)}</button>`).join("");
+  const frames = tiles.map((t, i) => `<section class="tile" data-i="${i}"${!grid && i ? " hidden" : ""}>${grid ? `<h2>${e(t.name)}</h2>` : ""}<iframe title="${e(t.name)}" sandbox="${SANDBOX}" ${i === 0 || grid ? `src="${e(t.src)}"` : `data-src="${e(t.src)}"`} loading="lazy"></iframe></section>`).join("");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(portal.name)}</title>
+<style>
+:root{--accent:${accent}}*{box-sizing:border-box}html,body{margin:0;height:100%;font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;background:#f6f5f2}
+header{display:flex;align-items:center;gap:20px;height:56px;padding:0 20px;background:#fff;border-bottom:1px solid #ebe9e4}
+header b{font-size:15px;letter-spacing:-.01em}nav{display:flex;gap:4px;overflow-x:auto}
+nav button{font:inherit;font-weight:600;border:0;background:none;padding:8px 12px;border-radius:99px;color:#666;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--accent);color:#fff}
+main{height:calc(100% - 56px)}.tile{height:100%}.tile iframe{border:0;width:100%;height:100%;background:#fff;display:block}
+main.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px;padding:16px;height:auto;min-height:calc(100% - 56px)}
+main.grid .tile{height:620px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}main.grid .tile h2{margin:0;padding:12px 16px;font-size:13px;border-bottom:1px solid #f0eee9}
+main.grid .tile iframe{height:calc(100% - 42px)}.empty{padding:80px 20px;text-align:center;color:#777}
+</style></head><body>
+<header>${brand.logo && /^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(brand.logo) ? `<img src="${brand.logo}" alt="" height="28">` : ""}<b>${e(portal.name)}</b>${grid ? "" : `<nav role="tablist">${tabs}</nav>`}</header>
+<main class="${grid ? "grid" : ""}">${frames || `<div class="empty">${viewer ? "Nothing here is shared with you yet." : "Nothing here is public."}</div>`}</main>
+<script>(function(){var b=document.querySelectorAll("nav button"),t=document.querySelectorAll(".tile");b.forEach(function(x){x.addEventListener("click",function(){var i=x.dataset.i;b.forEach(function(y){y.setAttribute("aria-selected",y===x)});t.forEach(function(s){var on=s.dataset.i===i;s.hidden=!on;var f=s.querySelector("iframe");if(on&&f.dataset.src&&!f.src){f.src=f.dataset.src}})})})})()</script>
+</body></html>`;
+}
+
+function page(status: number, res: ServerResponse, title: string, body: string) {
+  res.writeHead(status, { ...WRAP_HEADERS, "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" })
+    .end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)}</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px/1.5 Inter,system-ui,sans-serif;background:#f6f5f2;color:#111}main{max-width:420px;padding:32px;text-align:center}h1{font-size:20px;margin:0 0 8px}a,button{color:#111}</style>
+<main>${body}</main></html>`);
+}
+
+export function createAppsHandlers(ctx: AppsContext) {
+  const { store, accounts, key } = ctx;
+  const ancestors = [ctx.controlOrigin];
+
+  /** Signed sandboxed content: /v/<token>/<file>. The token is the only credential. */
+  function content(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
+    const m = url.pathname.match(/^\/v\/([^/]+)(\/.*)?$/);
+    if (!m) return false;
+    const dep = verifyContentToken(key, m[1]);
+    if (!dep || !store.getDeployment(dep)) { res.writeHead(404, { "content-type": "text/plain" }).end("link expired: reload the page"); return true; }
+    if (!m[2]) { res.writeHead(301, { location: `/v/${m[1]}/` }).end(); return true; }
+    const exp = Number(m[1].split(".")[1]);
+    serveContent(store, req, res, dep, m[2], { csp: contentCsp(ancestors), maxAge: exp - Math.floor(Date.now() / 1000) });
+    return true;
+  }
+
+  function canSignInFor(target: { kind: "project"; row: ProjectRow } | { kind: "portal"; row: Portal }) {
+    return (email: string) => {
+      const existing = accounts.userByEmail(email);
+      const probe: User = existing ?? { id: "", email, created_at: "", claimed_at: null };
+      if (target.kind === "project") return accounts.canView(target.row, "project", target.row.id, probe);
+      if (accounts.canView(target.row, "portal", target.row.id, probe)) return true;
+      return tilesOf(target.row).some(p => accounts.canView(p, "project", p.id, probe));
+    };
+  }
+
+  function tilesOf(portal: Portal): ProjectRow[] {
+    return (JSON.parse(portal.layout_json).tiles as Array<{ project: string }>)
+      .map(t => store.getProject(t.project)).filter((p): p is ProjectRow => Boolean(p && p.space_id === portal.space_id));
+  }
+
+  /** Render an artifact or portal for this viewer, or send them to sign in. */
+  async function serveTarget(req: IncomingMessage, res: ServerResponse, url: URL, host: string, target: { kind: "project"; row: ProjectRow } | { kind: "portal"; row: Portal }) {
+    const viewer = ctx.currentUser(req, host);
+    const login = () => res.writeHead(303, { location: `/__al/login?return_to=${encodeURIComponent(url.pathname)}`, "cache-control": "no-store" }).end();
+    const basePath = "/";
+    if (target.kind === "project") {
+      const p = target.row;
+      if (!accounts.canView(p, "project", p.id, viewer)) {
+        if (!viewer) return login();
+        return page(403, res, "No access", `<h1>No access</h1><p>${e(viewer.email ?? "This account")} can't open ${e(p.name)}. Ask the person who shared it to add you.</p><form method="post" action="/__al/logout"><button>Use a different email</button></form>`);
+      }
+      if (!p.live_deployment_id) return page(503, res, p.name, `<h1>${e(p.name)}</h1><p>This hasn't been published yet.</p>`);
+      res.writeHead(200, { ...WRAP_HEADERS, "content-security-policy": wrapperCsp() }).end(artifactWrapper(p.name, signContentPath(key, p.live_deployment_id)));
+      return;
+    }
+
+    const portal = target.row;
+    const portalVisible = accounts.canView(portal, "portal", portal.id, viewer);
+    const tiles = tilesOf(portal).filter(p => p.live_deployment_id && accounts.canView(p, "project", p.id, viewer));
+    if (!portalVisible && !tiles.length) {
+      if (!viewer) return login();
+      return page(403, res, "No access", `<h1>No access</h1><p>${e(viewer.email ?? "This account")} can't open ${e(portal.name)}.</p><form method="post" action="/__al/logout"><button>Use a different email</button></form>`);
+    }
+    // Portal access never widens an artifact's own access: tiles the viewer can't open are left out.
+    const html = portalPage(portal, tiles.map(p => ({ name: p.name, src: signContentPath(key, p.live_deployment_id!) })), viewer);
+    res.writeHead(200, { ...WRAP_HEADERS, "content-security-policy": wrapperCsp() }).end(html);
+  }
+
+  function targetForPublicPath(path: string): { kind: "project"; row: ProjectRow } | { kind: "portal"; row: Portal } | undefined {
+    const seg = path.match(/^\/([a-z0-9-]{8,80})/)?.[1];
+    if (!seg) return undefined;
+    const p = store.projectByPublicPath(seg);
+    if (p) return { kind: "project", row: p };
+    const portal = accounts.portalByPublicPath(seg);
+    return portal ? { kind: "portal", row: portal } : undefined;
+  }
+
+  /** The shared apps domain: /<public path>/… for artifacts and portals. */
+  async function appsHost(req: IncomingMessage, res: ServerResponse, url: URL, host: string) {
+    if (content(req, res, url)) return;
+    if (url.pathname.startsWith("/__al/")) {
+      const handled = await ctx.authRoutes(req, res, url, host,
+        rt => targetForPublicPath(rt)?.row.name ?? "assignlink",
+        (email, rt) => { const t = targetForPublicPath(rt); return t ? canSignInFor(t)(email) : false; });
+      if (!handled) res.writeHead(404).end();
+      return;
+    }
+    const m = url.pathname.match(/^\/([a-z0-9-]{8,80})(\/.*)?$/);
+    const p = m ? store.projectByPublicPath(m[1]) : undefined;
+    const portal = m && !p ? accounts.portalByPublicPath(m[1]) : undefined;
+    if (!m || (!p && !portal)) { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
+    if (!m[2]) { res.writeHead(301, { location: `/${m[1]}/` }).end(); return; }
+    await serveTarget(req, res, url, host, p ? { kind: "project", row: p } : { kind: "portal", row: portal! });
+  }
+
+  /** A customer's own domain: the whole host is one artifact or portal. */
+  async function customHost(req: IncomingMessage, res: ServerResponse, url: URL, host: string): Promise<boolean> {
+    const t = accounts.targetForHost(host);
+    if (!t) return false;
+    if (content(req, res, url)) return true;
+    if (url.pathname.startsWith("/__al/")) {
+      if (!(await ctx.authRoutes(req, res, url, host, () => t.row.name, email => canSignInFor(t)(email)))) res.writeHead(404).end();
+      return true;
+    }
+    await serveTarget(req, res, url, host, t);
+    return true;
+  }
+
+  return { appsHost, customHost, content };
+}

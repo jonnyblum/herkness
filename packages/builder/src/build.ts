@@ -11,9 +11,18 @@ export interface Layers {
   fonts: Array<"inter">;
   /** CSS selectors hidden in the hosted copy (e.g. an authoring-only panel). */
   hide: string[];
+  /** Stand-ins for browser APIs a sandboxed page can't use (storage, cookies), so artifacts don't crash. */
+  shim?: boolean;
 }
 
-export const DEFAULT_LAYERS: Layers = { fonts: [], hide: [] };
+export const DEFAULT_LAYERS: Layers = { fonts: [], hide: [], shim: true };
+
+// Runs before the artifact's own scripts. In-memory storage for this page view only;
+// persistent storage through assignlink's backend replaces it in a later layer.
+const SHIM_JS = `(function(){function mem(){var d={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[String(k)]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}
+["localStorage","sessionStorage"].forEach(function(n){try{window[n].getItem("_")}catch(e){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(_){}}});
+try{void document.cookie}catch(e){try{Object.defineProperty(document,"cookie",{get:function(){return""},set:function(){},configurable:true})}catch(_){}}})();
+`;
 
 export interface BundleFile { path: string; contentType: string; bytes: Uint8Array; sha256: string }
 export interface Bundle { files: BundleFile[]; layers: Layers; entry: string }
@@ -48,6 +57,7 @@ export function layerFiles(layers: Layers): BundleFile[] {
     out.push(...inter.files);
   }
   if (layers.hide.length) css.push(`${layers.hide.join(",")}{display:none!important}`);
+  if (layers.shim) out.push(file("__al/shim.js", "text/javascript; charset=utf-8", new TextEncoder().encode(SHIM_JS)));
   out.push(file("__al/layer.css", "text/css; charset=utf-8", new TextEncoder().encode(css.join("\n") + "\n")));
   return out;
 }
@@ -55,6 +65,19 @@ export function layerFiles(layers: Layers): BundleFile[] {
 const LINK = '<link rel="stylesheet" href="__al/layer.css" data-assignlink="layer">';
 
 /** Insert our stylesheet at the end of <head> (after the artifact's own styles, so `hide` wins). */
+const SHIM_TAG = '<script src="__al/shim.js" data-assignlink="shim"></script>';
+
+/** The shim must run before any of the artifact's scripts: first thing in <head>. */
+export function injectShim(html: string): string {
+  if (html.includes('data-assignlink="shim"')) return html;
+  const h = html.match(/<head(\s[^>]*)?>/i);
+  if (h && h.index !== undefined) { const i = h.index + h[0].length; return html.slice(0, i) + SHIM_TAG + html.slice(i); }
+  const m = html.match(/<html(\s[^>]*)?>/i);
+  if (m && m.index !== undefined) { const i = m.index + m[0].length; return html.slice(0, i) + SHIM_TAG + html.slice(i); }
+  const d = html.match(/<!doctype[^>]*>/i);
+  return d && d.index !== undefined ? html.slice(0, d.index + d[0].length) + SHIM_TAG + html.slice(d.index + d[0].length) : SHIM_TAG + html;
+}
+
 export function injectLayer(html: string): string {
   if (html.includes('data-assignlink="layer"')) return html;
   const i = html.search(/<\/head\s*>/i);
@@ -69,7 +92,8 @@ export function buildBundle(source: Array<{ path: string; contentType: string; b
   if (!entry) throw new Error("No index.html to serve.");
   const files: BundleFile[] = source.map(f => {
     if (f.path !== entry) return file(f.path, f.contentType, f.bytes);
-    const html = injectLayer(new TextDecoder().decode(f.bytes));
+    let html = injectLayer(new TextDecoder().decode(f.bytes));
+    if (layers.shim) html = injectShim(html);
     return file("index.html", "text/html; charset=utf-8", new TextEncoder().encode(html));
   });
   files.push(...layerFiles(layers));
