@@ -33,8 +33,8 @@ a{color:inherit;text-decoration:none}.mono{font-family:"Geist Mono",ui-monospace
 nav{position:sticky;top:0;z-index:10;background:rgba(250,250,250,.82);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid transparent}
 nav.scrolled{border-bottom-color:var(--line)}
 nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
-.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:17px;letter-spacing:-.02em}
-.logo i{width:9px;height:9px;border-radius:3px;background:var(--accent);display:block}
+.logo{font-weight:700;font-size:20px;letter-spacing:-.055em;line-height:1;color:var(--ink)}
+.logo span{color:var(--accent)}
 .navlinks{display:flex;align-items:center;gap:28px;font-size:14px;color:var(--ink2)}
 .navlinks a:hover{color:var(--ink)}
 .btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;font:500 14px Geist,sans-serif;border:0;cursor:pointer;transition:background .15s,box-shadow .15s}
@@ -139,7 +139,7 @@ footer{border-top:1px solid var(--line)}footer .wrap{display:flex;justify-conten
 @media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.coltitle{display:none}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}.feats{grid-template-columns:1fr 1fr}}
 @media (max-width:820px){.sources{grid-template-columns:1fr 1fr}.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
 @media (max-width:760px){.prompt .nl{display:none}}
-@media (max-width:560px){.wrap{padding:0 16px}footer .wrap{flex-direction:column;justify-content:center;gap:4px;height:auto;padding:22px 16px}nav .wrap{height:54px}.logo{font-size:15px}.navlinks{gap:16px;font-size:13px}.navlinks .btn{display:none}.navlinks a.hide{display:none}.hero{padding:28px 0 36px}.chip{display:none}h1{font-size:40px;line-height:1.04;letter-spacing:-.04em;margin:0}.sub{font-size:16px;line-height:1.5;margin:14px auto 0;max-width:21em}.prompt{margin:26px 0 0;border-radius:12px;box-shadow:none}.prompt .bar{padding:6px 6px 6px 12px}.prompt .bar span{font-size:12px}.prompt .bar .btn{height:28px;padding:0 12px;font-size:12.5px;border-radius:7px}.prompt pre{padding:12px;font:13px/1.5 Geist,-apple-system,sans-serif;color:var(--ink2)}.fine{font-size:12px;margin-top:14px}.fine .drop{display:none}.feats{grid-template-columns:1fr;gap:10px;margin-top:32px}.pitch{padding-top:64px}.pitch h2{font-size:26px}.pitch p{font-size:15px}.end{padding:64px 0 72px}.end h3{font-size:30px}.stage{padding:14px;border-radius:16px}.addr .nav3{display:none}}
+@media (max-width:560px){.wrap{padding:0 16px}footer .wrap{flex-direction:column;justify-content:center;gap:4px;height:auto;padding:22px 16px}nav .wrap{height:54px}.logo{font-size:19px}.navlinks{gap:16px;font-size:13px}.navlinks .btn{display:none}.navlinks a.hide{display:none}.hero{padding:28px 0 36px}.chip{display:none}h1{font-size:40px;line-height:1.04;letter-spacing:-.04em;margin:0}.sub{font-size:16px;line-height:1.5;margin:14px auto 0;max-width:21em}.prompt{margin:26px 0 0;border-radius:12px;box-shadow:none}.prompt .bar{padding:6px 6px 6px 12px}.prompt .bar span{font-size:12px}.prompt .bar .btn{height:28px;padding:0 12px;font-size:12.5px;border-radius:7px}.prompt pre{padding:12px;font:13px/1.5 Geist,-apple-system,sans-serif;color:var(--ink2)}.fine{font-size:12px;margin-top:14px}.fine .drop{display:none}.feats{grid-template-columns:1fr;gap:10px;margin-top:32px}.pitch{padding-top:64px}.pitch h2{font-size:26px}.pitch p{font-size:15px}.end{padding:64px 0 72px}.end h3{font-size:30px}.stage{padding:14px;border-radius:16px}.addr .nav3{display:none}}
 `;
 
 const LOCK = `<svg width="10" height="11" viewBox="0 0 10 11" fill="none"><rect x=".75" y="4.75" width="8.5" height="5.5" rx="1.5" stroke="#86868b" stroke-width="1.2"/><path d="M2.75 4.75V3.5a2.25 2.25 0 014.5 0v1.25" stroke="#86868b" stroke-width="1.2"/></svg>`;
@@ -190,7 +190,7 @@ export function landingHtml(connectorUrl: string): string {
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0c'/%3E%3Crect x='12' y='12' width='8' height='8' rx='2' fill='%233b5bfd'/%3E%3C/svg%3E">
 <style>${CSS}</style></head><body>
 
-<nav id="nav"><div class="wrap"><a class="logo" href="/"><i></i>herkness</a>
+<nav id="nav"><div class="wrap"><a class="logo" href="/" aria-label="Herkness">Herkness<span>.</span></a>
 <div class="navlinks"><a class="hide" href="#how">How it works</a><a href="/login">Sign in</a><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button></div></div></nav>
 
 <header class="hero"><div class="wrap">
@@ -223,7 +223,7 @@ export function landingHtml(connectorUrl: string): string {
 <section class="end"><div class="wrap"><h3>Build anywhere.<br><span>Host in one place.</span></h3>
 <div class="btns"><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button><a class="btn light" href="/login">Sign in</a></div></div></section>
 
-<footer><div class="wrap"><span>herkness</span><span>Claude today · ChatGPT, Lovable and Tableau next</span></div></footer>
+<footer><div class="wrap"><span class="logo" style="font-size:15px">Herkness<span>.</span></span><span>Claude today · ChatGPT, Lovable and Tableau next</span></div></footer>
 
 <script>
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o},1500)})});
