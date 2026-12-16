@@ -8,6 +8,31 @@ import type { Accounts, Portal, User, Space } from "../../../packages/core/src/a
 import { signContentPath, verifyContentToken, contentCsp, SANDBOX } from "./sign.ts";
 import { serveContent } from "./serve.ts";
 import { escapeHtml as e } from "./auth.ts";
+import { PNG } from "pngjs";
+
+/** Link previews (iMessage, Slack, LinkedIn…): the top of the artifact as rendered at publish, 1.91:1. */
+const previewCache = new Map<string, Buffer>();
+export function previewImage(screenshot: Buffer, hash: string): Buffer {
+  const hit = previewCache.get(hash);
+  if (hit) return hit;
+  const src = PNG.sync.read(screenshot);
+  const w = src.width, h = Math.min(src.height, Math.round(w / 1.905));
+  const out = new PNG({ width: w, height: h });
+  PNG.bitblt(src, out, 0, 0, w, h, 0, 0);
+  const buf = PNG.sync.write(out);
+  if (previewCache.size > 200) previewCache.clear();
+  previewCache.set(hash, buf);
+  return buf;
+}
+
+export interface LinkPreview { url: string; image?: string; site: string; description: string }
+function previewTags(title: string, lp?: LinkPreview): string {
+  if (!lp) return "";
+  const t = e(title);
+  return `<meta property="og:type" content="website"><meta property="og:title" content="${t}"><meta property="og:site_name" content="${e(lp.site)}"><meta property="og:url" content="${e(lp.url)}"><meta property="og:description" content="${e(lp.description)}"><meta name="description" content="${e(lp.description)}">`
+    + (lp.image ? `<meta property="og:image" content="${e(lp.image)}"><meta property="og:image:alt" content="${t}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${e(lp.image)}">` : `<meta name="twitter:card" content="summary">`)
+    + `<meta name="twitter:title" content="${t}">`;
+}
 
 export interface AppsContext {
   store: Store;
@@ -33,22 +58,22 @@ function wrapperCsp(): string {
 }
 
 /** A full-viewport sandboxed frame; the URL fragment is passed through (e.g. #update deep links). */
-export function artifactWrapper(title: string, src: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)}</title>
+export function artifactWrapper(title: string, src: string, lp?: LinkPreview): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)}</title>${previewTags(title, lp)}
 <style>html,body{margin:0;height:100%;background:#fff}iframe{display:block;border:0;width:100%;height:100%}</style></head>
 <body><iframe id="a" title="${e(title)}" sandbox="${SANDBOX}" src="${e(src)}"></iframe>
 <script>(function(){var f=document.getElementById("a");if(location.hash)f.src=f.getAttribute("src")+location.hash;addEventListener("hashchange",function(){f.src=f.getAttribute("src")+location.hash})})()</script>
 </body></html>`;
 }
 
-export function portalPage(portal: Portal, tiles: Array<{ name: string; src: string }>, viewer: User | undefined): string {
+export function portalPage(portal: Portal, tiles: Array<{ name: string; src: string }>, viewer: User | undefined, lp?: LinkPreview): string {
   const layout = JSON.parse(portal.layout_json);
   const brand = JSON.parse(portal.branding_json || "{}");
   const accent = /^#[0-9a-f]{3,8}$/i.test(brand.accent ?? "") ? brand.accent : "#111111";
   const grid = layout.style === "grid";
   const tabs = tiles.map((t, i) => `<button role="tab" aria-selected="${i === 0}" data-i="${i}">${e(t.name)}</button>`).join("");
   const frames = tiles.map((t, i) => `<section class="tile" data-i="${i}"${!grid && i ? " hidden" : ""}>${grid ? `<h2>${e(t.name)}</h2>` : ""}<iframe title="${e(t.name)}" sandbox="${SANDBOX}" ${i === 0 || grid ? `src="${e(t.src)}"` : `data-src="${e(t.src)}"`} loading="lazy"></iframe></section>`).join("");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(portal.name)}</title>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(portal.name)}</title>${previewTags(portal.name, lp)}
 <style>
 :root{--accent:${accent}}*{box-sizing:border-box}html,body{margin:0;height:100%;font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;background:#f6f5f2}
 header{display:flex;align-items:center;gap:20px;height:56px;padding:0 20px;background:#fff;border-bottom:1px solid #ebe9e4}
@@ -107,6 +132,23 @@ export function createAppsHandlers(ctx: AppsContext) {
   /** Render an artifact or portal for this viewer, or send them to sign in. */
   async function serveTarget(req: IncomingMessage, res: ServerResponse, url: URL, host: string, target: { kind: "project"; row: ProjectRow } | { kind: "portal"; row: Portal }) {
     const viewer = ctx.currentUser(req, host);
+    // Previews are only for things anyone with the link can open: never a picture of something private.
+    const isPreview = url.pathname.endsWith("/__preview.png");
+    const base = url.pathname.slice(0, url.pathname.lastIndexOf("/") + 1);
+    const origin = `${String(req.headers["x-forwarded-proto"] ?? "").split(",")[0] === "https" || !/^(localhost|127\.|[a-z0-9.-]*\.localhost)/.test(host) ? "https" : "http"}://${host}`;
+    const shotOf = (p: ProjectRow | undefined) => { const d = p?.live_deployment_id ? store.getDeployment(p.live_deployment_id) : undefined; const v = d?.verify_json ? JSON.parse(d.verify_json) : undefined; return v?.screenshot as string | undefined; };
+    const linkPreview = (title: string, shot: string | undefined): LinkPreview => {
+      const sp = target.row.space_id ? accounts.getSpace(target.row.space_id) : undefined;
+      return { url: origin + base, image: shot ? `${origin}${base}__preview.png` : undefined, site: sp?.name ?? "herkness", description: sp ? `${sp.name} · on herkness` : "On herkness" };
+    };
+    if (isPreview) {
+      const pub = target.kind === "project" ? (target.row.visibility === "public" ? target.row : undefined)
+        : (target.row.visibility === "public" ? tilesOf(target.row).find(p => p.visibility === "public" && p.live_deployment_id) : undefined);
+      const h = shotOf(pub);
+      if (!h) { res.writeHead(404, { "content-type": "text/plain" }).end("no preview"); return; }
+      res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" }).end(previewImage(store.getBlob(h), h));
+      return;
+    }
     const login = () => res.writeHead(303, { location: `/__al/login?return_to=${encodeURIComponent(url.pathname)}`, "cache-control": "no-store" }).end();
     const basePath = "/";
     if (target.kind === "project") {
@@ -116,7 +158,7 @@ export function createAppsHandlers(ctx: AppsContext) {
         return page(403, res, "No access", `<h1>No access</h1><p>${e(viewer.email ?? "This account")} can't open ${e(p.name)}. Ask the person who shared it to add you.</p><form method="post" action="/__al/logout"><button>Use a different email</button></form>`);
       }
       if (!p.live_deployment_id) return page(503, res, p.name, `<h1>${e(p.name)}</h1><p>This hasn't been published yet.</p>`);
-      res.writeHead(200, { ...WRAP_HEADERS, "content-security-policy": wrapperCsp() }).end(artifactWrapper(p.name, signContentPath(key, p.live_deployment_id)));
+      res.writeHead(200, { ...WRAP_HEADERS, "content-security-policy": wrapperCsp() }).end(artifactWrapper(p.name, signContentPath(key, p.live_deployment_id), p.visibility === "public" ? linkPreview(p.name, shotOf(p)) : undefined));
       return;
     }
 
@@ -128,7 +170,8 @@ export function createAppsHandlers(ctx: AppsContext) {
       return page(403, res, "No access", `<h1>No access</h1><p>${e(viewer.email ?? "This account")} can't open ${e(portal.name)}.</p><form method="post" action="/__al/logout"><button>Use a different email</button></form>`);
     }
     // Portal access never widens an artifact's own access: tiles the viewer can't open are left out.
-    const html = portalPage(portal, tiles.map(p => ({ name: p.name, src: signContentPath(key, p.live_deployment_id!) })), viewer);
+    const html = portalPage(portal, tiles.map(p => ({ name: p.name, src: signContentPath(key, p.live_deployment_id!) })), viewer,
+      portal.visibility === "public" ? linkPreview(portal.name, shotOf(tilesOf(portal).find(p => p.visibility === "public" && p.live_deployment_id))) : undefined);
     res.writeHead(200, { ...WRAP_HEADERS, "content-security-policy": wrapperCsp() }).end(html);
   }
 
@@ -196,6 +239,8 @@ export function createAppsHandlers(ctx: AppsContext) {
     }
     const m = url.pathname.match(/^\/([a-z0-9-]{1,80})(\/.*)?$/);
     const t = m ? accounts.targetInSpace(space.id, m[1]) : undefined;
+    const moved = m && !t ? accounts.pathRedirect(space.id, m[1]) : undefined;
+    if (moved) { res.writeHead(301, { location: `/${moved}${m![2] ?? "/"}${url.search}` }).end(); return; }
     if (!m || !t) return page(404, res, "Not found", `<h1>Not found</h1><p>There's nothing at this address in ${e(space.name)}.</p>`);
     if (!m[2]) { res.writeHead(301, { location: `/${m[1]}/` }).end(); return; }
     await serveTarget(req, res, url, host, t);

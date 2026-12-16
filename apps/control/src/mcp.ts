@@ -245,7 +245,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
 
   server.registerTool("update_settings", {
     title: "Change an artifact's settings",
-    description: "Rename an artifact or change who can open it: only me, specific people, a team, the whole company, or anyone with the link. Add or remove people by email (or a whole domain as @company.com).",
+    description: "Rename an artifact, shorten its link, or change who can open it: only me, specific people, a team, the whole company, or anyone with the link. Add or remove people by email (or a whole domain as @company.com).",
     inputSchema: {
       artifact: z.string().describe("The artifact's name, link or id."),
       visibility: z.enum(VISIBILITIES as [Visibility, ...Visibility[]]).optional(),
@@ -253,6 +253,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
       add_people: z.array(z.string()).optional().describe("Emails, or @domain.com for everyone at a company."),
       remove_people: z.array(z.string()).optional(),
       rename: z.string().optional(),
+      link_name: z.string().optional().describe("The short name at the end of the link, e.g. 'ample' for newedition.herkness.com/ample/. The old link keeps working."),
     },
   }, async (a) => {
     const p = resolveArtifact(ctx, a.artifact);
@@ -260,6 +261,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
     if (!ctx.accounts.canEdit(p.space_id, ctx.user.id)) return { isError: true, content: [{ type: "text", text: "You can view this artifact but not change it." }] };
     const done: string[] = [];
     if (a.rename) { ctx.accounts.rename("project", p.id, a.rename, ctx.user.id); done.push(`renamed to "${a.rename}"`); }
+    if (a.link_name) { const err = ctx.accounts.setPath("project", p.id, a.link_name, ctx.user.id); if (err) return { isError: true, content: [{ type: "text", text: err }] }; done.push("link shortened"); }
     for (const x of a.add_people ?? []) { const v = x.trim().toLowerCase(); if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(v) || /^@[a-z0-9.-]+\.[a-z]{2,}$/.test(v)) { ctx.accounts.grant("project", p.id, v, ctx.user.id); done.push(`added ${v}`); } }
     for (const x of a.remove_people ?? []) { ctx.accounts.revoke("project", p.id, x.trim().toLowerCase(), ctx.user.id); done.push(`removed ${x}`); }
     let vis = a.visibility;

@@ -339,6 +339,7 @@ export function createControlServer(cfg: ControlConfig) {
         case "grant": { const v = (f.get("pattern") ?? "").trim().toLowerCase(); if (!validPattern(v)) return [at, "Enter an email or @company.com"]; accounts.grant("project", p.id, v, user.id); if (p.visibility === "private") accounts.setVisibility("project", p.id, "people", null, user.id); return [at, `${v} can open it`]; }
         case "revoke": accounts.revoke("project", p.id, f.get("pattern") ?? "", user.id); return [at, "Removed"];
         case "rename": { const n = (f.get("name") ?? "").trim(); if (n) accounts.rename("project", p.id, n, user.id); return [at, "Renamed"]; }
+        case "path": { const err = accounts.setPath("project", p.id, f.get("path") ?? "", user.id); return [at, err || "Link changed. The old one still works."]; }
         case "promote": store.promote(p.id, f.get("deployment") ?? "", user.id); return [at, "It's live"];
         case "layers": {
           const hide = (f.get("hide") ?? "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);

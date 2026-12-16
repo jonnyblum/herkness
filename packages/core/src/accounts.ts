@@ -6,6 +6,9 @@ import { randomUUID, randomBytes, createHash } from "node:crypto";
 import type { Store, ProjectRow } from "./store.ts";
 import { publicPath, slugify } from "./store.ts";
 
+/** Words a space's own link names can't be: our routes on every host. */
+const RESERVED_PATHS = new Set(["__al", "v", "s", "static", "login", "logout", "auth"]);
+
 export type Role = "owner" | "admin" | "editor" | "viewer";
 export type Visibility = "private" | "people" | "team" | "company" | "public";
 export const VISIBILITIES: Visibility[] = ["private", "people", "team", "company", "public"];
@@ -74,6 +77,8 @@ CREATE TABLE IF NOT EXISTS oauth_tokens (
   token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, client_id TEXT NOT NULL, user_id TEXT NOT NULL,
   expires_at INTEGER NOT NULL, revoked_at INTEGER
 );
+CREATE TABLE IF NOT EXISTS path_aliases (space_id TEXT NOT NULL, path TEXT NOT NULL, kind TEXT NOT NULL, target_id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (space_id, path));
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS usage (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, kind TEXT NOT NULL, qty INTEGER NOT NULL, at TEXT NOT NULL, detail_json TEXT
 );
@@ -110,6 +115,20 @@ export class Accounts {
       db.prepare("UPDATE spaces SET subdomain = ? WHERE id = ?").run(this.freeSubdomain(sp.name), sp.id);
     for (const p of db.prepare("SELECT id FROM projects WHERE space_id IS NOT NULL AND space_path IS NULL").all() as Array<{ id: string }>) this.ensurePath("project", p.id);
     for (const p of db.prepare("SELECT id FROM portals WHERE space_path IS NULL").all() as Array<{ id: string }>) this.ensurePath("portal", p.id);
+    // Once: shorten paths that were made from the whole name (ample-hydration-performance-dashboard -> ample).
+    // The old path keeps working as a redirect.
+    if (!db.prepare("SELECT 1 FROM meta WHERE key = 'short_paths_v1'").get()) {
+      for (const kind of ["project", "portal"] as const) {
+        const table = kind === "project" ? "projects" : "portals";
+        for (const r of db.prepare(`SELECT id, name, space_id, space_path FROM ${table} WHERE space_id IS NOT NULL AND space_path IS NOT NULL`).all() as Array<{ id: string; name: string; space_id: string; space_path: string }>) {
+          const full = slugify(r.name).slice(0, 48) || "page";
+          if (r.space_path !== full && !(r.space_path.startsWith(full + "-") && /^\d+$/.test(r.space_path.slice(full.length + 1)))) continue; // someone chose it: leave it
+          const next = this.pathCandidates(r.name).find(c => c.length < r.space_path.length && this.pathFree(r.space_id, c, r.id));
+          if (next) this.movePath(kind, r.id, next);
+        }
+      }
+      db.prepare("INSERT INTO meta (key, value) VALUES ('short_paths_v1', ?)").run(new Date().toISOString());
+    }
     // Earlier access model -> visibility.
     db.exec("UPDATE projects SET visibility = CASE access WHEN 'signin' THEN 'people' ELSE 'public' END WHERE visibility IS NULL");
     // Earlier per-project viewers and domains -> grants and custom_domains.
@@ -222,21 +241,66 @@ export class Accounts {
     this.store.audit(by, "space.subdomain_changed", null, { spaceId, subdomain: v });
     return "";
   }
-  /** Give an artifact or portal a readable path in its space, unique across both. */
+  /** Short, readable link names from a title: first word, then first two, three, then the whole name. */
+  pathCandidates(name: string): string[] {
+    const STOP = new Set(["the", "a", "an", "of", "for", "and", "to", "in", "on", "my", "our", "your", "with"]);
+    const words = slugify(name).split("-").filter(w => w && !STOP.has(w));
+    const out: string[] = [];
+    for (let n = 1; n <= Math.min(3, words.length); n++) out.push(words.slice(0, n).join("-").slice(0, 48));
+    out.push(slugify(name).slice(0, 48) || "page");
+    return [...new Set(out)].filter(c => c.length >= 2 && !RESERVED_PATHS.has(c));
+  }
+  private spaceOf(kind: "project" | "portal", id: string): string | undefined {
+    const r = this.db.prepare(`SELECT space_id FROM ${kind === "project" ? "projects" : "portals"} WHERE id = ?`).get(id) as { space_id: string | null } | undefined;
+    return r?.space_id ?? undefined;
+  }
+  /** Free for this target: not another artifact's or portal's current path, nor another's old path. */
+  pathFree(spaceId: string, path: string, targetId?: string): boolean {
+    if (RESERVED_PATHS.has(path)) return false;
+    const used = this.db.prepare("SELECT id FROM projects WHERE space_id = ? AND space_path = ? UNION SELECT id FROM portals WHERE space_id = ? AND space_path = ?").get(spaceId, path, spaceId, path) as { id: string } | undefined;
+    if (used && used.id !== targetId) return false;
+    const alias = this.db.prepare("SELECT target_id FROM path_aliases WHERE space_id = ? AND path = ?").get(spaceId, path) as { target_id: string } | undefined;
+    return !alias || alias.target_id === targetId;
+  }
+  /** Change a path; the old one becomes a redirect to the new one. */
+  private movePath(kind: "project" | "portal", id: string, next: string): void {
+    const table = kind === "project" ? "projects" : "portals";
+    const row = this.db.prepare(`SELECT space_id, space_path FROM ${table} WHERE id = ?`).get(id) as { space_id: string; space_path: string | null };
+    this.db.prepare("DELETE FROM path_aliases WHERE space_id = ? AND path = ?").run(row.space_id, next);
+    if (row.space_path && row.space_path !== next)
+      this.db.prepare("INSERT OR REPLACE INTO path_aliases (space_id, path, kind, target_id, created_at) VALUES (?, ?, ?, ?, ?)").run(row.space_id, row.space_path, kind, id, new Date().toISOString());
+    this.db.prepare(`UPDATE ${table} SET space_path = ? WHERE id = ?`).run(next, id);
+  }
+  /** Set the link name someone chose. Returns an error message, or "" when done. */
+  setPath(kind: "project" | "portal", id: string, wanted: string, by: string): string {
+    const v = slugify(wanted).slice(0, 48);
+    if (v.length < 2) return "Use at least 2 letters or numbers.";
+    const spaceId = this.spaceOf(kind, id);
+    if (!spaceId) return "This isn't in a space yet.";
+    if (!this.pathFree(spaceId, v, id)) return `"${v}" is already used in this space.`;
+    this.movePath(kind, id, v);
+    this.store.audit(by, "path.changed", kind === "project" ? id : null, { kind, id, path: v });
+    return "";
+  }
+  /** An old path that now redirects: the target's current path. */
+  pathRedirect(spaceId: string, path: string): string | undefined {
+    const a = this.db.prepare("SELECT kind, target_id FROM path_aliases WHERE space_id = ? AND path = ?").get(spaceId, path) as { kind: string; target_id: string } | undefined;
+    if (!a) return undefined;
+    const r = this.db.prepare(`SELECT space_path FROM ${a.kind === "project" ? "projects" : "portals"} WHERE id = ? AND space_id = ?`).get(a.target_id, spaceId) as { space_path: string | null } | undefined;
+    return r?.space_path ?? undefined;
+  }
+  /** Give an artifact or portal a readable path in its space, unique across both. Short by default. */
   ensurePath(kind: "project" | "portal", targetId: string): string {
     const table = kind === "project" ? "projects" : "portals";
     const row = this.db.prepare(`SELECT space_id, name, space_path FROM ${table} WHERE id = ?`).get(targetId) as { space_id: string | null; name: string; space_path: string | null } | undefined;
     if (!row || !row.space_id) return "";
     if (row.space_path) return row.space_path;
-    const base = slugify(row.name).slice(0, 48) || "page";
-    for (let i = 1; ; i++) {
-      const c = i === 1 ? base : `${base}-${i}`;
-      const used = this.db.prepare("SELECT 1 FROM projects WHERE space_id = ? AND space_path = ? UNION SELECT 1 FROM portals WHERE space_id = ? AND space_path = ?").get(row.space_id, c, row.space_id, c);
-      if (!used && !["__al", "v", "s"].includes(c)) {
-        this.db.prepare(`UPDATE ${table} SET space_path = ? WHERE id = ?`).run(c, targetId);
-        return c;
-      }
-    }
+    const spaceId = row.space_id;
+    const cands = this.pathCandidates(row.name);
+    let c = cands.find(x => this.pathFree(spaceId, x, targetId));
+    for (let i = 2; !c; i++) { const x = `${cands[0] ?? "page"}-${i}`; if (this.pathFree(spaceId, x, targetId)) c = x; }
+    this.db.prepare(`UPDATE ${table} SET space_path = ? WHERE id = ?`).run(c, targetId);
+    return c;
   }
   targetInSpace(spaceId: string, path: string): Target | undefined {
     const p = this.db.prepare("SELECT * FROM projects WHERE space_id = ? AND space_path = ?").get(spaceId, path) as unknown as ProjectRow | undefined;
