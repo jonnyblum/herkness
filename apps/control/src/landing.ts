@@ -1,146 +1,220 @@
-// The public homepage. Editorial and flat: a serif for statements, a grotesk for reading,
-// mono for the things you copy. Hairline rules, square corners, one signal colour.
+// The public homepage. White and silver, generous space, one accent.
+// The picture: four places people build (smaller, real-looking windows) flowing into one
+// branded portal on the customer's own domain, inside a real-looking browser.
 
 import { escapeHtml as e } from "./auth.ts";
 
-const face = (family: string, id: string, file: string, style = "normal") =>
-  `@font-face{font-family:"${family}";font-style:${style};font-weight:100 900;font-display:swap;src:url(/static/fonts/${id}/${file}) format("woff2")}`;
+const face = (family: string, id: string, file: string) =>
+  `@font-face{font-family:"${family}";font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/fonts/${id}/${file}) format("woff2")}`;
 
 const CSS = `
-${face("Newsreader", "newsreader", "newsreader-latin-wght-normal.woff2")}
-${face("Newsreader", "newsreader", "newsreader-latin-wght-italic.woff2", "italic")}
 ${face("Geist", "geist", "geist-latin-wght-normal.woff2")}
 ${face("Geist Mono", "geist-mono", "geist-mono-latin-wght-normal.woff2")}
-:root{--paper:#f3f0e8;--ink:#121212;--grey:#6d6a63;--rule:#121212;--soft:#e7e3d8;--signal:#ff4f1f;--white:#fbfaf6}
+:root{--ink:#0b0b0c;--ink2:#3a3a3f;--muted:#86868b;--line:#e8e8ed;--line2:#d9d9de;--silver:#f5f5f7;--silver2:#ececf0;--white:#fff;--accent:#3b5bfd;--accent-soft:#eef1ff}
 *{box-sizing:border-box}html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif}
-a{color:inherit}.mono{font-family:"Geist Mono",ui-monospace,monospace}
-.serif{font-family:Newsreader,Georgia,serif}
-.page{max-width:1240px;margin:0 auto;padding:0 32px}
-nav{display:flex;justify-content:space-between;align-items:center;height:72px;border-bottom:1px solid var(--rule)}
-.word{font-weight:600;font-size:18px;letter-spacing:-.02em;text-decoration:none}.word b{color:var(--signal);font-weight:600}
-nav .links{display:flex;gap:28px;font-size:14px}nav .links a{text-decoration:none}nav .links a:hover{text-decoration:underline;text-underline-offset:4px}
-.eyebrow{font:500 12px/1 "Geist Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--grey)}
-.hero{display:grid;grid-template-columns:7fr 5fr;gap:56px;padding:88px 0 72px;align-items:end;border-bottom:1px solid var(--rule)}
-h1{font:400 clamp(56px,8.4vw,124px)/.92 Newsreader,Georgia,serif;letter-spacing:-.035em;margin:22px 0 0}
-h1 em{font-style:italic;color:var(--signal)}
-.lede{font-size:19px;line-height:1.5;margin:0 0 22px;max-width:30em}
-.prompt{border:1px solid var(--rule);background:var(--white)}
-.prompt .head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);padding:10px 14px}
-.prompt pre{margin:0;padding:16px 14px 18px;white-space:pre-wrap;font:14px/1.6 "Geist Mono",monospace}
-button.copy{font:500 13px "Geist Mono",monospace;background:var(--ink);color:var(--paper);border:0;padding:8px 14px;cursor:pointer}
-button.copy:hover{background:var(--signal)}
-.fine{font-size:13px;color:var(--grey);margin:14px 0 0;line-height:1.6}.fine code{font-family:"Geist Mono",monospace;color:var(--ink);background:var(--soft);padding:1px 6px}
-.fine button{font:inherit;background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-/* the showcase */
-.show{display:grid;grid-template-columns:1fr 120px 1.25fr;align-items:center;padding:64px 0;border-bottom:1px solid var(--rule)}
-.frame{border:1px solid var(--rule);background:var(--white)}
-.frame .bar{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-bottom:1px solid var(--rule);font:12px "Geist Mono",monospace;color:var(--grey)}
-.frame .bar .dot{width:8px;height:8px;border:1px solid var(--rule);border-radius:50%}
-.chat{padding:18px;display:flex;flex-direction:column;gap:12px;font-size:13px}
-.msg{align-self:flex-end;max-width:85%;background:var(--soft);padding:10px 12px;font:12px/1.5 "Geist Mono",monospace}
-.tool{display:flex;justify-content:space-between;border:1px solid var(--rule);padding:8px 10px;font:12px "Geist Mono",monospace}
-.tool span:last-child{color:#1f7a3f}
-.reply{font:12px/1.5 "Geist Mono",monospace}.reply b{color:var(--signal);font-weight:500}
-.artifact{border:1px solid var(--rule);padding:12px;background:var(--paper)}
-.wire{position:relative;height:1px;background:var(--rule);margin:0 10px}
-.wire span{position:absolute;top:-4px;left:0;width:9px;height:9px;background:var(--signal);animation:run 2.6s cubic-bezier(.6,0,.4,1) infinite}
-.wire em{position:absolute;top:-28px;left:0;right:0;text-align:center;font:11px "Geist Mono",monospace;font-style:normal;color:var(--grey)}
-@keyframes run{0%{left:0}70%,100%{left:calc(100% - 9px)}}
-@media (prefers-reduced-motion:reduce){.wire span{animation:none;left:calc(100% - 9px)}}
-.url{display:flex;align-items:center;gap:6px;color:var(--ink)}.url svg{flex:none}
-.signed{margin-left:auto;font-size:11px;color:var(--grey)}
-.dash{padding:18px}.kpis{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rule)}
-.kpis div{padding:10px 12px;border-right:1px solid var(--rule)}.kpis div:last-child{border-right:0}
-.kpis i{display:block;font:10px "Geist Mono",monospace;font-style:normal;color:var(--grey);text-transform:uppercase;letter-spacing:.06em}
-.kpis b{font:500 20px Newsreader,serif}
-.bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:14px;border-bottom:1px solid var(--rule);padding:0 4px}
-.bars span{flex:1;background:var(--ink)}.bars span.hi{background:var(--signal)}
-.mini .bars{height:56px;gap:5px}.mini .kpis b{font-size:14px}.mini .kpis div{padding:6px 8px}
-/* the story */
-.story{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--rule)}
-.story article{padding:40px 28px 48px 0;border-right:1px solid var(--rule);margin-right:28px}
-.story article:last-child{border-right:0;margin-right:0}
-.story h2{font:400 30px/1.05 Newsreader,serif;letter-spacing:-.02em;margin:16px 0 14px}
-.story p{margin:0;font-size:15px;color:#2b2a27}
-.close{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:end;padding:80px 0 56px}
-.close h3{font:400 clamp(40px,5.6vw,80px)/.95 Newsreader,serif;letter-spacing:-.03em;margin:0}
-.close h3 em{font-style:italic}
-.cta{display:inline-block;font:500 14px "Geist Mono",monospace;background:var(--ink);color:var(--paper);padding:14px 20px;text-decoration:none}.cta:hover{background:var(--signal)}
-footer{display:flex;justify-content:space-between;border-top:1px solid var(--rule);padding:22px 0 40px;font:12px "Geist Mono",monospace;color:var(--grey)}
-@media (max-width:980px){.hero,.close{grid-template-columns:1fr}.show{grid-template-columns:1fr;gap:28px}.wire{height:48px;width:1px;margin:0 auto}.wire span{animation:none;top:auto;bottom:0;left:-4px}.wire em{display:none}.story{grid-template-columns:1fr 1fr}.story article:nth-child(2){border-right:0;margin-right:0}}
-@media (max-width:620px){.page{padding:0 20px}.story{grid-template-columns:1fr}.story article{border-right:0;margin-right:0;border-bottom:1px solid var(--rule)}nav .links a.hide{display:none}}
+body{margin:0;background:var(--white);color:var(--ink);font:16px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}.mono{font-family:"Geist Mono",ui-monospace,monospace}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+
+nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid transparent}
+nav.scrolled{border-bottom-color:var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:17px;letter-spacing:-.02em}
+.logo i{width:9px;height:9px;border-radius:3px;background:var(--accent);display:block}
+.navlinks{display:flex;align-items:center;gap:28px;font-size:14px;color:var(--ink2)}
+.navlinks a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;font:500 14px Geist,sans-serif;border:0;cursor:pointer;transition:background .15s,box-shadow .15s}
+.btn.dark{background:var(--ink);color:#fff}.btn.dark:hover{background:#2a2a2e}
+.btn.light{background:var(--white);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}.btn.light:hover{box-shadow:inset 0 0 0 1px #b9b9c0}
+
+.hero{padding:104px 0 64px;text-align:center}
+.chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:99px;background:var(--silver);color:var(--ink2);font-size:13px}
+.chip b{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spacing:-.05em;margin:24px auto 0}
+h1 span{display:block;background:linear-gradient(180deg,#9a9aa1 0%,#c4c4ca 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:19px;color:var(--ink2);margin:22px auto 0;max-width:36em}
+.prompt{max-width:720px;margin:40px auto 0;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -16px rgba(0,0,0,.12);overflow:hidden}
+.prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 18px;border-bottom:1px solid var(--line);background:var(--silver)}
+.prompt .bar span{font-size:13px;color:var(--muted)}
+.prompt pre{margin:0;padding:18px;white-space:pre-wrap;font:13.5px/1.7 "Geist Mono",monospace;color:var(--ink2)}
+.prompt pre em{font-style:normal;color:var(--accent)}
+.fine{margin:18px auto 0;font-size:13px;color:var(--muted)}.fine code{font-family:"Geist Mono",monospace;font-size:12.5px;color:var(--ink2);background:var(--silver);padding:3px 8px;border-radius:6px}
+.fine button{font:inherit;background:none;border:0;padding:0;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;cursor:pointer}
+
+/* ---------- the picture ---------- */
+.stage{margin:24px 0 0;padding:56px;border-radius:28px;background:linear-gradient(180deg,var(--silver) 0%,#fafafb 100%);border:1px solid var(--line)}
+.flow{position:relative;display:grid;grid-template-columns:280px minmax(0,1fr);gap:88px;align-items:center}
+.sources{display:flex;flex-direction:column;gap:14px;position:relative;z-index:2}
+.sources .win:nth-child(1){margin-right:34px}.sources .win:nth-child(2){margin-left:22px}.sources .win:nth-child(3){margin-right:12px}.sources .win:nth-child(4){margin-left:40px}
+.win{background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -14px rgba(0,0,0,.18);overflow:hidden}
+.win .tb{display:flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-bottom:1px solid var(--line);background:#fbfbfc}
+.win .tb i{width:7px;height:7px;border-radius:50%;background:var(--line2)}
+.win .tb span{margin-left:4px;font-size:10.5px;font-weight:500;color:var(--ink2);display:flex;align-items:center;gap:5px}
+.win .tb span b{width:8px;height:8px;border-radius:2px;display:block}
+.win .body{padding:10px;height:96px;display:flex;flex-direction:column;gap:6px;font-size:9.5px;color:var(--ink2)}
+.bubble{align-self:flex-end;background:var(--silver);border-radius:8px 8px 2px 8px;padding:5px 7px;max-width:85%}
+.card{border:1px solid var(--line);border-radius:6px;padding:6px;flex:1;display:flex;flex-direction:column;gap:4px}
+.mini-bars{display:flex;align-items:flex-end;gap:3px;flex:1}.mini-bars i{flex:1;border-radius:2px 2px 0 0;background:#d4d4da}.mini-bars i.a{background:var(--ink)}
+.rowline{height:6px;border-radius:3px;background:var(--silver2)}.rowline.s{width:60%}.rowline.xs{width:35%}
+.tbl{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:3px 6px;font-size:8.5px}.tbl b{font-weight:500;color:var(--muted)}
+.lov{display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:1}.lov div{border-radius:5px;background:var(--silver)}.lov div:first-child{grid-column:span 2;background:linear-gradient(135deg,#eef1ff,#f6efff)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.tiles div{border:1px solid var(--line);border-radius:4px;padding:4px}.tiles div b{display:block;font-size:10px;color:var(--ink)}
+.spark{height:28px;width:100%}
+
+.wires{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:visible}
+.wires path{fill:none;stroke:#c9c9d0;stroke-width:1.25}
+.wires circle{fill:var(--accent)}
+
+.browser{position:relative;z-index:2;background:var(--white);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,.04),0 30px 60px -28px rgba(10,10,30,.28)}
+.chrome{background:#f1f1f4;border-bottom:1px solid var(--line)}
+.tabs{display:flex;align-items:flex-end;gap:6px;height:38px;padding:0 12px}
+.lights{display:flex;gap:7px;margin-right:12px;align-self:center}.lights i{width:11px;height:11px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.tab{display:flex;align-items:center;gap:8px;height:30px;padding:0 14px;border-radius:9px 9px 0 0;font-size:12px;color:var(--ink2)}
+.tab.on{background:var(--white);box-shadow:0 -1px 0 var(--line) inset}
+.tab .fav{width:12px;height:12px;border-radius:3px;background:var(--ink)}
+.addr{display:flex;align-items:center;gap:10px;height:42px;padding:0 12px;background:var(--white);border-top:1px solid var(--line)}
+.addr .nav3{display:flex;gap:12px;color:#a1a1a8}
+.url{flex:1;display:flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:8px;background:var(--silver);font-size:12.5px;color:var(--ink2)}
+.url b{font-weight:500;color:var(--ink)}
+.avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#c7d0ff,#3b5bfd)}
+
+.portal{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:420px}
+.side{border-right:1px solid var(--line);padding:16px 12px;background:#fcfcfd}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;letter-spacing:-.02em;padding:2px 8px 14px}
+.brand i{width:18px;height:18px;border-radius:5px;background:var(--ink);display:grid;place-items:center;color:#fff;font-style:normal;font-size:11px}
+.side a{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;font-size:12px;color:var(--ink2)}
+.side a span{width:6px;height:6px;border-radius:2px}
+.side a.on{background:var(--white);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-weight:500}
+.side small{display:block;padding:14px 8px 6px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#a1a1a8}
+.main{padding:20px 22px;min-width:0}
+.mhead{display:flex;justify-content:space-between;align-items:flex-end}
+.mhead h4{margin:0;font-size:17px;font-weight:600;letter-spacing:-.02em}.mhead p{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink2);background:var(--silver);border-radius:99px;padding:4px 10px}
+.live i{width:6px;height:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.15)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.kpis div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpis small{display:block;font-size:10.5px;color:var(--muted)}.kpis b{font-size:17px;white-space:nowrap;font-weight:600;letter-spacing:-.02em}
+.kpis em{font-style:normal;font-size:10.5px;color:#16a34a;margin-left:4px}
+.chart{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.chart .lg{display:flex;gap:14px;font-size:10.5px;color:var(--muted)}.chart .lg span{display:flex;align-items:center;gap:5px}.chart .lg i{width:8px;height:8px;border-radius:2px;display:block}
+
+/* ---------- pitch ---------- */
+.pitch{text-align:center;padding:112px 0 0}
+.pitch h2{font-weight:600;font-size:clamp(32px,4.4vw,52px);letter-spacing:-.045em;line-height:1.06;margin:0}
+.pitch h2 span{color:#a1a1a8}
+.pitch p{font-size:18px;color:var(--ink2);margin:18px auto 0;max-width:34em}
+.feats{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:56px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.feats div{padding:28px 22px 30px;border-right:1px solid var(--line)}.feats div:last-child{border-right:0}
+.feats b{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.feats b::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--accent)}
+.feats p{margin:8px 0 0;font-size:14px;line-height:1.55;color:var(--ink2)}
+.end{text-align:center;padding:96px 0 104px}
+.end h3{font-weight:600;font-size:clamp(34px,4.8vw,56px);letter-spacing:-.045em;line-height:1.05;margin:0}
+.end h3 span{color:#a1a1a8}
+.end .btns{display:flex;gap:10px;justify-content:center;margin-top:28px}
+footer{border-top:1px solid var(--line)}footer .wrap{display:flex;justify-content:space-between;align-items:center;height:72px;font-size:13px;color:var(--muted)}
+
+@media (prefers-reduced-motion:reduce){.wires circle{display:none}}
+@media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}}
+@media (max-width:820px){.feats{grid-template-columns:1fr 1fr}.feats div{border-bottom:1px solid var(--line)}.sources{grid-template-columns:1fr 1fr}.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.wrap{padding:0 18px}.hero{padding:64px 0 40px}.feats{grid-template-columns:1fr}.feats div{border-right:0}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}}
 `;
 
-const LOCK = `<svg width="11" height="12" viewBox="0 0 11 12" fill="none"><rect x="1" y="5" width="9" height="6.5" stroke="#121212"/><path d="M3 5V3.5a2.5 2.5 0 015 0V5" stroke="#121212"/></svg>`;
+const LOCK = `<svg width="10" height="11" viewBox="0 0 10 11" fill="none"><rect x=".75" y="4.75" width="8.5" height="5.5" rx="1.5" stroke="#86868b" stroke-width="1.2"/><path d="M2.75 4.75V3.5a2.25 2.25 0 014.5 0v1.25" stroke="#86868b" stroke-width="1.2"/></svg>`;
+const ARROWS = `<span class="nav3"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M8.5 3L4.5 7l4 4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path d="M5.5 3l4 4-4 4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path d="M11 7a4 4 0 11-1.2-2.85M11 2.5V5H8.5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg></span>`;
 
-function dashboard(mini = false): string {
-  return `<div class="dash ${mini ? "mini" : ""}"><div class="kpis"><div><i>Spend</i><b>$8,126</b></div><div><i>Purchases</i><b>334</b></div><div><i>ROAS</i><b>1.77×</b></div></div>
-<div class="bars">${[38, 52, 46, 61, 58, 74, 69, 88].map((h, i) => `<span style="height:${h}%"${i === 7 ? ' class="hi"' : ""}></span>`).join("")}</div></div>`;
+function sourceWindows(): string {
+  const bars = (hs: number[], hi: number) => `<div class="mini-bars">${hs.map((h, i) => `<i style="height:${h}%"${i === hi ? ' class="a"' : ""}></i>`).join("")}</div>`;
+  return `
+<div class="win" data-src="0"><div class="tb"><i></i><i></i><i></i><span><b style="background:#d97757"></b>Claude</span></div>
+  <div class="body"><div class="bubble">Build a revenue dashboard</div><div class="card"><div class="rowline xs"></div>${bars([40, 55, 48, 70, 62, 84], 5)}</div></div></div>
+<div class="win" data-src="1"><div class="tb"><i></i><i></i><i></i><span><b style="background:#10a37f"></b>ChatGPT</span></div>
+  <div class="body"><div class="bubble">Track our pipeline</div><div class="card"><div class="tbl"><b>Deal</b><b>Stage</b><b>Value</b><span>Northwind</span><span>Proposal</span><span>$42k</span><span>Globex</span><span>Won</span><span>$18k</span><span>Initech</span><span>Demo</span><span>$27k</span></div></div></div></div>
+<div class="win" data-src="2"><div class="tb"><i></i><i></i><i></i><span><b style="background:linear-gradient(135deg,#ff6a3d,#e94cc2)"></b>Lovable</span></div>
+  <div class="body"><div class="lov"><div></div><div></div><div></div></div><div class="rowline s"></div><div class="rowline xs"></div></div></div>
+<div class="win" data-src="3"><div class="tb"><i></i><i></i><i></i><span><b style="background:#1f77b4"></b>Tableau</span></div>
+  <div class="body"><div class="tiles"><div><small>NPS</small><b>62</b></div><div><small>Churn</small><b>2.1%</b></div><div><small>MAU</small><b>48k</b></div></div>
+  <svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none"><path d="M0 22 L14 18 L28 20 L42 12 L56 14 L70 8 L84 10 L100 4" fill="none" stroke="#0b0b0c" stroke-width="1.5"/><path d="M0 22 L14 18 L28 20 L42 12 L56 14 L70 8 L84 10 L100 4 L100 28 L0 28Z" fill="#0b0b0c" opacity=".06"/></svg></div></div>`;
+}
+
+function portalBrowser(): string {
+  const bars = [32, 41, 38, 52, 47, 58, 55, 66, 61, 74, 70, 82];
+  const w = 100 / bars.length;
+  return `<div class="browser" id="browser">
+  <div class="chrome">
+    <div class="tabs"><span class="lights"><i></i><i></i><i></i></span><div class="tab on"><span class="fav"></span>Acme · Operations</div><div class="tab" style="opacity:.55">+</div></div>
+    <div class="addr">${ARROWS}<div class="url">${LOCK}<b>reports.acme.com</b><span style="color:#a1a1a8">/revenue</span></div><span class="avatar" title="Signed in"></span></div>
+  </div>
+  <div class="portal">
+    <div class="side"><div class="brand"><i>a</i>acme</div>
+      <a class="on"><span style="background:#d97757"></span>Revenue</a><a><span style="background:#10a37f"></span>Pipeline</a><a><span style="background:#e94cc2"></span>Onboarding</a><a><span style="background:#1f77b4"></span>Customer health</a>
+      <small>Shared with</small><a>Finance team</a><a>Leadership</a></div>
+    <div class="main">
+      <div class="mhead"><div><h4>Revenue</h4><p>Updated 4 minutes ago · from Stripe</p></div><span class="live"><i></i>Live</span></div>
+      <div class="kpis"><div><small>MRR</small><b>$284k</b><em>+8.2%</em></div><div><small>New</small><b>$31k</b><em>+12%</em></div><div><small>Expansion</small><b>$18k</b><em>+5%</em></div><div><small>Churn</small><b>1.9%</b></div></div>
+      <div class="chart"><div class="lg"><span><i style="background:var(--ink)"></i>This year</span><span><i style="background:#d4d4da"></i>Last year</span></div>
+        <svg viewBox="0 0 100 34" preserveAspectRatio="none" style="width:100%;height:150px;margin-top:8px">${bars.map((h, i) => `<rect x="${(i * w + w * .18).toFixed(2)}" y="${(34 - h * .32).toFixed(2)}" width="${(w * .3).toFixed(2)}" height="${(h * .32).toFixed(2)}" rx=".5" fill="#d4d4da"/><rect x="${(i * w + w * .52).toFixed(2)}" y="${(34 - (h + 8) * .32).toFixed(2)}" width="${(w * .3).toFixed(2)}" height="${((h + 8) * .32).toFixed(2)}" rx=".5" fill="${i === bars.length - 1 ? "var(--accent)" : "#0b0b0c"}"/>`).join("")}</svg></div>
+    </div>
+  </div></div>`;
 }
 
 export function landingHtml(connectorUrl: string): string {
   const prompt = `Publish this artifact with herkness: use the herkness publish tool to send its files, link and version, then reply with the live link.\nIf you don't have herkness tools, tell me to add the connector ${connectorUrl} in Settings → Connectors.`;
+  const promptView = e(prompt).replace(/herkness publish/, "<em>herkness publish</em>");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>herkness: anyone can push to prod</title>
-<meta name="description" content="Put what you build in Claude into production: hosted at your own URL, behind a real login, looking exactly the same.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121212'/%3E%3Crect x='18' y='18' width='8' height='8' fill='%23ff4f1f'/%3E%3C/svg%3E">
-<style>${CSS}</style></head><body><div class="page">
+<title>herkness · Anyone can push to prod</title>
+<meta name="description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0c'/%3E%3Crect x='12' y='12' width='8' height='8' rx='2' fill='%233b5bfd'/%3E%3C/svg%3E">
+<style>${CSS}</style></head><body>
 
-<nav><a class="word" href="/">herk<b>ness</b></a><div class="links"><a class="hide" href="#how">How it works</a><a href="/__al/login?return_to=/s">Sign in</a></div></nav>
+<nav id="nav"><div class="wrap"><a class="logo" href="/"><i></i>herkness</a>
+<div class="navlinks"><a class="hide" href="#how">How it works</a><a href="/__al/login?return_to=/s">Sign in</a><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button></div></div></nav>
 
-<section class="hero">
-  <div>
-    <div class="eyebrow">Build anywhere. Host in one place.</div>
-    <h1>Anyone can push to <em>prod.</em></h1>
-  </div>
-  <div>
-    <p class="lede">We're putting your artifacts in production. Paste this into the Claude chat where you built it:</p>
-    <div class="prompt">
-      <div class="head"><span class="eyebrow">Prompt</span><button class="copy" type="button" data-copy="${e(prompt)}">Copy prompt</button></div>
-      <pre>${e(prompt)}</pre>
-    </div>
-    <p class="fine">First time? Add the connector once in Claude → Settings → Connectors: <code>${e(connectorUrl)}</code> <button type="button" data-copy="${e(connectorUrl)}">copy</button>
-    <br>No Claude? <button type="button" id="pick">Drop an HTML file instead</button>.</p>
-    <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
-  </div>
-</section>
+<header class="hero"><div class="wrap">
+  <span class="chip"><b></b>Build anywhere. Host in one place.</span>
+  <h1>Anyone can push <span>to prod.</span></h1>
+  <p class="sub">Turn the artifact you built into a production-grade app in one click: real sign-in, security, privacy, your domain and your brand. Paste this into the chat where you built it.</p>
+  <div class="prompt"><div class="bar"><span>Prompt</span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
+  <p class="fine">First time? Add the connector in Claude → Settings → Connectors: <code>${e(connectorUrl.replace(/^https?:\/\//, ""))}</code> <button type="button" data-copy="${e(connectorUrl)}">Copy</button> · or <button type="button" id="pick">drop an HTML file</button></p>
+  <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
+</div></header>
 
-<section class="show" id="how" aria-label="From a Claude chat to your own URL">
-  <div class="frame">
-    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:6px">claude.ai</span></div>
-    <div class="chat">
-      <div class="artifact">${dashboard(true)}</div>
-      <div class="msg">Publish this artifact with herkness…</div>
-      <div class="tool"><span>herkness · publish</span><span>✓ done</span></div>
-      <div class="reply"><b>LIVE:</b> reports.yourcompany.com<br>It renders the same as the original.</div>
-    </div>
-  </div>
-  <div class="wire"><em>one message</em><span></span></div>
-  <div class="frame">
-    <div class="bar"><span class="url">${LOCK} reports.yourcompany.com</span><span class="signed">Signed in · jane@yourcompany.com</span></div>
-    ${dashboard()}
-  </div>
-</section>
+<section class="wrap" id="how"><div class="stage"><div class="flow" id="flow">
+  <div class="sources" id="sources">${sourceWindows()}</div>
+  ${portalBrowser()}
+  <svg class="wires" id="wires" aria-hidden="true"></svg>
+</div></div></section>
 
-<section class="story">
-  <article><div class="eyebrow">01</div><h2>The problem</h2><p>Walk into any company today and you will find people who have never written code building their own artifacts, dashboards and trackers, shaped exactly to how they work. Building has moved into every department. An artifact in Claude, a tool in ChatGPT, a dashboard in Tableau, an app in Lovable. They work, but they can't go into production. There is no SSO, no audit trail, and nothing a security team would sign off on. So they get rebuilt from scratch, or sit in a chat window that goes stale.</p></article>
-  <article><div class="eyebrow">02</div><h2>Send it to us</h2><p>We read what you built and figure out what it needs. Then we host it in seconds, at your own branded URL, behind a real login, in an environment your security team will sign off on. It looks and works exactly like the version you made.</p></article>
-  <article><div class="eyebrow">03</div><h2>It stays live</h2><p>Most of what gets built has its data frozen inside it. We connect the real source instead, wherever your data actually lives, so the numbers update on their own. When you change the original, it updates here. Ready to go. In production.</p></article>
-  <article><div class="eyebrow">04</div><h2>One place</h2><p>Everything lands in the same platform, with one login for your team. You can see what is running, who made it, and what data it touches. Build anywhere. Host in one place.</p></article>
-</section>
-
-<section class="close">
-  <h3>We're putting your artifacts<br>in production. <em>Anyone can push to prod.</em></h3>
-  <a class="cta" href="#top" data-copy="${e(prompt)}">Copy the prompt</a>
-</section>
-
-<footer><span>herkness</span><span>Claude today · ChatGPT, Lovable, Tableau next</span></footer>
+<section class="wrap"><div class="pitch">
+  <h2>Your artifact, as a production app. <span>In one click.</span></h2>
+  <p>You built something that works. Herkness gives it everything it needs to be used for real, without rebuilding anything.</p>
 </div>
+<div class="feats">
+  <div><b>Single sign-on</b><p>Your team signs in once. Viewers get in by email link.</p></div>
+  <div><b>Security</b><p>Every app runs sealed off from the others, in an environment IT can sign off on.</p></div>
+  <div><b>Privacy</b><p>Only you, specific people, a team, the company, or anyone with the link.</p></div>
+  <div><b>Your domain</b><p>yourcompany.herkness.com from day one, or your own reports.yourcompany.com.</p></div>
+  <div><b>Your brand</b><p>Stack apps into one portal with your name on it.</p></div>
+</div></section>
+
+<section class="end"><div class="wrap"><h3>Build anywhere.<br><span>Host in one place.</span></h3>
+<div class="btns"><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button><a class="btn light" href="/__al/login?return_to=/s">Sign in</a></div></div></section>
+
+<footer><div class="wrap"><span>herkness</span><span>Claude today · ChatGPT, Lovable and Tableau next</span></div></footer>
+
 <script>
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o},1500)})});
+addEventListener("scroll",function(){document.getElementById("nav").classList.toggle("scrolled",scrollY>8)},{passive:true});
 (function(){var f=document.getElementById("file");document.getElementById("pick").onclick=function(){f.click()};
-f.onchange=function(){var file=f.files[0];if(!file)return;var r=new FileReader();r.onload=function(){document.getElementById("html").value=r.result;document.getElementById("fname").value=file.name;document.getElementById("up").submit()};r.readAsText(file)};
-document.addEventListener("dragover",function(ev){ev.preventDefault()});document.addEventListener("drop",function(ev){ev.preventDefault();var file=ev.dataTransfer.files[0];if(file&&/\\.html?$/i.test(file.name)){var r=new FileReader();r.onload=function(){document.getElementById("html").value=r.result;document.getElementById("fname").value=file.name;document.getElementById("up").submit()};r.readAsText(file)}})})();
+function go(file){if(!file)return;var r=new FileReader();r.onload=function(){document.getElementById("html").value=r.result;document.getElementById("fname").value=file.name;document.getElementById("up").submit()};r.readAsText(file)}
+f.onchange=function(){go(f.files[0])};document.addEventListener("dragover",function(ev){ev.preventDefault()});document.addEventListener("drop",function(ev){ev.preventDefault();var x=ev.dataTransfer.files[0];if(x&&/\\.html?$/i.test(x.name))go(x)})})();
+// Wires: a soft curve from each source window into the portal, with a dot travelling along it.
+(function(){var svg=document.getElementById("wires"),flow=document.getElementById("flow"),br=document.getElementById("browser");var NS="http://www.w3.org/2000/svg";
+function draw(){svg.innerHTML="";if(getComputedStyle(svg).display==="none")return;var f=flow.getBoundingClientRect(),b=br.getBoundingClientRect();
+document.querySelectorAll(".win").forEach(function(w,i){var r=w.getBoundingClientRect();var x1=r.right-f.left,y1=r.top+r.height/2-f.top;var x2=b.left-f.left,y2=b.top-f.top+b.height*(.3+i*.14);
+var mx=(x1+x2)/2;var d="M"+x1+" "+y1+" C"+mx+" "+y1+" "+mx+" "+y2+" "+x2+" "+y2;var p=document.createElementNS(NS,"path");p.setAttribute("d",d);svg.appendChild(p);
+var c=document.createElementNS(NS,"circle");c.setAttribute("r","3");var a=document.createElementNS(NS,"animateMotion");a.setAttribute("dur","2.8s");a.setAttribute("repeatCount","indefinite");a.setAttribute("begin",(-i*.7)+"s");a.setAttribute("path",d);a.setAttribute("keyPoints","0;1;1");a.setAttribute("keyTimes","0;.7;1");a.setAttribute("calcMode","linear");c.appendChild(a);svg.appendChild(c)})}
+addEventListener("resize",draw);if(document.fonts)document.fonts.ready.then(draw);draw()})();
 </script></body></html>`;
 }
