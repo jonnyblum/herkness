@@ -185,7 +185,7 @@ export function landingHtml(connectorUrl: string): string {
   const prompt = `Use ${short} to publish this artifact and reply with the live link.\nNo herkness tools yet? Tell me to add ${short} under Settings → Connectors.`;
   const promptView = e(prompt).replace(e(short), `<em>${e(short)}</em>`).replace("\n", ' <br class="nl">');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>herkness · Anyone can push to prod</title>
+<title>Herkness · Anyone can push to prod</title>
 <meta name="description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0c'/%3E%3Crect x='12' y='12' width='8' height='8' rx='2' fill='%233b5bfd'/%3E%3C/svg%3E">
 <style>${CSS}</style></head><body>

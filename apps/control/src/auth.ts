@@ -148,8 +148,8 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font
 background:radial-gradient(900px 600px at 12% 6%,#ffe4d2 0,transparent 60%),radial-gradient(800px 620px at 88% 12%,#efe3ff 0,transparent 58%),radial-gradient(900px 700px at 85% 95%,#dfe7ff 0,transparent 55%),#fafafb}
 .sky{position:fixed;left:-2%;right:-2%;bottom:-6px;width:104%;height:34vh;opacity:.42;filter:blur(7px);pointer-events:none}
 main{position:relative;width:min(420px,100%);padding:34px 32px 28px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:1px solid rgba(0,0,0,.06);border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 30px 70px -30px rgba(40,40,90,.3)}
-.mark{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;letter-spacing:-.02em;margin:0 0 26px}
-.mark i{width:9px;height:9px;border-radius:3px;background:#3b5bfd;display:block}
+.mark{font-weight:700;font-size:19px;letter-spacing:-.055em;line-height:1;margin:0 0 26px;color:#0b0b0c}
+.mark span{color:#3b5bfd;margin-left:.04em}
 h1{font-size:25px;font-weight:600;letter-spacing:-.035em;line-height:1.15;margin:0 0 8px}
 p{margin:0 0 20px;color:#55555c}
 input[type=email]{width:100%;height:48px;font:inherit;padding:0 14px;border:1px solid #e3e3e8;border-radius:12px;outline:none;background:#fff;transition:border-color .15s,box-shadow .15s}
@@ -159,7 +159,7 @@ button:hover,.btn:hover{background:#2a2a2e}
 .muted{color:#86868b;font-size:13px}a{color:#0b0b0c}
 .foot{margin:22px 0 0;padding-top:16px;border-top:1px solid #f0f0f3;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#a1a1a8}
 .foot a{color:#86868b;text-decoration:none}.foot a:hover{color:#0b0b0c}
-</style>${SKYLINE}<main><div class="mark"><i></i>herkness</div>${body}<div class="foot"><span>Secured by herkness</span><a href="https://herkness.com">herkness.com</a></div></main></html>`;
+</style>${SKYLINE}<main><div class="mark">Herkness<span>.</span></div>${body}<div class="foot"><span>Secured by Herkness</span><a href="https://herkness.com">herkness.com</a></div></main></html>`;
 }
 
 export function loginPage(siteName: string, returnTo: string, sent = false, claim = false, loginPath = "/__al/login"): string {
