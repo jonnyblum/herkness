@@ -77,14 +77,14 @@ export async function verifyDeployment(store: Store, deploymentId: string): Prom
       ? new Map(buildBundle(own, { fonts: [], hide: [], shim: true }).files.map(f => [f.path, { bytes: f.bytes, contentType: f.contentType }]))
       : new Map(own.map(f => [f.path, { bytes: f.bytes, contentType: f.contentType }]));
     ref = await captureFiles(original, { frozenTime });
-    reference = "the original artifact, rendered without assignlink's layer";
+    reference = "the original artifact, rendered without herkness's layer";
   }
 
   // Against the unwrapped original, serving a font is a deliberate change: pixels will differ
   // wherever the original fell back to a system font. Structure must still match exactly.
   const layers = JSON.parse(d.layers_json) as Layers;
   const fontOnly = reference.startsWith("the original") && layers.fonts.length > 0 && layers.hide.length === 0;
-  const v = compare(ref, cand, fontOnly ? { visualIsExpected: `expected: assignlink serves ${layers.fonts.join(", ")} where the original used each viewer's system font` } : {});
+  const v = compare(ref, cand, fontOnly ? { visualIsExpected: `expected: herkness serves ${layers.fonts.join(", ")} where the original used each viewer's system font` } : {});
   const extra = sanity(cand).filter(s => !v.problems.includes(s));
   const problems = [...v.problems, ...extra];
   const status = problems.length ? "fail" : v.status;
@@ -95,7 +95,7 @@ export async function verifyDeployment(store: Store, deploymentId: string): Prom
     signature: cand.signature, settings: cand.settings, at: new Date().toISOString(),
   };
   store.setDeploymentVerification(d.id, status === "fail" ? "failed" : "verified", report);
-  store.audit("assignlink", `deployment.verify_${status}`, p.id, { deploymentId: d.id, summary: report.summary });
+  store.audit("herkness", `deployment.verify_${status}`, p.id, { deploymentId: d.id, summary: report.summary });
   return report;
 }
 
@@ -107,13 +107,13 @@ export async function stageVerifyMaybePromote(store: Store, projectId: string, b
   const d = await stageDeployment(store, projectId, by, sourceVersionId);
   let report: VerifyReport | undefined, verifyError = "";
   try { report = await withTimeout(verifyDeployment(store, d.id), 90_000); }
-  catch (e) { verifyError = (e as Error).message; store.audit("assignlink", "deployment.verify_error", projectId, { deploymentId: d.id, error: verifyError }); }
+  catch (e) { verifyError = (e as Error).message; store.audit("herkness", "deployment.verify_error", projectId, { deploymentId: d.id, error: verifyError }); }
   const p = store.getProject(projectId)!;
   let promoted = false;
   // One message and it's hosted: a version that passes goes live, whoever it's shared with
   // (access is enforced when it's opened). Anything that differs waits for a person.
   if (report?.status === "pass" && opts.allowPromote !== false) {
-    store.promote(projectId, d.id, p.live_deployment_id ? "assignlink (verified re-import)" : "assignlink (verified first publish)");
+    store.promote(projectId, d.id, p.live_deployment_id ? "herkness (verified re-import)" : "herkness (verified first publish)");
     promoted = true;
   }
   return { deployment: d, report, verifyError, promoted, wasLive: Boolean(p.live_deployment_id) };

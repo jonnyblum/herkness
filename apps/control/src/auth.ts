@@ -10,7 +10,9 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Store } from "../../../packages/core/src/store.ts";
 import type { Accounts, User } from "../../../packages/core/src/accounts.ts";
 
-export const COOKIE = "al_session";
+// __Host- prefix: only settable by this exact host, over HTTPS, for the whole site, so a page on
+// any subdomain can never plant or overwrite this cookie.
+export const COOKIE = "__Host-hk_session";
 const LINK_TTL = 15 * 60 * 1000;
 const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
 const hash = (t: string) => createHash("sha256").update(t).digest("hex");

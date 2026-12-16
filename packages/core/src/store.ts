@@ -123,7 +123,7 @@ export interface ProjectRow {
   upstream_id: string | null; upstream_url: string | null; latest_source_version_id: string | null;
   live_deployment_id: string | null; last_imported_at: string | null; created_at: string; layers_json: string | null;
   access: "public" | "signin"; public_path: string;
-  space_id: string | null; visibility: string | null; team_id: string | null; created_by_user: string | null;
+  space_id: string | null; visibility: string | null; team_id: string | null; created_by_user: string | null; space_path?: string | null;
 }
 
 export interface DeploymentRow {

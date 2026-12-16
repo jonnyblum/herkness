@@ -4,7 +4,7 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Store, ProjectRow } from "../../../packages/core/src/store.ts";
-import type { Accounts, Portal, User } from "../../../packages/core/src/accounts.ts";
+import type { Accounts, Portal, User, Space } from "../../../packages/core/src/accounts.ts";
 import { signContentPath, verifyContentToken, contentCsp, SANDBOX } from "./sign.ts";
 import { serveContent } from "./serve.ts";
 import { escapeHtml as e } from "./auth.ts";
@@ -146,7 +146,7 @@ export function createAppsHandlers(ctx: AppsContext) {
     if (content(req, res, url)) return;
     if (url.pathname.startsWith("/__al/")) {
       const handled = await ctx.authRoutes(req, res, url, host,
-        rt => targetForPublicPath(rt)?.row.name ?? "assignlink",
+        rt => targetForPublicPath(rt)?.row.name ?? "herkness",
         (email, rt) => { const t = targetForPublicPath(rt); return t ? canSignInFor(t)(email) : false; });
       if (!handled) res.writeHead(404).end();
       return;
@@ -172,5 +172,34 @@ export function createAppsHandlers(ctx: AppsContext) {
     return true;
   }
 
-  return { appsHost, customHost, content };
+  /** A space's own subdomain (nike.herkness.com): /<path>/ for each artifact and portal. */
+  async function spaceHost(req: IncomingMessage, res: ServerResponse, url: URL, host: string, space: Space) {
+    if (content(req, res, url)) return;
+    const targetFor = (path: string) => { const seg = path.match(/^\/([a-z0-9-]{1,80})/)?.[1]; return seg ? accounts.targetInSpace(space.id, seg) : undefined; };
+    if (url.pathname.startsWith("/__al/")) {
+      const handled = await ctx.authRoutes(req, res, url, host, rt => targetFor(rt)?.row.name ?? space.name,
+        (email, rt) => { const t = targetFor(rt); if (t) return canSignInFor(t)(email);
+          const u = accounts.userByEmail(email); return Boolean(u && accounts.roleIn(space.id, u.id)) || Boolean(space.email_domain && email.endsWith("@" + space.email_domain)); });
+      if (!handled) res.writeHead(404).end();
+      return;
+    }
+    if (url.pathname === "/") {
+      // The space's front door: what this viewer can open here. Public links aren't listed (they're for link holders).
+      const viewer = ctx.currentUser(req, host);
+      const items = viewer ? [
+        ...accounts.projectsIn(space.id).filter(p => p.live_deployment_id && p.space_path && p.visibility !== "public" && accounts.canView(p, "project", p.id, viewer)).map(p => ({ name: p.name, path: p.space_path! })),
+        ...accounts.portalsIn(space.id).filter(p => (p as any).space_path && p.visibility !== "public" && accounts.canView(p, "portal", p.id, viewer)).map(p => ({ name: p.name, path: (p as any).space_path as string })),
+      ] : [];
+      return page(200, res, space.name, `<h1>${e(space.name)}</h1>${viewer
+        ? (items.length ? `<p>${items.map(i => `<a href="/${e(i.path)}/">${e(i.name)}</a>`).join("<br>")}</p>` : "<p>Nothing here is shared with you yet.</p>") + `<form method="post" action="/__al/logout"><button>Sign out</button></form>`
+        : `<p>Sign in to see what's shared with you.</p><p><a href="/__al/login?return_to=/">Sign in</a></p>`}`);
+    }
+    const m = url.pathname.match(/^\/([a-z0-9-]{1,80})(\/.*)?$/);
+    const t = m ? accounts.targetInSpace(space.id, m[1]) : undefined;
+    if (!m || !t) return page(404, res, "Not found", `<h1>Not found</h1><p>There's nothing at this address in ${e(space.name)}.</p>`);
+    if (!m[2]) { res.writeHead(301, { location: `/${m[1]}/` }).end(); return; }
+    await serveTarget(req, res, url, host, t);
+  }
+
+  return { appsHost, customHost, spaceHost, content };
 }

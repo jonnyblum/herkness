@@ -42,8 +42,12 @@ export interface ControlConfig {
   /** Owner bootstrapped on start; existing unowned artifacts join their space. Optional. */
   ownerEmail?: string;
   publicBaseUrl: string;
-  /** Separate origin for hosted artifacts and portals. */
+  /** Origin for legacy public links (/<public path>/). */
   appsBaseUrl: string;
+  /** Spaces live at <subdomain>.<spacesDomain>, e.g. nike.herkness.com. Optional. */
+  spacesDomain?: string;
+  /** Older addresses of the product that keep working (connector, uploads) and redirect people. */
+  aliasControlHosts?: string[];
   mailer?: Mailer;
   domainProvider?: DomainProvider;
   signingKey?: string;
@@ -81,13 +85,19 @@ export function createControlServer(cfg: ControlConfig) {
   const domains = createDomainService(accounts, cfg.domainProvider ?? railwayProvider(process.env, appsHost));
   const interFont = readFileSync(new URL("../../../packages/builder/assets/fonts/inter/inter-latin-wght-normal.woff2", import.meta.url));
 
+  const spacesDomain = cfg.spacesDomain?.toLowerCase();
+  const aliases = new Set((cfg.aliasControlHosts ?? []).map(h => h.toLowerCase()).filter(h => h && h !== controlHost));
   const linkFor = (kind: "project" | "portal", row: ProjectRow | Portal) => {
     const active = accounts.domainsFor(kind, row.id).find(d => d.status === "active");
-    return active ? `https://${active.hostname}/` : `${appsOrigin}/${row.public_path}/`;
+    if (active) return `https://${active.hostname}/`;
+    const sub = row.space_id ? accounts.getSpace(row.space_id)?.subdomain : undefined;
+    const path = (row as any).space_path ?? (row.space_id ? accounts.ensurePath(kind, row.id) : "");
+    if (spacesDomain && sub && path) return `https://${sub}.${spacesDomain}/${path}/`;
+    return `${appsOrigin}/${row.public_path}/`;
   };
   const ui: UiContext = {
     store, accounts, appsOrigin, linkFor, dnsTarget: appsHost, mailWarning: mailer.describe.startsWith("server log"),
-    previewSrc: dep => appsOrigin + signContentPath(key, dep), connectorUrl: `${controlOrigin}/mcp`,
+    previewSrc: dep => appsOrigin + signContentPath(key, dep), connectorUrl: `${controlOrigin}/mcp`, spacesDomain: cfg.spacesDomain,
   };
 
   const userOn = (req: IncomingMessage, host: string) => currentUser(accounts, req, host);
@@ -192,7 +202,7 @@ export function createControlServer(cfg: ControlConfig) {
 
     // ---- sign-in (anyone can sign up; a claim attaches the email to the current unclaimed space) ----
     const signedIn = userOn(req, controlHost);
-    if (await authRoutes(req, res, url, controlHost, () => "assignlink", () => true, { productSignup: true, claimUser: signedIn })) return;
+    if (await authRoutes(req, res, url, controlHost, () => "herkness", () => true, { productSignup: true, claimUser: signedIn })) return;
 
     if (path === "/" && req.method === "GET") { if (signedIn && !url.searchParams.has("home")) return redirect(res, "/s"); html(res, 200, landingHtml(`${controlOrigin}/mcp`)); return; }
     if (path === "/console" || path.startsWith("/console/")) return redirect(res, "/s");
@@ -208,7 +218,7 @@ export function createControlServer(cfg: ControlConfig) {
     if (path === "/claim") {
       if (!signedIn) return redirect(res, "/__al/login?return_to=/s");
       if (signedIn.email) return redirect(res, "/s");
-      html(res, 200, loginPage("assignlink", "/s", false, true));
+      html(res, 200, loginPage("herkness", "/s", false, true));
       return;
     }
 
@@ -402,6 +412,8 @@ export function createControlServer(cfg: ControlConfig) {
           const d = (f.get("email_domain") ?? "").trim().toLowerCase().replace(/^@/, "");
           if (d && !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) return [at, "Enter a domain like company.com"];
           accounts.updateSpace(space.id, { name: (f.get("name") ?? "").trim() || space.name, kind: f.get("kind") === "company" ? "company" : "personal", email_domain: d || null }, user.id);
+          const sub = (f.get("subdomain") ?? "").trim().toLowerCase();
+          if (sub && sub !== space.subdomain) { const err = accounts.setSubdomain(space.id, sub, user.id); if (err) return [at, err]; }
           return [at, "Saved"];
         }
         case "invite": {
@@ -431,7 +443,7 @@ export function createControlServer(cfg: ControlConfig) {
         }
         case "new_space": {
           if (!user.email) return [at, "Claim your space first"];
-          const s = accounts.createSpace(user.id, (f.get("name") ?? "").trim() || "Company", "company");
+          const s = accounts.createSpace(user.id, (f.get("name") ?? "").trim() || "Company", "company", (f.get("subdomain") ?? "").trim() || undefined);
           return [`/s?space=${s.id}`, "Space created"];
         }
       }
@@ -446,6 +458,13 @@ export function createControlServer(cfg: ControlConfig) {
       // Health, the connector, OAuth and uploads authenticate by their own means, so they answer on any host.
       const hostFree = url.pathname === "/healthz" || /^\/(mcp|upload|oauth)(\/|$)/.test(url.pathname) || url.pathname.startsWith("/.well-known/oauth");
       if (host === controlHost || hostFree) { await controlRoutes(req, res, url); return; }
+      if (aliases.has(host)) { res.writeHead(301, { location: `${controlOrigin}${url.pathname}${url.search}` }).end(); return; }
+      if (spacesDomain && host.endsWith(`.${spacesDomain}`)) {
+        const sub = host.slice(0, -(spacesDomain.length + 1));
+        const space = !sub.includes(".") ? accounts.spaceBySubdomain(sub) : undefined;
+        if (space) { await apps.spaceHost(req, res, url, host, space); return; }
+        if (sub === "www") { res.writeHead(301, { location: `${controlOrigin}${url.pathname}` }).end(); return; }
+      }
       if (host === appsHost) { await apps.appsHost(req, res, url, host); return; }
       if (await apps.customHost(req, res, url, host.replace(/:\d+$/, ""))) return;
       res.writeHead(404, { "content-type": "text/plain" }).end("unknown site");
@@ -467,10 +486,13 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     ownerEmail: normalizeEmail(env.AL_OWNER_EMAIL ?? "") ?? undefined,
     publicBaseUrl,
     appsBaseUrl: (env.AL_APPS_BASE_URL ?? publicBaseUrl).replace(/\/$/, ""),
+    spacesDomain: env.AL_SPACES_DOMAIN || undefined,
+    // Railway's own address keeps serving the connector and uploads, and redirects people.
+    aliasControlHosts: [env.RAILWAY_PUBLIC_DOMAIN ?? "", ...(env.AL_ALIAS_HOSTS ?? "").split(",")].map(h => h.trim()).filter(Boolean),
     signingKey: env.AL_SIGNING_KEY,
   };
   if (cfg.appsBaseUrl === cfg.publicBaseUrl) console.warn("AL_APPS_BASE_URL is not set: hosted artifacts need their own domain.");
   const { server, domains } = createControlServer(cfg);
-  server.listen(cfg.port, () => console.log(`assignlink on :${cfg.port}, control ${new URL(cfg.publicBaseUrl).host}, apps ${new URL(cfg.appsBaseUrl).host}, domains ${domains.configured ? "auto-attach on" : "manual"}`));
+  server.listen(cfg.port, () => console.log(`herkness on :${cfg.port}, control ${new URL(cfg.publicBaseUrl).host}, apps ${new URL(cfg.appsBaseUrl).host}, domains ${domains.configured ? "auto-attach on" : "manual"}`));
   setInterval(() => { domains.refreshPending().catch(() => {}); }, 120_000).unref();
 }

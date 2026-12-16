@@ -1,4 +1,4 @@
-// The assignlink MCP server: what a user's assistant (Claude, and later others) calls.
+// The herkness MCP server: what a user's assistant (Claude, and later others) calls.
 // The assistant reads the artifact with its own tools, as the user, and hands us the exact bytes
 // (uploaded straight from its disk) plus the source's ids and hashes so we can verify them.
 //
@@ -68,7 +68,7 @@ const publishSchema = {
   artifact_slug: z.string().optional().describe("The artifact's stable id in its source (for Claude: the slug UUID)."),
   artifact_version: z.string().optional().describe("The source's version id for these bytes."),
   title: z.string().optional(),
-  project: z.string().optional().describe("Rarely needed: an existing assignlink artifact to update. Omit to match by the artifact's own id."),
+  project: z.string().optional().describe("Rarely needed: an existing herkness artifact to update. Omit to match by the artifact's own id."),
   files: z.array(FileSchema).min(1).describe("Every file of the artifact, including assets (images, fonts, data files)."),
   declaration: z.any().optional().describe("The artifact's declaration if it has one (capabilities, runtime contract), as your artifacts tools return it."),
   context: z.string().optional().describe("Where the artifact's data came from, in plain words (e.g. 'Meta Ads export, 9/10–11/13, columns: ad set, spend, purchases'). Helps keep it current later."),
@@ -96,6 +96,7 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
     return { isError: true, content: [{ type: "text" as const, text }], structuredContent: { status: "rejected", report: text } };
   }
   ctx.accounts.recordUsage(ctx.space.id, "publish", 1, { projectId: r.project.id });
+  ctx.accounts.ensurePath("project", r.project.id);
   if (args.visibility && !r.created) ctx.accounts.setVisibility("project", r.project.id, args.visibility, null, ctx.user.id);
 
   let outcome: Awaited<ReturnType<typeof stageVerifyMaybePromote>> | undefined;
@@ -196,8 +197,8 @@ function resolveArtifact(ctx: McpContext, ref: string): ProjectRow | undefined {
 
 export function buildMcpServer(ctx: McpContext): McpServer {
   const server = new McpServer(
-    { name: "assignlink", version: "2.0.0" },
-    { instructions: "assignlink puts anything made in Claude at a real link, in one message. To publish: list the artifact's files with your artifacts tools (list_files gives paths and sha256) and save them unchanged (read_file with paths). Call publish with each file's path and sha256 and NO content; it replies with a command per file that uploads your saved copy directly, so the bytes stay exact. Run those, then call publish again the same way. Only if you can't run commands, put the file's exact text in content. Send the artifact's link, slug and version, its declaration if it has one, and in `context` where its data came from. Show the user the reply as it is: it starts with the link." },
+    { name: "herkness", version: "2.0.0" },
+    { instructions: "herkness puts anything made in Claude at a real link, in one message. To publish: list the artifact's files with your artifacts tools (list_files gives paths and sha256) and save them unchanged (read_file with paths). Call publish with each file's path and sha256 and NO content; it replies with a command per file that uploads your saved copy directly, so the bytes stay exact. Run those, then call publish again the same way. Only if you can't run commands, put the file's exact text in content. Send the artifact's link, slug and version, its declaration if it has one, and in `context` where its data came from. Show the user the reply as it is: it starts with the link." },
   );
 
   const publishHandler = (toolName: string) => async (args: any) => {
@@ -213,19 +214,19 @@ export function buildMcpServer(ctx: McpContext): McpServer {
   };
 
   server.registerTool("publish", {
-    title: "Publish to assignlink",
+    title: "Publish to herkness",
     description: "Put an artifact at a real link, or update one already published. Send each file's path and sha256 without content to get direct-upload commands; run them; call again the same way to finish. Replies with the live link first.",
     inputSchema: publishSchema,
   }, publishHandler("publish"));
 
   server.registerTool("import_artifact", {
-    title: "Publish to assignlink (same as publish)",
+    title: "Publish to herkness (same as publish)",
     description: "Same as publish. Send each file's path and sha256 without content to get direct-upload commands; run them; call again the same way to finish.",
     inputSchema: publishSchema,
   }, publishHandler("import_artifact"));
 
   server.registerTool("my_links", {
-    title: "My assignlink links",
+    title: "My herkness links",
     description: "Everything the user has published or stacked into portals, with each link, who can open it, and when it was last updated.",
     inputSchema: {},
   }, async () => {
@@ -303,7 +304,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
   });
 
   // Kept for clients that cached the first tool list.
-  server.registerTool("list_projects", { title: "List assignlink links (same as my_links)", description: "Same as my_links.", inputSchema: {} }, async () => {
+  server.registerTool("list_projects", { title: "List herkness links (same as my_links)", description: "Same as my_links.", inputSchema: {} }, async () => {
     const lines = ctx.accounts.spacesFor(ctx.user.id).flatMap(s => ctx.accounts.projectsIn(s.id))
       .map(p => `- ${p.name}: ${p.live_deployment_id ? ctx.linkFor("project", p) : "not published yet"}; last imported ${p.last_imported_at ?? "never"}`);
     const text = lines.length ? lines.join("\n") : "Nothing published yet.";

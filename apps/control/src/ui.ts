@@ -14,12 +14,13 @@ export interface UiContext {
   dnsTarget: string;
   mailWarning: boolean;
   connectorUrl: string;
+  spacesDomain?: string;
 }
 
 export const VIS_LABEL: Record<Visibility, string> = { private: "Only me", people: "People", team: "Team", company: "Company", public: "Anyone with link" };
 const VIS_HINT: Record<Visibility, string> = {
   private: "Only you and space admins.", people: "People you add by email, or everyone at a domain.", team: "Members of one team.",
-  company: "Everyone in this space, and anyone with your company email domain.", public: "Anyone who has the link. It can't be guessed.",
+  company: "Everyone in this space, and anyone with your company email domain.", public: "Anyone who has the link.",
 };
 
 export function ago(iso: string | null | undefined): string {
@@ -99,10 +100,10 @@ export function shell(ctx: UiContext, opts: { title: string; user?: User; space?
   const right = user
     ? `${switcher}${user.email ? `<span class="who">${e(user.email)}</span>` : `<a class="btn small" href="/claim">Claim your space</a>`}<a class="btn small ghost" href="/s/settings">Settings</a>${user.email ? `<form method="post" action="/__al/logout"><button class="btn small ghost">Sign out</button></form>` : ""}`
     : `<a class="btn small ghost" href="/__al/login?return_to=/s">Sign in</a>`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(opts.title)} · assignlink</title>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(opts.title)} · herkness</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111'/%3E%3Cpath d='M10 21l12-10' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>${CSS}</style></head><body>
-<div class="top"><a class="logo" href="${user ? "/s" : "/"}">assign<i>link</i></a><div class="right">${right}</div></div>
+<div class="top"><a class="logo" href="${user ? "/s" : "/"}">herk<i>ness</i></a><div class="right">${right}</div></div>
 ${opts.bare ? opts.body : `<div class="wrap">${ctx.mailWarning && user?.email ? `<div class="warnbar">Sign-in emails aren't sent yet (no mail provider configured): links go to the server log. Set RESEND_API_KEY and AL_MAIL_FROM before inviting anyone.</div>` : ""}${opts.body}</div>`}
 ${opts.toast ? `<div class="toast" role="status">${e(opts.toast)}</div><script>setTimeout(function(){var t=document.querySelector(".toast");t&&t.remove()},2600)</script>` : ""}
 <script>${COPY_JS}</script></body></html>`;
@@ -125,7 +126,7 @@ export function landingPage(ctx: UiContext, user: User | undefined, connectorUrl
     <div class="zone" id="zone">Drop an HTML file here, or <u>choose one</u><input type="file" id="file" accept=".html,.htm,text/html" hidden></div>
     <textarea name="html" id="html" hidden></textarea><input type="hidden" name="filename" id="fname">
   </form>
-  <p class="hint" style="text-align:center">Or connect Claude once, then just say <b>“publish this to assignlink”</b>.</p>
+  <p class="hint" style="text-align:center">Or connect Claude once, then just say <b>“publish this to herkness”</b>.</p>
   <div class="copyfield"><code>${e(connectorUrl)}</code><button class="btn small" type="button" data-copy="${e(connectorUrl)}">Copy</button></div>
   <p class="hint">Claude → Settings → Connectors → Add custom connector → paste this URL → Connect.</p>
 </div>
@@ -172,7 +173,7 @@ export function spacePage(ctx: UiContext, user: User, space: Space & { role: Rol
 <h1>${e(space.name)}</h1><p class="sub">${projects.length ? `${projects.length} artifact${projects.length === 1 ? "" : "s"}${portals.length ? ` · ${portals.length} portal${portals.length === 1 ? "" : "s"}` : ""}` : "Nothing here yet."}</p>
 ${!user.email ? `<div class="warnbar">You're using an unclaimed space. <a href="/claim"><b>Claim it</b></a> with your email to keep everything. Unclaimed spaces pause after 30 days.</div>` : ""}
 <div class="grid">${cards}
-<a class="card new" href="/"><div><b style="color:var(--ink);font-size:16px">Publish something</b><br>Drop a file, or say “publish this to assignlink” in Claude.</div></a></div>
+<a class="card new" href="/"><div><b style="color:var(--ink);font-size:16px">Publish something</b><br>Drop a file, or say “publish this to herkness” in Claude.</div></a></div>
 <h2>Portals</h2>
 <div class="grid">${portalCards}${canEdit && projects.length ? `<a class="card new" href="/s/p/new"><div><b style="color:var(--ink);font-size:16px">New portal</b><br>Stack artifacts into one page with one link.</div></a>` : portals.length ? "" : `<p class="sub">Publish two or more artifacts, then stack them into a portal.</p>`}</div>`;
   return shell(ctx, { title: space.name, user, space, spaces, body, toast });
@@ -302,6 +303,7 @@ export function settingsPage(ctx: UiContext, user: User, space: Space & { role: 
 <div class="two"><div>
  <div class="panel"><h3>Space</h3><form method="post" action="/s/settings"><input type="hidden" name="do" value="space">
   <div class="field" style="margin-top:0"><input name="name" value="${e(space.name)}" ${admin ? "" : "disabled"} aria-label="Space name"></div>
+  ${ctx.spacesDomain ? `<div class="field"><input name="subdomain" value="${e(space.subdomain ?? "")}" ${admin ? "" : "disabled"} aria-label="Address" style="text-align:right"><span style="align-self:center;color:var(--muted)">.${e(ctx.spacesDomain)}</span></div><p class="hint">Your links live here. Changing it changes every link in this space.</p>` : ""}
   <div class="field"><select name="kind" ${admin ? "" : "disabled"}><option value="personal"${space.kind === "personal" ? " selected" : ""}>Personal</option><option value="company"${space.kind === "company" ? " selected" : ""}>Company</option></select>
   <input name="email_domain" value="${e(space.email_domain ?? "")}" placeholder="company.com (for “Company” access)" ${admin ? "" : "disabled"}></div>
   ${admin ? `<button class="btn small" style="margin-top:10px">Save</button>` : ""}</form></div>

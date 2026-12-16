@@ -11,10 +11,16 @@ export type Visibility = "private" | "people" | "team" | "company" | "public";
 export const VISIBILITIES: Visibility[] = ["private", "people", "team", "company", "public"];
 
 export interface User { id: string; email: string | null; created_at: string; claimed_at: string | null }
-export interface Space { id: string; name: string; kind: "personal" | "company"; plan: string; email_domain: string | null; created_at: string; created_by: string }
+export interface Space { id: string; name: string; kind: "personal" | "company"; plan: string; email_domain: string | null; created_at: string; created_by: string; subdomain: string | null }
+
+/** Names a space can't take as its subdomain. */
+export const RESERVED_SUBDOMAINS = new Set(("www app api admin mail email smtp imap pop ftp static assets cdn docs help support status blog about login signin signup " +
+  "auth oauth mcp connect claim dashboard console settings billing pay payments security legal privacy terms abuse dev test staging prod production " +
+  "herkness assignlink ns ns1 ns2 mx _acme-challenge").split(" "));
+export const SUBDOMAIN_RE = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 export interface Portal {
   id: string; space_id: string; name: string; slug: string; public_path: string; visibility: Visibility; team_id: string | null;
-  layout_json: string; branding_json: string; created_by: string; created_at: string; updated_at: string;
+  layout_json: string; branding_json: string; created_by: string; created_at: string; updated_at: string; space_path?: string | null;
 }
 export interface CustomDomain {
   hostname: string; target_kind: "project" | "portal"; target_id: string; space_id: string;
@@ -96,6 +102,14 @@ export class Accounts {
     addColumn(store, "projects", "created_by_user", "TEXT");
     addColumn(store, "sessions", "user_id", "TEXT");
     addColumn(store, "magic_tokens", "claim_user_id", "TEXT");
+    addColumn(store, "spaces", "subdomain", "TEXT");
+    addColumn(store, "projects", "space_path", "TEXT");
+    addColumn(store, "portals", "space_path", "TEXT");
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS spaces_subdomain ON spaces(subdomain)");
+    for (const sp of db.prepare("SELECT id, name, kind FROM spaces WHERE subdomain IS NULL").all() as Array<{ id: string; name: string; kind: string }>)
+      db.prepare("UPDATE spaces SET subdomain = ? WHERE id = ?").run(this.freeSubdomain(sp.name), sp.id);
+    for (const p of db.prepare("SELECT id FROM projects WHERE space_id IS NOT NULL AND space_path IS NULL").all() as Array<{ id: string }>) this.ensurePath("project", p.id);
+    for (const p of db.prepare("SELECT id FROM portals WHERE space_path IS NULL").all() as Array<{ id: string }>) this.ensurePath("portal", p.id);
     // Earlier access model -> visibility.
     db.exec("UPDATE projects SET visibility = CASE access WHEN 'signin' THEN 'people' ELSE 'public' END WHERE visibility IS NULL");
     // Earlier per-project viewers and domains -> grants and custom_domains.
@@ -112,7 +126,7 @@ export class Accounts {
   createAnonymous(): { user: User; space: Space } {
     const uid = id("usr");
     this.db.prepare("INSERT INTO users (id, email, created_at) VALUES (?, NULL, ?)").run(uid, now());
-    const space = this.createSpace(uid, "My space", "personal");
+    const space = this.createSpace(uid, "My space", "personal", `space-${randomBytes(3).toString("hex")}`);
     this.store.audit(uid, "user.created_anonymous", null, { spaceId: space.id });
     return { user: this.getUser(uid)!, space };
   }
@@ -124,7 +138,7 @@ export class Accounts {
     if (existing) return existing;
     const uid = id("usr");
     this.db.prepare("INSERT INTO users (id, email, created_at, claimed_at) VALUES (?, ?, ?, ?)").run(uid, e, now(), now());
-    if (opts.withSpace !== false) this.createSpace(uid, `${e.split("@")[0]}'s space`, "personal");
+    if (opts.withSpace !== false) this.createSpace(uid, `${e.split("@")[0]}'s space`, "personal", e.split("@")[0]);
     return this.getUser(uid)!;
   }
 
@@ -149,8 +163,13 @@ export class Accounts {
           const solo = (this.db.prepare("SELECT COUNT(*) n FROM memberships WHERE space_id = ?").get(m.space_id) as { n: number }).n === 1;
           if (home && sp.kind === "personal" && solo) {
             // Fold the anonymous personal space into the account's own space.
-            this.db.prepare("UPDATE projects SET space_id = ? WHERE space_id = ?").run(home, m.space_id);
-            this.db.prepare("UPDATE portals SET space_id = ? WHERE space_id = ?").run(home, m.space_id);
+            // Paths are unique per space, so moved items get fresh ones in their new space.
+            const movedP = (this.db.prepare("SELECT id FROM projects WHERE space_id = ?").all(m.space_id) as Array<{ id: string }>).map(r => r.id);
+            const movedT = (this.db.prepare("SELECT id FROM portals WHERE space_id = ?").all(m.space_id) as Array<{ id: string }>).map(r => r.id);
+            this.db.prepare("UPDATE projects SET space_id = ?, space_path = NULL WHERE space_id = ?").run(home, m.space_id);
+            this.db.prepare("UPDATE portals SET space_id = ?, space_path = NULL WHERE space_id = ?").run(home, m.space_id);
+            for (const x of movedP) this.ensurePath("project", x);
+            for (const x of movedT) this.ensurePath("portal", x);
             this.db.prepare("UPDATE custom_domains SET space_id = ? WHERE space_id = ?").run(home, m.space_id);
             this.db.prepare("UPDATE usage SET space_id = ? WHERE space_id = ?").run(home, m.space_id);
             this.db.prepare("DELETE FROM memberships WHERE space_id = ?").run(m.space_id);
@@ -173,12 +192,57 @@ export class Accounts {
   }
 
   // ---------- spaces, roles, teams ----------
-  createSpace(ownerUserId: string, name: string, kind: Space["kind"]): Space {
+  createSpace(ownerUserId: string, name: string, kind: Space["kind"], subdomainHint?: string): Space {
     const sid = id("spc");
-    this.db.prepare("INSERT INTO spaces (id, name, kind, created_at, created_by) VALUES (?,?,?,?,?)").run(sid, name, kind, now(), ownerUserId);
+    this.db.prepare("INSERT INTO spaces (id, name, kind, created_at, created_by, subdomain) VALUES (?,?,?,?,?,?)").run(sid, name, kind, now(), ownerUserId, this.freeSubdomain(subdomainHint ?? name));
     this.db.prepare("INSERT INTO memberships VALUES (?,?,?,?)").run(sid, ownerUserId, "owner", now());
     return this.getSpace(sid)!;
   }
+  // ---------- subdomains and paths ----------
+  /** A free, valid subdomain based on a hint ("Nike, Inc." -> "nike", taken -> "nike-2"). */
+  freeSubdomain(hint: string): string {
+    let base = slugify(hint).replace(/^-+|-+$/g, "").slice(0, 28) || "space";
+    if (base.length < 2 || RESERVED_SUBDOMAINS.has(base)) base = `${base}-space`;
+    for (let i = 1; ; i++) {
+      const c = i === 1 ? base : `${base}-${i}`;
+      if (!this.db.prepare("SELECT 1 FROM spaces WHERE subdomain = ?").get(c)) return c;
+    }
+  }
+  spaceBySubdomain(sub: string): Space | undefined { return this.db.prepare("SELECT * FROM spaces WHERE subdomain = ?").get(sub.toLowerCase()) as unknown as Space | undefined; }
+  /** Change a space's subdomain. Returns an error message, or "" if done. */
+  setSubdomain(spaceId: string, sub: string, by: string): string {
+    const v = sub.trim().toLowerCase();
+    if (!SUBDOMAIN_RE.test(v)) return "Use 2–32 letters, numbers or dashes.";
+    if (RESERVED_SUBDOMAINS.has(v)) return "That name is reserved.";
+    const taken = this.spaceBySubdomain(v);
+    if (taken && taken.id !== spaceId) return "That name is taken.";
+    this.db.prepare("UPDATE spaces SET subdomain = ? WHERE id = ?").run(v, spaceId);
+    this.store.audit(by, "space.subdomain_changed", null, { spaceId, subdomain: v });
+    return "";
+  }
+  /** Give an artifact or portal a readable path in its space, unique across both. */
+  ensurePath(kind: "project" | "portal", targetId: string): string {
+    const table = kind === "project" ? "projects" : "portals";
+    const row = this.db.prepare(`SELECT space_id, name, space_path FROM ${table} WHERE id = ?`).get(targetId) as { space_id: string | null; name: string; space_path: string | null } | undefined;
+    if (!row || !row.space_id) return "";
+    if (row.space_path) return row.space_path;
+    const base = slugify(row.name).slice(0, 48) || "page";
+    for (let i = 1; ; i++) {
+      const c = i === 1 ? base : `${base}-${i}`;
+      const used = this.db.prepare("SELECT 1 FROM projects WHERE space_id = ? AND space_path = ? UNION SELECT 1 FROM portals WHERE space_id = ? AND space_path = ?").get(row.space_id, c, row.space_id, c);
+      if (!used && !["__al", "v", "s"].includes(c)) {
+        this.db.prepare(`UPDATE ${table} SET space_path = ? WHERE id = ?`).run(c, targetId);
+        return c;
+      }
+    }
+  }
+  targetInSpace(spaceId: string, path: string): Target | undefined {
+    const p = this.db.prepare("SELECT * FROM projects WHERE space_id = ? AND space_path = ?").get(spaceId, path) as unknown as ProjectRow | undefined;
+    if (p) return { kind: "project", row: p };
+    const pt = this.db.prepare("SELECT * FROM portals WHERE space_id = ? AND space_path = ?").get(spaceId, path) as unknown as Portal | undefined;
+    return pt ? { kind: "portal", row: pt } : undefined;
+  }
+
   getSpace(spaceId: string): Space | undefined { return this.db.prepare("SELECT * FROM spaces WHERE id = ?").get(spaceId) as unknown as Space | undefined; }
   spacesFor(userId: string): Array<Space & { role: Role }> {
     return this.db.prepare("SELECT s.*, m.role FROM spaces s JOIN memberships m ON m.space_id = s.id WHERE m.user_id = ? ORDER BY s.kind = 'personal' DESC, s.created_at").all(userId) as unknown as Array<Space & { role: Role }>;
@@ -239,6 +303,7 @@ export class Accounts {
   }
   assignProject(projectId: string, spaceId: string, userId: string) {
     this.db.prepare("UPDATE projects SET space_id = ?, created_by_user = COALESCE(created_by_user, ?) WHERE id = ?").run(spaceId, userId, projectId);
+    this.ensurePath("project", projectId);
   }
   setVisibility(kind: "project" | "portal", targetId: string, visibility: Visibility, teamId: string | null, by: string) {
     const table = kind === "project" ? "projects" : "portals";
@@ -310,6 +375,7 @@ export class Accounts {
     this.db.prepare(`INSERT INTO portals (id, space_id, name, slug, public_path, visibility, team_id, layout_json, branding_json, created_by, created_at, updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(pid, spaceId, name.trim() || "Portal", slug, publicPath(slug), "private", null, JSON.stringify(layout), JSON.stringify({}), by, now(), now());
     this.store.audit(by, "portal.created", null, { portalId: pid, spaceId });
+    this.ensurePath("portal", pid);
     return this.getPortal(pid)!;
   }
   getPortal(idOrSlug: string): Portal | undefined { return this.db.prepare("SELECT * FROM portals WHERE id = ? OR slug = ?").get(idOrSlug, idOrSlug) as unknown as Portal | undefined; }

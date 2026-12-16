@@ -80,14 +80,14 @@ function dashboard(mini = false): string {
 }
 
 export function landingHtml(connectorUrl: string): string {
-  const prompt = `Publish this artifact with assignlink: use the assignlink publish tool to send its files, link and version, then reply with the live link.\nIf you don't have assignlink tools, tell me to add the connector ${connectorUrl} in Settings → Connectors.`;
+  const prompt = `Publish this artifact with herkness: use the herkness publish tool to send its files, link and version, then reply with the live link.\nIf you don't have herkness tools, tell me to add the connector ${connectorUrl} in Settings → Connectors.`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>assignlink: anyone can push to prod</title>
+<title>herkness: anyone can push to prod</title>
 <meta name="description" content="Put what you build in Claude into production: hosted at your own URL, behind a real login, looking exactly the same.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121212'/%3E%3Crect x='18' y='18' width='8' height='8' fill='%23ff4f1f'/%3E%3C/svg%3E">
 <style>${CSS}</style></head><body><div class="page">
 
-<nav><a class="word" href="/">assign<b>link</b></a><div class="links"><a class="hide" href="#how">How it works</a><a href="/__al/login?return_to=/s">Sign in</a></div></nav>
+<nav><a class="word" href="/">herk<b>ness</b></a><div class="links"><a class="hide" href="#how">How it works</a><a href="/__al/login?return_to=/s">Sign in</a></div></nav>
 
 <section class="hero">
   <div>
@@ -111,8 +111,8 @@ export function landingHtml(connectorUrl: string): string {
     <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:6px">claude.ai</span></div>
     <div class="chat">
       <div class="artifact">${dashboard(true)}</div>
-      <div class="msg">Publish this artifact with assignlink…</div>
-      <div class="tool"><span>assignlink · publish</span><span>✓ done</span></div>
+      <div class="msg">Publish this artifact with herkness…</div>
+      <div class="tool"><span>herkness · publish</span><span>✓ done</span></div>
       <div class="reply"><b>LIVE:</b> reports.yourcompany.com<br>It renders the same as the original.</div>
     </div>
   </div>
@@ -135,7 +135,7 @@ export function landingHtml(connectorUrl: string): string {
   <a class="cta" href="#top" data-copy="${e(prompt)}">Copy the prompt</a>
 </section>
 
-<footer><span>assignlink</span><span>Claude today · ChatGPT, Lovable, Tableau next</span></footer>
+<footer><span>herkness</span><span>Claude today · ChatGPT, Lovable, Tableau next</span></footer>
 </div>
 <script>
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o},1500)})});
