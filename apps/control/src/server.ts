@@ -26,9 +26,11 @@ import { makeMailer, type Mailer, currentUser, requestLink, completeSignIn, sign
 import { createOAuth } from "./oauth.ts";
 import { createAppsHandlers } from "./apps.ts";
 import { loadSigningKey, signContentPath } from "./sign.ts";
-import { landingPage, linkMomentPage, spacePage, artifactPage, portalPageUi, settingsPage, type UiContext } from "./ui.ts";
+import { landingHtml } from "./landing.ts";
+import { linkMomentPage, spacePage, artifactPage, portalPageUi, settingsPage, type UiContext } from "./ui.ts";
 import { stageVerifyMaybePromote, projectLayers, proposedLayers } from "./deploy.ts";
 import { railwayProvider, createDomainService, type DomainProvider } from "./domains.ts";
+import { fontRegistry } from "../../../packages/builder/src/build.ts";
 
 const MAX_BODY = 20 * 1024 * 1024;
 
@@ -143,6 +145,14 @@ export function createControlServer(cfg: ControlConfig) {
     const path = url.pathname;
     if (path === "/healthz") { res.writeHead(200, { "content-type": "text/plain" }).end("ok"); return; }
     if (path === "/static/inter-latin-wght-normal.woff2") { res.writeHead(200, { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" }).end(interFont); return; }
+    const sf = path.match(/^\/static\/fonts\/([a-z0-9-]+)\/([a-z0-9-]+\.woff2)$/);
+    if (sf) {
+      const f = fontRegistry()[sf[1]];
+      if (!f || !f.files.some(x => x.file === sf[2])) { res.writeHead(404).end(); return; }
+      res.writeHead(200, { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*" })
+        .end(readFileSync(new URL(`../../../packages/builder/assets/fonts/${sf[1]}/${sf[2]}`, import.meta.url)));
+      return;
+    }
     if (await oauth.handle(req, res, url)) return;
 
     // ---- MCP ----
@@ -184,7 +194,7 @@ export function createControlServer(cfg: ControlConfig) {
     const signedIn = userOn(req, controlHost);
     if (await authRoutes(req, res, url, controlHost, () => "assignlink", () => true, { productSignup: true, claimUser: signedIn })) return;
 
-    if (path === "/" && req.method === "GET") { if (signedIn) return redirect(res, "/s"); html(res, 200, landingPage(ui, undefined, `${controlOrigin}/mcp`)); return; }
+    if (path === "/" && req.method === "GET") { if (signedIn && !url.searchParams.has("home")) return redirect(res, "/s"); html(res, 200, landingHtml(`${controlOrigin}/mcp`)); return; }
     if (path === "/console" || path.startsWith("/console/")) return redirect(res, "/s");
 
     // ---- claim links ----
