@@ -98,8 +98,8 @@ export function shell(ctx: UiContext, opts: { title: string; user?: User; space?
   const { user, space, spaces } = opts;
   const switcher = spaces && spaces.length > 1 ? `<form method="get" action="/s"><select name="space" onchange="this.form.submit()" style="border:0;background:transparent;font-weight:600">${spaces.map(s => `<option value="${e(s.id)}"${s.id === space?.id ? " selected" : ""}>${e(s.name)}</option>`).join("")}</select></form>` : (space ? `<span class="who">${e(space.name)}</span>` : "");
   const right = user
-    ? `${switcher}${user.email ? `<span class="who">${e(user.email)}</span>` : `<a class="btn small" href="/claim">Claim your space</a>`}<a class="btn small ghost" href="/s/settings">Settings</a>${user.email ? `<form method="post" action="/__al/logout"><button class="btn small ghost">Sign out</button></form>` : ""}`
-    : `<a class="btn small ghost" href="/__al/login?return_to=/s">Sign in</a>`;
+    ? `${switcher}${user.email ? `<span class="who">${e(user.email)}</span>` : `<a class="btn small" href="/claim">Claim your space</a>`}<a class="btn small ghost" href="/s/settings">Settings</a>${user.email ? `<form method="post" action="/logout"><button class="btn small ghost">Sign out</button></form>` : ""}`
+    : `<a class="btn small ghost" href="/login">Sign in</a>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(opts.title)} · herkness</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111'/%3E%3Cpath d='M10 21l12-10' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>${CSS}</style></head><body>

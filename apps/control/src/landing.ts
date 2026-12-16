@@ -41,7 +41,7 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .btn.dark{background:var(--ink);color:#fff}.btn.dark:hover{background:#2a2a2e}
 .btn.light{background:var(--white);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}.btn.light:hover{box-shadow:inset 0 0 0 1px #b9b9c0}
 
-.hero{padding:104px 0 64px;text-align:center}
+.hero{padding:26px 0 56px;text-align:center}
 .chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:99px;background:var(--silver);color:var(--ink2);font-size:13px}
 .chip b{width:6px;height:6px;border-radius:50%;background:var(--accent)}
 h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spacing:-.05em;margin:24px auto 0}
@@ -138,7 +138,7 @@ footer{border-top:1px solid var(--line)}footer .wrap{display:flex;justify-conten
 @media (prefers-reduced-motion:reduce){.wires circle{display:none}}
 @media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.coltitle{display:none}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}}
 @media (max-width:820px){.feats{grid-template-columns:1fr 1fr}.feats div{border-bottom:1px solid var(--line)}.sources{grid-template-columns:1fr 1fr}.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.wrap{padding:0 18px}.hero{padding:64px 0 40px}.feats{grid-template-columns:1fr}.feats div{border-right:0}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}}
+@media (max-width:560px){.wrap{padding:0 18px}.hero{padding:16px 0 40px}.feats{grid-template-columns:1fr}.feats div{border-right:0}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}}
 `;
 
 const LOCK = `<svg width="10" height="11" viewBox="0 0 10 11" fill="none"><rect x=".75" y="4.75" width="8.5" height="5.5" rx="1.5" stroke="#86868b" stroke-width="1.2"/><path d="M2.75 4.75V3.5a2.25 2.25 0 014.5 0v1.25" stroke="#86868b" stroke-width="1.2"/></svg>`;
@@ -190,7 +190,7 @@ export function landingHtml(connectorUrl: string): string {
 <style>${CSS}</style></head><body>
 
 <nav id="nav"><div class="wrap"><a class="logo" href="/"><i></i>herkness</a>
-<div class="navlinks"><a class="hide" href="#how">How it works</a><a href="/__al/login?return_to=/s">Sign in</a><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button></div></div></nav>
+<div class="navlinks"><a class="hide" href="#how">How it works</a><a href="/login">Sign in</a><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button></div></div></nav>
 
 <header class="hero"><div class="wrap">
   <span class="chip"><b></b>Build anywhere. Host in one place.</span>
@@ -221,7 +221,7 @@ export function landingHtml(connectorUrl: string): string {
 </div></section>
 
 <section class="end"><div class="wrap"><h3>Build anywhere.<br><span>Host in one place.</span></h3>
-<div class="btns"><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button><a class="btn light" href="/__al/login?return_to=/s">Sign in</a></div></div></section>
+<div class="btns"><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button><a class="btn light" href="/login">Sign in</a></div></div></section>
 
 <footer><div class="wrap"><span>herkness</span><span>Claude today · ChatGPT, Lovable and Tableau next</span></div></footer>
 

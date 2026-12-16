@@ -45,8 +45,8 @@ test("connect, publish, claim, share, portal, domain", async () => {
     const r = await http(host, "POST", "/__al/login", { form: { email, return_to: returnTo, ...extra }, cookie });
     assert.equal(r.status, 200);
     if (mail.length === before) return undefined;
-    const token = mail.at(-1)!.text.match(/\/__al\/auth\?t=([A-Za-z0-9_-]+)/)![1];
-    const a = await http(host, "GET", `/__al/auth?t=${token}`);
+    const m = mail.at(-1)!.text.match(/https:\/\/[^/]+(\/(?:__al\/)?auth)\?t=([A-Za-z0-9_-]+)/)!;
+    const a = await http(host, "GET", `${m[1]}?t=${m[2]}`);
     assert.equal(a.status, 303);
     return cookieOf(a);
   };
@@ -122,7 +122,7 @@ test("connect, publish, claim, share, portal, domain", async () => {
     const after = await http(CONTROL, "GET", "/s", { cookie: claimed });
     assert.doesNotMatch(after.body, /unclaimed space/);
     assert.match(after.body, /jonny@agency\.test/);
-    assert.equal((await http(CONTROL, "GET", new URL(claimUrl).pathname)).headers.location, "/__al/login?return_to=/s", "claim links stop working once claimed");
+    assert.equal((await http(CONTROL, "GET", new URL(claimUrl).pathname)).headers.location, "/login", "claim links stop working once claimed");
 
     // The same Claude connection now acts as the claimed account.
     const mine: any = await client.callTool({ name: "my_links", arguments: {} });

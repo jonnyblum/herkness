@@ -111,31 +111,35 @@ export function createControlServer(cfg: ControlConfig) {
   const redirect = (res: ServerResponse, location: string, extra: Record<string, string> = {}) => res.writeHead(303, { location, "cache-control": "no-store", ...extra }).end();
   const sameOrigin = (req: IncomingMessage, origin: string) => { const o = req.headers.origin; return !o || o === origin; };
 
-  /** Sign-in at /__al/* on any host. */
+  /** Sign-in on any host. Apps and custom domains use /__al/*; the product uses /login, /auth, /logout. */
   async function authRoutes(req: IncomingMessage, res: ServerResponse, url: URL, host: string, siteName: (rt: string) => string,
-    canSignIn: (email: string, rt: string) => boolean, opts: { productSignup?: boolean; claimUser?: User } = {}): Promise<boolean> {
-    if (url.pathname === "/__al/login" && req.method === "GET") {
-      const rt = safeReturn(url.searchParams.get("return_to"));
-      html(res, 200, loginPage(siteName(rt), rt));
+    canSignIn: (email: string, rt: string) => boolean, opts: { productSignup?: boolean; claimUser?: User; clean?: boolean } = {}): Promise<boolean> {
+    const paths = opts.clean ? { login: "/login", auth: "/auth", logout: "/logout" } : { login: "/__al/login", auth: "/__al/auth", logout: "/__al/logout" };
+    const is = (name: "login" | "auth" | "logout") => url.pathname === paths[name] || url.pathname === `/__al/${name}`;
+    const rtParam = () => safeReturn(url.searchParams.get("next") ?? url.searchParams.get("return_to"));
+    if (is("login") && req.method === "GET") {
+      const rt = rtParam();
+      html(res, 200, loginPage(siteName(rt), rt, false, false, paths.login));
       return true;
     }
-    if (url.pathname === "/__al/login" && req.method === "POST") {
+    if (is("login") && req.method === "POST") {
       if (!sameOrigin(req, `https://${host}`) && !sameOrigin(req, `http://${host}`)) { res.writeHead(403).end(); return true; }
       const form = await readForm(req);
       const email = normalizeEmail(form.get("email") ?? "");
       const rt = safeReturn(form.get("return_to"));
       const claim = form.get("claim") === "1" && opts.claimUser && !opts.claimUser.email ? opts.claimUser : undefined;
       if (email) {
-        await requestLink({ store, mailer, email, host, returnTo: rt, allowed: claim ? true : canSignIn(email, rt), siteName: siteName(rt), claimUserId: claim?.id })
+        await requestLink({ store, mailer, email, host, returnTo: rt, allowed: claim ? true : canSignIn(email, rt), siteName: siteName(rt), claimUserId: claim?.id, authPath: paths.auth })
           .catch(err => console.error("[auth] sending link failed:", err.message));
       }
-      html(res, 200, loginPage(siteName(rt), rt, true));
+      html(res, 200, loginPage(siteName(rt), rt, true, false, paths.login));
       return true;
     }
-    if (url.pathname === "/__al/auth" && req.method === "GET") { completeSignIn(store, accounts, res, host, url.searchParams.get("t") ?? "", { productSignup: Boolean(opts.productSignup) }); return true; }
-    if (url.pathname === "/__al/logout" && req.method === "POST") { signOut(accounts, req, res); return true; }
+    if (is("auth") && req.method === "GET") { completeSignIn(store, accounts, res, host, url.searchParams.get("t") ?? "", { productSignup: Boolean(opts.productSignup), loginPath: paths.login }); return true; }
+    if (is("logout") && req.method === "POST") { signOut(accounts, req, res); return true; }
     return false;
   }
+  const loginUrl = (next?: string) => next && next !== "/s" && next !== "/" ? `/login?next=${encodeURIComponent(next)}` : "/login";
 
   const oauth = createOAuth({ accounts, origin: controlOrigin, currentUser: req => userOn(req, controlHost), readBody });
   const apps = createAppsHandlers({ store, accounts, key, controlOrigin, currentUser: userOn, authRoutes: (req, res, url, host, sn, cs) => authRoutes(req, res, url, host, sn, cs) });
@@ -205,7 +209,7 @@ export function createControlServer(cfg: ControlConfig) {
 
     // ---- sign-in (anyone can sign up; a claim attaches the email to the current unclaimed space) ----
     const signedIn = userOn(req, controlHost);
-    if (await authRoutes(req, res, url, controlHost, () => "herkness", () => true, { productSignup: true, claimUser: signedIn })) return;
+    if (await authRoutes(req, res, url, controlHost, () => "herkness", () => true, { productSignup: true, claimUser: signedIn, clean: true })) return;
 
     if (path === "/" && req.method === "GET") { if (signedIn && !url.searchParams.has("home")) return redirect(res, "/s"); html(res, 200, landingHtml(`${controlOrigin}/mcp`)); return; }
     if (path === "/console" || path.startsWith("/console/")) return redirect(res, "/s");
@@ -214,14 +218,14 @@ export function createControlServer(cfg: ControlConfig) {
     const cl = path.match(/^\/claim\/([A-Za-z0-9_-]{43})$/);
     if (cl) {
       const u = accounts.userForClaimToken(cl[1]);
-      if (!u) return redirect(res, "/__al/login?return_to=/s");
-      if (u.email) return redirect(res, "/__al/login?return_to=/s"); // claimed: sign in by email from now on
+      if (!u) return redirect(res, loginUrl());
+      if (u.email) return redirect(res, loginUrl()); // claimed: sign in by email from now on
       return redirect(res, "/s", { "set-cookie": startSession(accounts, u, controlHost) });
     }
     if (path === "/claim") {
-      if (!signedIn) return redirect(res, "/__al/login?return_to=/s");
+      if (!signedIn) return redirect(res, loginUrl());
       if (signedIn.email) return redirect(res, "/s");
-      html(res, 200, loginPage("herkness", "/s", false, true));
+      html(res, 200, loginPage("herkness", "/s", false, true, "/login"));
       return;
     }
 
@@ -240,7 +244,7 @@ export function createControlServer(cfg: ControlConfig) {
     }
 
     // ---- everything below needs a signed-in user ----
-    if (!signedIn) return redirect(res, `/__al/login?return_to=${encodeURIComponent(path + url.search)}`);
+    if (!signedIn) return redirect(res, loginUrl(path + url.search));
     const user = signedIn;
 
     const th = path.match(/^\/thumb\/(dep_[a-z0-9]+)\.png$/);
@@ -459,7 +463,7 @@ export function createControlServer(cfg: ControlConfig) {
       const url = new URL(req.url ?? "/", "http://x");
       const host = (req.headers.host ?? "").toLowerCase();
       // Health, the connector, OAuth and uploads authenticate by their own means, so they answer on any host.
-      const hostFree = url.pathname === "/healthz" || /^\/(mcp|upload|oauth)(\/|$)/.test(url.pathname) || url.pathname.startsWith("/.well-known/oauth");
+      const hostFree = url.pathname === "/healthz" || /^\/(mcp|upload|oauth|static)(\/|$)/.test(url.pathname) || url.pathname.startsWith("/.well-known/oauth");
       if (host === controlHost || hostFree) { await controlRoutes(req, res, url); return; }
       if (aliases.has(host)) { res.writeHead(301, { location: `${controlOrigin}${url.pathname}${url.search}` }).end(); return; }
       if (spacesDomain && host.endsWith(`.${spacesDomain}`)) {
