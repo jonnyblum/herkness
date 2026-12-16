@@ -43,7 +43,7 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:99px;background:var(--silver);color:var(--ink2);font-size:13px}
 .chip b{width:6px;height:6px;border-radius:50%;background:var(--accent)}
 h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spacing:-.05em;margin:24px auto 0}
-.sub{font-size:19px;color:var(--ink2);margin:22px auto 0;max-width:36em}
+.sub{font-size:19px;color:var(--ink2);margin:22px auto 0;max-width:33em;text-wrap:balance}
 .prompt{max-width:720px;margin:40px auto 0;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -16px rgba(0,0,0,.12);overflow:hidden}
 .prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 18px;border-bottom:1px solid var(--line);background:var(--silver)}
 .prompt .bar span{font-size:13px;color:var(--muted)}
@@ -177,8 +177,9 @@ function portalBrowser(): string {
 }
 
 export function landingHtml(connectorUrl: string): string {
-  const prompt = `Publish this artifact with herkness: use the herkness publish tool to send its files, link and version, then reply with the live link.\nIf you don't have herkness tools, tell me to add the connector ${connectorUrl} in Settings → Connectors.`;
-  const promptView = e(prompt).replace(/herkness publish/, "<em>herkness publish</em>");
+  const short = connectorUrl.replace(/^https?:\/\//, "");
+  const prompt = `Use ${short} to publish this artifact and reply with the live link.\nNo herkness tools yet? Tell me to add ${short} under Settings → Connectors.`;
+  const promptView = e(prompt).replace(e(short), `<em>${e(short)}</em>`);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>herkness · Anyone can push to prod</title>
 <meta name="description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same.">
@@ -191,8 +192,8 @@ export function landingHtml(connectorUrl: string): string {
 <header class="hero"><div class="wrap">
   <span class="chip"><b></b>Build anywhere. Host in one place.</span>
   <h1>Anyone can<br>push to prod.</h1>
-  <p class="sub">Turn the artifact you built into a production-grade app in one click: real sign-in, security, privacy, your domain and your brand. Paste this into the chat where you built it.</p>
-  <div class="prompt"><div class="bar"><span>Prompt</span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
+  <p class="sub">Turn what you built into a production-grade app in one click: sign-in, security, your domain and your brand.</p>
+  <div class="prompt"><div class="bar"><span>Paste into the chat where you built it</span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
   <p class="fine">First time? Add the connector in Claude → Settings → Connectors: <code>${e(connectorUrl.replace(/^https?:\/\//, ""))}</code> <button type="button" data-copy="${e(connectorUrl)}">Copy</button> · or <button type="button" id="pick">drop an HTML file</button></p>
   <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
 </div></header>
