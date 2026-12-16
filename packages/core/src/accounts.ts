@@ -201,7 +201,9 @@ export class Accounts {
   // ---------- subdomains and paths ----------
   /** A free, valid subdomain based on a hint ("Nike, Inc." -> "nike", taken -> "nike-2"). */
   freeSubdomain(hint: string): string {
-    let base = slugify(hint).replace(/^-+|-+$/g, "").slice(0, 28) || "space";
+    // "jonny's space" -> "jonny", not "jonny-s-space".
+    const cleaned = hint.replace(/[’']s\s+space$/i, "").replace(/\s+space$/i, "");
+    let base = slugify(cleaned).replace(/^-+|-+$/g, "").slice(0, 28) || "space";
     if (base.length < 2 || RESERVED_SUBDOMAINS.has(base)) base = `${base}-space`;
     for (let i = 1; ; i++) {
       const c = i === 1 ? base : `${base}-${i}`;
@@ -491,9 +493,16 @@ export class Accounts {
 
   // ---------- bootstrap ----------
   /** The configured owner gets a user and space; any project without a space joins it. */
-  bootstrapOwner(email: string): { user: User; space: Space } {
+  bootstrapOwner(email: string, opts: { subdomain?: string; spaceName?: string } = {}): { user: User; space: Space } {
     const user = this.ensureUser(email);
-    const space = this.homeSpace(user.id);
+    let space = this.homeSpace(user.id);
+    // One-time naming of the owner's space from configuration (idempotent).
+    if (opts.spaceName && space.name !== opts.spaceName) this.updateSpace(space.id, { name: opts.spaceName, kind: "company" }, user.id);
+    if (opts.subdomain && space.subdomain !== opts.subdomain) {
+      const err = this.setSubdomain(space.id, opts.subdomain, user.id);
+      if (err) console.warn(`[bootstrap] couldn't set subdomain "${opts.subdomain}": ${err}`);
+    }
+    space = this.getSpace(space.id)!;
     for (const p of this.db.prepare("SELECT id FROM projects WHERE space_id IS NULL").all() as Array<{ id: string }>) this.assignProject(p.id, space.id, user.id);
     for (const d of this.db.prepare("SELECT hostname, project_id, created_at FROM domains").all() as Array<{ hostname: string; project_id: string; created_at: string }>) {
       this.db.prepare("INSERT OR IGNORE INTO custom_domains (hostname, target_kind, target_id, space_id, status, created_at) VALUES (?,?,?,?,?,?)")

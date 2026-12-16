@@ -41,6 +41,9 @@ export interface ControlConfig {
   connectorKey?: string;
   /** Owner bootstrapped on start; existing unowned artifacts join their space. Optional. */
   ownerEmail?: string;
+  /** Optional one-time address and name for the owner's space, e.g. "newedition" / "New Edition". */
+  ownerSubdomain?: string;
+  ownerSpaceName?: string;
   publicBaseUrl: string;
   /** Origin for legacy public links (/<public path>/). */
   appsBaseUrl: string;
@@ -81,7 +84,7 @@ export function createControlServer(cfg: ControlConfig) {
   const controlHost = new URL(cfg.publicBaseUrl).host.toLowerCase();
   const appsOrigin = new URL(cfg.appsBaseUrl).origin;
   const appsHost = new URL(cfg.appsBaseUrl).host.toLowerCase();
-  const owner = cfg.ownerEmail ? accounts.bootstrapOwner(cfg.ownerEmail) : undefined;
+  const owner = cfg.ownerEmail ? accounts.bootstrapOwner(cfg.ownerEmail, { subdomain: cfg.ownerSubdomain, spaceName: cfg.ownerSpaceName }) : undefined;
   const domains = createDomainService(accounts, cfg.domainProvider ?? railwayProvider(process.env, appsHost));
   const interFont = readFileSync(new URL("../../../packages/builder/assets/fonts/inter/inter-latin-wght-normal.woff2", import.meta.url));
 
@@ -484,6 +487,8 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     dataDir: env.AL_DATA_DIR ?? ".data",
     connectorKey: env.AL_CONNECTOR_KEY && env.AL_CONNECTOR_KEY.length >= 32 ? env.AL_CONNECTOR_KEY : undefined,
     ownerEmail: normalizeEmail(env.AL_OWNER_EMAIL ?? "") ?? undefined,
+    ownerSubdomain: env.AL_OWNER_SUBDOMAIN || undefined,
+    ownerSpaceName: env.AL_OWNER_SPACE_NAME || undefined,
     publicBaseUrl,
     appsBaseUrl: (env.AL_APPS_BASE_URL ?? publicBaseUrl).replace(/\/$/, ""),
     spacesDomain: env.AL_SPACES_DOMAIN || undefined,
