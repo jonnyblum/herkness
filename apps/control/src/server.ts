@@ -27,7 +27,7 @@ import { createOAuth } from "./oauth.ts";
 import { createAppsHandlers } from "./apps.ts";
 import { loadSigningKey, signContentPath } from "./sign.ts";
 import { landingPage, linkMomentPage, spacePage, artifactPage, portalPageUi, settingsPage, type UiContext } from "./ui.ts";
-import { stageVerifyMaybePromote, projectLayers } from "./deploy.ts";
+import { stageVerifyMaybePromote, projectLayers, proposedLayers } from "./deploy.ts";
 import { railwayProvider, createDomainService, type DomainProvider } from "./domains.ts";
 
 const MAX_BODY = 20 * 1024 * 1024;
@@ -316,7 +316,9 @@ export function createControlServer(cfg: ControlConfig) {
         case "layers": {
           const hide = (f.get("hide") ?? "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
           if (hide.some(h => /[{}<>;]/.test(h))) return [at, "Selectors can't contain { } < > or ;"];
-          store.setProjectLayers(p.id, { ...projectLayers(store, p.id), fonts: f.get("font_inter") ? ["inter"] : [], hide }, user.id);
+          const sv = p.latest_source_version_id ? store.getSourceVersion(p.latest_source_version_id) : undefined;
+          const proposed = proposedLayers(sv?.analysis_json ? JSON.parse(sv.analysis_json) : undefined);
+          store.setProjectLayers(p.id, { ...projectLayers(store, p.id), fonts: f.get("fonts_auto") ? proposed.fonts : [], hide }, user.id);
           const o = await stageVerifyMaybePromote(store, p.id, user.id);
           return [at, o.promoted ? "Rebuilt and live" : o.report ? `Rebuilt: ${o.report.summary}` : "Rebuilt"];
         }

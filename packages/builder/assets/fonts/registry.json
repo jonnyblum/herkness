@@ -1,0 +1,3280 @@
+{
+ "bricolage-grotesque": {
+  "id": "bricolage-grotesque",
+  "family": "Bricolage Grotesque",
+  "variable": true,
+  "files": [
+   {
+    "file": "bricolage-grotesque-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "bricolage-grotesque-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "cormorant-garamond": {
+  "id": "cormorant-garamond",
+  "family": "Cormorant Garamond",
+  "variable": true,
+  "files": [
+   {
+    "file": "cormorant-garamond-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "cormorant-garamond-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "cormorant-garamond-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "cormorant-garamond-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "libre-baskerville": {
+  "id": "libre-baskerville",
+  "family": "Libre Baskerville",
+  "variable": true,
+  "files": [
+   {
+    "file": "libre-baskerville-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "libre-baskerville-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "libre-baskerville-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "libre-baskerville-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "plus-jakarta-sans": {
+  "id": "plus-jakarta-sans",
+  "family": "Plus Jakarta Sans",
+  "variable": true,
+  "files": [
+   {
+    "file": "plus-jakarta-sans-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "plus-jakarta-sans-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "plus-jakarta-sans-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "plus-jakarta-sans-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "schibsted-grotesk": {
+  "id": "schibsted-grotesk",
+  "family": "Schibsted Grotesk",
+  "variable": true,
+  "files": [
+   {
+    "file": "schibsted-grotesk-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "schibsted-grotesk-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "schibsted-grotesk-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "schibsted-grotesk-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "roboto-condensed": {
+  "id": "roboto-condensed",
+  "family": "Roboto Condensed",
+  "variable": true,
+  "files": [
+   {
+    "file": "roboto-condensed-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "roboto-condensed-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "roboto-condensed-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "roboto-condensed-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "playfair-display": {
+  "id": "playfair-display",
+  "family": "Playfair Display",
+  "variable": true,
+  "files": [
+   {
+    "file": "playfair-display-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "playfair-display-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "playfair-display-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "playfair-display-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "barlow-condensed": {
+  "id": "barlow-condensed",
+  "family": "Barlow Condensed",
+  "variable": false,
+  "files": [
+   {
+    "file": "barlow-condensed-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "barlow-condensed-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "barlow-condensed-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "barlow-condensed-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "barlow-condensed-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "barlow-condensed-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "barlow-condensed-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "barlow-condensed-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "dm-serif-display": {
+  "id": "dm-serif-display",
+  "family": "DM Serif Display",
+  "variable": false,
+  "files": [
+   {
+    "file": "dm-serif-display-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "dm-serif-display-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "dm-serif-display-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "dm-serif-display-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "red-hat-display": {
+  "id": "red-hat-display",
+  "family": "Red Hat Display",
+  "variable": true,
+  "files": [
+   {
+    "file": "red-hat-display-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "red-hat-display-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "red-hat-display-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "red-hat-display-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "source-code-pro": {
+  "id": "source-code-pro",
+  "family": "Source Code Pro",
+  "variable": true,
+  "files": [
+   {
+    "file": "source-code-pro-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "source-code-pro-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "source-code-pro-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "source-code-pro-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "instrument-sans": {
+  "id": "instrument-sans",
+  "family": "Instrument Sans",
+  "variable": true,
+  "files": [
+   {
+    "file": "instrument-sans-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "instrument-sans-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "instrument-sans-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "instrument-sans-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "libre-franklin": {
+  "id": "libre-franklin",
+  "family": "Libre Franklin",
+  "variable": true,
+  "files": [
+   {
+    "file": "libre-franklin-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "libre-franklin-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "libre-franklin-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "libre-franklin-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "source-serif-4": {
+  "id": "source-serif-4",
+  "family": "Source Serif 4",
+  "variable": true,
+  "files": [
+   {
+    "file": "source-serif-4-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "source-serif-4-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "source-serif-4-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "source-serif-4-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "dancing-script": {
+  "id": "dancing-script",
+  "family": "Dancing Script",
+  "variable": true,
+  "files": [
+   {
+    "file": "dancing-script-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "dancing-script-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "jetbrains-mono": {
+  "id": "jetbrains-mono",
+  "family": "JetBrains Mono",
+  "variable": true,
+  "files": [
+   {
+    "file": "jetbrains-mono-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "jetbrains-mono-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "jetbrains-mono-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "jetbrains-mono-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "source-sans-3": {
+  "id": "source-sans-3",
+  "family": "Source Sans 3",
+  "variable": true,
+  "files": [
+   {
+    "file": "source-sans-3-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "source-sans-3-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "source-sans-3-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "source-sans-3-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "titillium-web": {
+  "id": "titillium-web",
+  "family": "Titillium Web",
+  "variable": false,
+  "files": [
+   {
+    "file": "titillium-web-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "titillium-web-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "titillium-web-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "titillium-web-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "titillium-web-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "titillium-web-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "titillium-web-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "titillium-web-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "ibm-plex-sans": {
+  "id": "ibm-plex-sans",
+  "family": "IBM Plex Sans",
+  "variable": true,
+  "files": [
+   {
+    "file": "ibm-plex-sans-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "ibm-plex-sans-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "ibm-plex-sans-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "ibm-plex-sans-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "space-grotesk": {
+  "id": "space-grotesk",
+  "family": "Space Grotesk",
+  "variable": true,
+  "files": [
+   {
+    "file": "space-grotesk-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "space-grotesk-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "hind-siliguri": {
+  "id": "hind-siliguri",
+  "family": "Hind Siliguri",
+  "variable": false,
+  "files": [
+   {
+    "file": "hind-siliguri-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "hind-siliguri-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "hind-siliguri-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "hind-siliguri-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "archivo-black": {
+  "id": "archivo-black",
+  "family": "Archivo Black",
+  "variable": false,
+  "files": [
+   {
+    "file": "archivo-black-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "archivo-black-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "ibm-plex-mono": {
+  "id": "ibm-plex-mono",
+  "family": "IBM Plex Mono",
+  "variable": false,
+  "files": [
+   {
+    "file": "ibm-plex-mono-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "ibm-plex-mono-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "ibm-plex-mono-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "ibm-plex-mono-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "ibm-plex-mono-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "ibm-plex-mono-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "ibm-plex-mono-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "ibm-plex-mono-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "josefin-sans": {
+  "id": "josefin-sans",
+  "family": "Josefin Sans",
+  "variable": true,
+  "files": [
+   {
+    "file": "josefin-sans-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "josefin-sans-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "josefin-sans-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "josefin-sans-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "crimson-text": {
+  "id": "crimson-text",
+  "family": "Crimson Text",
+  "variable": false,
+  "files": [
+   {
+    "file": "crimson-text-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "crimson-text-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "crimson-text-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "crimson-text-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "crimson-text-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "crimson-text-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "crimson-text-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "crimson-text-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "varela-round": {
+  "id": "varela-round",
+  "family": "Varela Round",
+  "variable": false,
+  "files": [
+   {
+    "file": "varela-round-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "varela-round-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "roboto-mono": {
+  "id": "roboto-mono",
+  "family": "Roboto Mono",
+  "variable": true,
+  "files": [
+   {
+    "file": "roboto-mono-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "roboto-mono-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "roboto-mono-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "roboto-mono-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "roboto-slab": {
+  "id": "roboto-slab",
+  "family": "Roboto Slab",
+  "variable": true,
+  "files": [
+   {
+    "file": "roboto-slab-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "roboto-slab-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "Apache-2.0"
+ },
+ "nunito-sans": {
+  "id": "nunito-sans",
+  "family": "Nunito Sans",
+  "variable": true,
+  "files": [
+   {
+    "file": "nunito-sans-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "nunito-sans-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "nunito-sans-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "nunito-sans-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "eb-garamond": {
+  "id": "eb-garamond",
+  "family": "EB Garamond",
+  "variable": true,
+  "files": [
+   {
+    "file": "eb-garamond-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "eb-garamond-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "eb-garamond-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "eb-garamond-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "public-sans": {
+  "id": "public-sans",
+  "family": "Public Sans",
+  "variable": true,
+  "files": [
+   {
+    "file": "public-sans-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "public-sans-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "public-sans-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "public-sans-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "inter-tight": {
+  "id": "inter-tight",
+  "family": "Inter Tight",
+  "variable": true,
+  "files": [
+   {
+    "file": "inter-tight-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "inter-tight-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "inter-tight-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "inter-tight-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "noto-serif": {
+  "id": "noto-serif",
+  "family": "Noto Serif",
+  "variable": true,
+  "files": [
+   {
+    "file": "noto-serif-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "noto-serif-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "noto-serif-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "noto-serif-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "bebas-neue": {
+  "id": "bebas-neue",
+  "family": "Bebas Neue",
+  "variable": false,
+  "files": [
+   {
+    "file": "bebas-neue-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "bebas-neue-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "fjalla-one": {
+  "id": "fjalla-one",
+  "family": "Fjalla One",
+  "variable": false,
+  "files": [
+   {
+    "file": "fjalla-one-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "fjalla-one-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "zilla-slab": {
+  "id": "zilla-slab",
+  "family": "Zilla Slab",
+  "variable": false,
+  "files": [
+   {
+    "file": "zilla-slab-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "zilla-slab-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "zilla-slab-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "zilla-slab-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "zilla-slab-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "zilla-slab-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "zilla-slab-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "zilla-slab-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "space-mono": {
+  "id": "space-mono",
+  "family": "Space Mono",
+  "variable": false,
+  "files": [
+   {
+    "file": "space-mono-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "space-mono-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "space-mono-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "space-mono-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "space-mono-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "space-mono-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "space-mono-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "space-mono-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "geist-mono": {
+  "id": "geist-mono",
+  "family": "Geist Mono",
+  "variable": true,
+  "files": [
+   {
+    "file": "geist-mono-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "geist-mono-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "geist-mono-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "geist-mono-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "open-sans": {
+  "id": "open-sans",
+  "family": "Open Sans",
+  "variable": true,
+  "files": [
+   {
+    "file": "open-sans-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "open-sans-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "open-sans-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "open-sans-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "noto-sans": {
+  "id": "noto-sans",
+  "family": "Noto Sans",
+  "variable": true,
+  "files": [
+   {
+    "file": "noto-sans-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "noto-sans-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "noto-sans-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "noto-sans-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "work-sans": {
+  "id": "work-sans",
+  "family": "Work Sans",
+  "variable": true,
+  "files": [
+   {
+    "file": "work-sans-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "work-sans-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "work-sans-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "work-sans-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "fira-sans": {
+  "id": "fira-sans",
+  "family": "Fira Sans",
+  "variable": false,
+  "files": [
+   {
+    "file": "fira-sans-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "fira-sans-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "fira-sans-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "fira-sans-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "fira-sans-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "fira-sans-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "fira-sans-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "fira-sans-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "maven-pro": {
+  "id": "maven-pro",
+  "family": "Maven Pro",
+  "variable": true,
+  "files": [
+   {
+    "file": "maven-pro-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "maven-pro-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "fira-code": {
+  "id": "fira-code",
+  "family": "Fira Code",
+  "variable": true,
+  "files": [
+   {
+    "file": "fira-code-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "fira-code-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "pt-serif": {
+  "id": "pt-serif",
+  "family": "PT Serif",
+  "variable": false,
+  "files": [
+   {
+    "file": "pt-serif-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "pt-serif-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "pt-serif-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "pt-serif-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "pt-serif-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "pt-serif-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "pt-serif-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "pt-serif-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "pt-sans": {
+  "id": "pt-sans",
+  "family": "PT Sans",
+  "variable": false,
+  "files": [
+   {
+    "file": "pt-sans-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "pt-sans-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "pt-sans-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "pt-sans-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "pt-sans-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "pt-sans-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "pt-sans-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "pt-sans-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "dm-sans": {
+  "id": "dm-sans",
+  "family": "DM Sans",
+  "variable": true,
+  "files": [
+   {
+    "file": "dm-sans-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "dm-sans-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "dm-sans-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "dm-sans-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "dm-mono": {
+  "id": "dm-mono",
+  "family": "DM Mono",
+  "variable": false,
+  "files": [
+   {
+    "file": "dm-mono-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "dm-mono-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "dm-mono-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "dm-mono-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "exo-2": {
+  "id": "exo-2",
+  "family": "Exo 2",
+  "variable": true,
+  "files": [
+   {
+    "file": "exo-2-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "exo-2-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "exo-2-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "exo-2-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "inter": {
+  "id": "inter",
+  "family": "Inter",
+  "variable": true,
+  "files": [
+   {
+    "file": "inter-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "inter-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "inter-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "inter-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "roboto": {
+  "id": "roboto",
+  "family": "Roboto",
+  "variable": true,
+  "files": [
+   {
+    "file": "roboto-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "roboto-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "roboto-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "roboto-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "montserrat": {
+  "id": "montserrat",
+  "family": "Montserrat",
+  "variable": true,
+  "files": [
+   {
+    "file": "montserrat-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "montserrat-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "montserrat-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "montserrat-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "lato": {
+  "id": "lato",
+  "family": "Lato",
+  "variable": false,
+  "files": [
+   {
+    "file": "lato-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "lato-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "lato-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "lato-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "lato-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "lato-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "lato-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "lato-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "poppins": {
+  "id": "poppins",
+  "family": "Poppins",
+  "variable": false,
+  "files": [
+   {
+    "file": "poppins-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "poppins-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "poppins-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "poppins-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "poppins-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "poppins-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "poppins-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "poppins-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "oswald": {
+  "id": "oswald",
+  "family": "Oswald",
+  "variable": true,
+  "files": [
+   {
+    "file": "oswald-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "oswald-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "raleway": {
+  "id": "raleway",
+  "family": "Raleway",
+  "variable": true,
+  "files": [
+   {
+    "file": "raleway-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "raleway-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "raleway-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "raleway-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "nunito": {
+  "id": "nunito",
+  "family": "Nunito",
+  "variable": true,
+  "files": [
+   {
+    "file": "nunito-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "nunito-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "nunito-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "nunito-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "ubuntu": {
+  "id": "ubuntu",
+  "family": "Ubuntu",
+  "variable": false,
+  "files": [
+   {
+    "file": "ubuntu-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "ubuntu-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "ubuntu-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "ubuntu-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "ubuntu-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "ubuntu-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "ubuntu-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "ubuntu-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "UFL-1.0"
+ },
+ "rubik": {
+  "id": "rubik",
+  "family": "Rubik",
+  "variable": true,
+  "files": [
+   {
+    "file": "rubik-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "rubik-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "rubik-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "rubik-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "merriweather": {
+  "id": "merriweather",
+  "family": "Merriweather",
+  "variable": true,
+  "files": [
+   {
+    "file": "merriweather-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "merriweather-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "merriweather-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "merriweather-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "lora": {
+  "id": "lora",
+  "family": "Lora",
+  "variable": true,
+  "files": [
+   {
+    "file": "lora-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "lora-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "lora-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "lora-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "kanit": {
+  "id": "kanit",
+  "family": "Kanit",
+  "variable": false,
+  "files": [
+   {
+    "file": "kanit-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "kanit-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "kanit-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "kanit-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "kanit-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "kanit-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "kanit-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "kanit-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "mulish": {
+  "id": "mulish",
+  "family": "Mulish",
+  "variable": true,
+  "files": [
+   {
+    "file": "mulish-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "mulish-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "mulish-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "mulish-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "quicksand": {
+  "id": "quicksand",
+  "family": "Quicksand",
+  "variable": true,
+  "files": [
+   {
+    "file": "quicksand-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "quicksand-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "barlow": {
+  "id": "barlow",
+  "family": "Barlow",
+  "variable": false,
+  "files": [
+   {
+    "file": "barlow-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "barlow-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "barlow-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "barlow-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "barlow-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "barlow-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "barlow-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "barlow-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "inconsolata": {
+  "id": "inconsolata",
+  "family": "Inconsolata",
+  "variable": true,
+  "files": [
+   {
+    "file": "inconsolata-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "inconsolata-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "heebo": {
+  "id": "heebo",
+  "family": "Heebo",
+  "variable": true,
+  "files": [
+   {
+    "file": "heebo-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "heebo-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "karla": {
+  "id": "karla",
+  "family": "Karla",
+  "variable": true,
+  "files": [
+   {
+    "file": "karla-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "karla-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "karla-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "karla-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "manrope": {
+  "id": "manrope",
+  "family": "Manrope",
+  "variable": true,
+  "files": [
+   {
+    "file": "manrope-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "manrope-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "mukta": {
+  "id": "mukta",
+  "family": "Mukta",
+  "variable": false,
+  "files": [
+   {
+    "file": "mukta-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "mukta-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "mukta-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "mukta-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "arimo": {
+  "id": "arimo",
+  "family": "Arimo",
+  "variable": true,
+  "files": [
+   {
+    "file": "arimo-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "arimo-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "arimo-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "arimo-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "hind": {
+  "id": "hind",
+  "family": "Hind",
+  "variable": false,
+  "files": [
+   {
+    "file": "hind-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "hind-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "hind-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "hind-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "dosis": {
+  "id": "dosis",
+  "family": "Dosis",
+  "variable": true,
+  "files": [
+   {
+    "file": "dosis-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "dosis-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "cabin": {
+  "id": "cabin",
+  "family": "Cabin",
+  "variable": true,
+  "files": [
+   {
+    "file": "cabin-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "cabin-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "cabin-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "cabin-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "archivo": {
+  "id": "archivo",
+  "family": "Archivo",
+  "variable": true,
+  "files": [
+   {
+    "file": "archivo-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "archivo-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "archivo-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "archivo-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "outfit": {
+  "id": "outfit",
+  "family": "Outfit",
+  "variable": true,
+  "files": [
+   {
+    "file": "outfit-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "outfit-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "figtree": {
+  "id": "figtree",
+  "family": "Figtree",
+  "variable": true,
+  "files": [
+   {
+    "file": "figtree-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "figtree-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "figtree-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "figtree-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "bitter": {
+  "id": "bitter",
+  "family": "Bitter",
+  "variable": true,
+  "files": [
+   {
+    "file": "bitter-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "bitter-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "bitter-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "bitter-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "prompt": {
+  "id": "prompt",
+  "family": "Prompt",
+  "variable": false,
+  "files": [
+   {
+    "file": "prompt-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "prompt-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "prompt-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "prompt-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "prompt-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "prompt-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "prompt-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "prompt-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "oxygen": {
+  "id": "oxygen",
+  "family": "Oxygen",
+  "variable": false,
+  "files": [
+   {
+    "file": "oxygen-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "oxygen-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "oxygen-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "oxygen-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "abel": {
+  "id": "abel",
+  "family": "Abel",
+  "variable": false,
+  "files": [
+   {
+    "file": "abel-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "anton": {
+  "id": "anton",
+  "family": "Anton",
+  "variable": false,
+  "files": [
+   {
+    "file": "anton-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "anton-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "pacifico": {
+  "id": "pacifico",
+  "family": "Pacifico",
+  "variable": false,
+  "files": [
+   {
+    "file": "pacifico-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "pacifico-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "teko": {
+  "id": "teko",
+  "family": "Teko",
+  "variable": true,
+  "files": [
+   {
+    "file": "teko-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "teko-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "lexend": {
+  "id": "lexend",
+  "family": "Lexend",
+  "variable": true,
+  "files": [
+   {
+    "file": "lexend-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "lexend-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "overpass": {
+  "id": "overpass",
+  "family": "Overpass",
+  "variable": true,
+  "files": [
+   {
+    "file": "overpass-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "overpass-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "overpass-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "overpass-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "signika": {
+  "id": "signika",
+  "family": "Signika",
+  "variable": true,
+  "files": [
+   {
+    "file": "signika-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "signika-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "asap": {
+  "id": "asap",
+  "family": "Asap",
+  "variable": true,
+  "files": [
+   {
+    "file": "asap-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "asap-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "asap-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "asap-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "sora": {
+  "id": "sora",
+  "family": "Sora",
+  "variable": true,
+  "files": [
+   {
+    "file": "sora-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "sora-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "urbanist": {
+  "id": "urbanist",
+  "family": "Urbanist",
+  "variable": true,
+  "files": [
+   {
+    "file": "urbanist-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "urbanist-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "urbanist-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "urbanist-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "assistant": {
+  "id": "assistant",
+  "family": "Assistant",
+  "variable": true,
+  "files": [
+   {
+    "file": "assistant-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "assistant-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "catamaran": {
+  "id": "catamaran",
+  "family": "Catamaran",
+  "variable": true,
+  "files": [
+   {
+    "file": "catamaran-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "catamaran-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "tajawal": {
+  "id": "tajawal",
+  "family": "Tajawal",
+  "variable": false,
+  "files": [
+   {
+    "file": "tajawal-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "tajawal-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "cairo": {
+  "id": "cairo",
+  "family": "Cairo",
+  "variable": true,
+  "files": [
+   {
+    "file": "cairo-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "cairo-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "caveat": {
+  "id": "caveat",
+  "family": "Caveat",
+  "variable": true,
+  "files": [
+   {
+    "file": "caveat-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "caveat-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "comfortaa": {
+  "id": "comfortaa",
+  "family": "Comfortaa",
+  "variable": true,
+  "files": [
+   {
+    "file": "comfortaa-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "comfortaa-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "lobster": {
+  "id": "lobster",
+  "family": "Lobster",
+  "variable": false,
+  "files": [
+   {
+    "file": "lobster-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "lobster-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "domine": {
+  "id": "domine",
+  "family": "Domine",
+  "variable": true,
+  "files": [
+   {
+    "file": "domine-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "domine-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "spectral": {
+  "id": "spectral",
+  "family": "Spectral",
+  "variable": false,
+  "files": [
+   {
+    "file": "spectral-latin-400-italic.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "spectral-latin-400-normal.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "spectral-latin-700-italic.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "spectral-latin-700-normal.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "spectral-latin-ext-400-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "spectral-latin-ext-400-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "spectral-latin-ext-700-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "spectral-latin-ext-700-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "geist": {
+  "id": "geist",
+  "family": "Geist",
+  "variable": true,
+  "files": [
+   {
+    "file": "geist-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "geist-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "geist-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "geist-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "onest": {
+  "id": "onest",
+  "family": "Onest",
+  "variable": true,
+  "files": [
+   {
+    "file": "onest-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "onest-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "fraunces": {
+  "id": "fraunces",
+  "family": "Fraunces",
+  "variable": true,
+  "files": [
+   {
+    "file": "fraunces-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "fraunces-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "fraunces-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "fraunces-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ },
+ "newsreader": {
+  "id": "newsreader",
+  "family": "Newsreader",
+  "variable": true,
+  "files": [
+   {
+    "file": "newsreader-latin-ext-wght-italic.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "newsreader-latin-ext-wght-normal.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "newsreader-latin-wght-italic.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "newsreader-latin-wght-normal.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "license": "OFL-1.1"
+ }
+}

@@ -1,6 +1,6 @@
 # Backlog: noted for later, not scheduled
 
-## Font library
+## Font library (done 2026-12-16: 103 families vendored, served automatically)
 Keep the ~100 most common web fonts (open-licence: Inter, Roboto, Open Sans, Lato, Montserrat,
 Poppins, Source Sans, Noto, IBM Plex, JetBrains Mono, …) vendored and versioned in the builder, so any
 artifact that names a font but never loads it gets the real face served with the app, offline,

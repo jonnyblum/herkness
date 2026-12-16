@@ -2,13 +2,15 @@
 // layers = same bundle bytes. No model calls.
 
 import type { Store, DeploymentRow } from "../../../packages/core/src/store.ts";
-import { buildBundle, DEFAULT_LAYERS, type Layers } from "../../../packages/builder/src/build.ts";
+import { buildBundle, DEFAULT_LAYERS, fontIdFor, type Layers } from "../../../packages/builder/src/build.ts";
+import { buildReactArtifact } from "./react-build.ts";
 import { captureFiles, compare, sanity, type Capture, type Verdict } from "./verify.ts";
 
 /** Layers proposed from the analysis, used until the owner changes them. */
 export function proposedLayers(analysis: any): Layers {
   const unloaded = (analysis?.fonts?.requested ?? []).filter((f: string) => !(analysis?.fonts?.loaded ?? []).includes(f));
-  return { ...DEFAULT_LAYERS, fonts: unloaded.some((f: string) => /^inter$/i.test(f)) ? ["inter"] : [] };
+  // Every requested-but-unloaded font we have in the library gets served.
+  return { ...DEFAULT_LAYERS, fonts: [...new Set(unloaded.map((f: string) => fontIdFor(f)).filter(Boolean) as string[])] };
 }
 
 export function projectLayers(store: Store, projectId: string): Layers {
@@ -18,13 +20,20 @@ export function projectLayers(store: Store, projectId: string): Layers {
   return proposedLayers(sv?.analysis_json ? JSON.parse(sv.analysis_json) : undefined);
 }
 
-export function stageDeployment(store: Store, projectId: string, by: string, sourceVersionId?: string): DeploymentRow {
+/** The servable files for a source version: as is for HTML; compiled for React components. */
+export async function servableFiles(store: Store, sourceVersionId: string, title: string) {
+  const sv = store.getSourceVersion(sourceVersionId)!;
+  const files = store.sourceFiles(sourceVersionId);
+  return sv.format === "react-component" ? (await buildReactArtifact(files, title)).files : files;
+}
+
+export async function stageDeployment(store: Store, projectId: string, by: string, sourceVersionId?: string): Promise<DeploymentRow> {
   const p = store.getProject(projectId);
   if (!p) throw new Error("Unknown project.");
   const svId = sourceVersionId ?? p.latest_source_version_id;
   if (!svId) throw new Error("Nothing imported yet.");
   const layers = projectLayers(store, p.id);
-  const bundle = buildBundle(store.sourceFiles(svId), layers);
+  const bundle = buildBundle(await servableFiles(store, svId, p.name), layers);
   return store.createDeployment(p.id, svId, layers, bundle.files, by);
 }
 
@@ -62,7 +71,11 @@ export async function verifyDeployment(store: Store, deploymentId: string): Prom
     ref = await captureFiles(filesOf(store, live.id), { frozenTime: liveSv.acquired_at });
     reference = `live deployment ${live.id}`;
   } else {
-    const original = new Map(store.sourceFiles(d.source_version_id).map(f => [f.path, { bytes: f.bytes, contentType: f.contentType }]));
+    // The original: the artifact's own files with nothing of ours (React: compiled, with only the sandbox shim).
+    const own = await servableFiles(store, d.source_version_id, p.name);
+    const original = sv.format === "react-component"
+      ? new Map(buildBundle(own, { fonts: [], hide: [], shim: true }).files.map(f => [f.path, { bytes: f.bytes, contentType: f.contentType }]))
+      : new Map(own.map(f => [f.path, { bytes: f.bytes, contentType: f.contentType }]));
     ref = await captureFiles(original, { frozenTime });
     reference = "the original artifact, rendered without assignlink's layer";
   }
@@ -90,8 +103,8 @@ export async function verifyDeployment(store: Store, deploymentId: string): Prom
  * The re-import path: build, verify, and publish automatically only when nothing changed in a
  * way a person should look at. First publish always waits for the owner.
  */
-export async function stageVerifyMaybePromote(store: Store, projectId: string, by: string, sourceVersionId?: string) {
-  const d = stageDeployment(store, projectId, by, sourceVersionId);
+export async function stageVerifyMaybePromote(store: Store, projectId: string, by: string, sourceVersionId?: string, opts: { allowPromote?: boolean } = {}) {
+  const d = await stageDeployment(store, projectId, by, sourceVersionId);
   let report: VerifyReport | undefined, verifyError = "";
   try { report = await withTimeout(verifyDeployment(store, d.id), 90_000); }
   catch (e) { verifyError = (e as Error).message; store.audit("assignlink", "deployment.verify_error", projectId, { deploymentId: d.id, error: verifyError }); }
@@ -99,7 +112,7 @@ export async function stageVerifyMaybePromote(store: Store, projectId: string, b
   let promoted = false;
   // One message and it's hosted: a version that passes goes live, whoever it's shared with
   // (access is enforced when it's opened). Anything that differs waits for a person.
-  if (report?.status === "pass") {
+  if (report?.status === "pass" && opts.allowPromote !== false) {
     store.promote(projectId, d.id, p.live_deployment_id ? "assignlink (verified re-import)" : "assignlink (verified first publish)");
     promoted = true;
   }

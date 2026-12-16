@@ -7,8 +7,8 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
 export interface Layers {
-  /** Serve these fonts with the app so every viewer sees the same type. */
-  fonts: Array<"inter">;
+  /** Vendored fonts (registry ids) served with the app so every viewer sees the same type. */
+  fonts: string[];
   /** CSS selectors hidden in the hosted copy (e.g. an authoring-only panel). */
   hide: string[];
   /** Stand-ins for browser APIs a sandboxed page can't use (storage, cookies), so artifacts don't crash. */
@@ -27,22 +27,34 @@ try{void document.cookie}catch(e){try{Object.defineProperty(document,"cookie",{g
 export interface BundleFile { path: string; contentType: string; bytes: Uint8Array; sha256: string }
 export interface Bundle { files: BundleFile[]; layers: Layers; entry: string }
 
+const FONT_DIR = new URL("../assets/fonts/", import.meta.url);
+
+export interface FontEntry { id: string; family: string; variable: boolean; files: Array<{ file: string; style: string; weight: string; subset: string }>; license: string }
+let registryCache: Record<string, FontEntry> | undefined;
+/** The vendored font library (scripts/vendor-fonts.ts). Keyed by id, e.g. "inter", "ibm-plex-sans". */
+export function fontRegistry(): Record<string, FontEntry> {
+  registryCache ??= JSON.parse(readFileSync(new URL("registry.json", FONT_DIR), "utf8"));
+  return registryCache!;
+}
+/** Find a vendored font by the family name a page asks for ("IBM Plex Sans" -> "ibm-plex-sans"). */
+export function fontIdFor(family: string): string | undefined {
+  const id = family.trim().toLowerCase().replace(/["']/g, "").replace(/\s+/g, "-");
+  return fontRegistry()[id] ? id : undefined;
+}
+
 const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
 const LATIN_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF";
-const FONT_DIR = new URL("../assets/fonts/", import.meta.url);
 
 const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 const file = (path: string, contentType: string, bytes: Uint8Array): BundleFile => ({ path, contentType, bytes, sha256: sha(bytes) });
 
-function interFiles(): { css: string; files: BundleFile[] } {
-  const faces: string[] = [];
-  const files: BundleFile[] = [];
-  for (const style of ["normal", "italic"] as const) {
-    for (const [subset, range] of [["latin-ext", LATIN_EXT], ["latin", LATIN]] as const) {
-      const name = `inter-${subset}-wght-${style}.woff2`;
-      files.push(file(`__al/fonts/${name}`, "font/woff2", readFileSync(new URL(`inter/${name}`, FONT_DIR))));
-      faces.push(`@font-face{font-family:"Inter";font-style:${style};font-display:block;font-weight:100 900;src:url(fonts/${name}) format("woff2");unicode-range:${range}}`);
-    }
+function fontFiles(id: string): { css: string; files: BundleFile[] } {
+  const f = fontRegistry()[id];
+  if (!f) return { css: "", files: [] };
+  const faces: string[] = [], files: BundleFile[] = [];
+  for (const e of f.files) {
+    files.push(file(`__al/fonts/${e.file}`, "font/woff2", readFileSync(new URL(`${id}/${e.file}`, FONT_DIR))));
+    faces.push(`@font-face{font-family:"${f.family}";font-style:${e.style};font-display:block;font-weight:${e.weight};src:url(fonts/${e.file}) format("woff2");unicode-range:${e.subset === "latin" ? LATIN : LATIN_EXT}}`);
   }
   return { css: faces.join("\n"), files };
 }
@@ -51,10 +63,10 @@ function interFiles(): { css: string; files: BundleFile[] } {
 export function layerFiles(layers: Layers): BundleFile[] {
   const css: string[] = ["/* assignlink layer: added at hosting time, not part of the artifact */"];
   const out: BundleFile[] = [];
-  if (layers.fonts.includes("inter")) {
-    const inter = interFiles();
-    css.push(inter.css);
-    out.push(...inter.files);
+  for (const id of layers.fonts) {
+    const ff = fontFiles(id);
+    css.push(ff.css);
+    out.push(...ff.files);
   }
   if (layers.hide.length) css.push(`${layers.hide.join(",")}{display:none!important}`);
   if (layers.shim) out.push(file("__al/shim.js", "text/javascript; charset=utf-8", new TextEncoder().encode(SHIM_JS)));

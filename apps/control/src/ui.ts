@@ -258,11 +258,11 @@ ${live ? `<div class="linkbar"><code>${e(link)}</code><button class="btn small" 
 
 function layersForm(ctx: UiContext, p: ProjectRow, action: string): string {
   const layers = p.layers_json ? JSON.parse(p.layers_json) : undefined;
-  const fonts: string[] = layers?.fonts ?? ["inter"];
+  const fonts: string[] = layers?.fonts ?? [];
   const hide: string[] = layers?.hide ?? [];
   return `<form method="post" action="${action}" style="margin-top:12px"><input type="hidden" name="do" value="layers">
 <p class="hint" style="margin-top:0">Added around the artifact when it's hosted. Its code is never changed.</p>
-<label style="display:flex;gap:8px;font-size:14px;margin:8px 0"><input type="checkbox" name="font_inter" ${fonts.includes("inter") ? "checked" : ""}> Serve the Inter font</label>
+<label style="display:flex;gap:8px;font-size:14px;margin:8px 0"><input type="checkbox" name="fonts_auto" ${layers === undefined || fonts.length ? "checked" : ""}> Serve the fonts it asks for${fonts.length ? ` (${e(fonts.join(", "))})` : ""}</label>
 <label style="font-size:14px">Hide in the hosted copy (CSS selectors)<textarea name="hide" rows="2" style="width:100%;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:8px" placeholder=".admin">${e(hide.join("\n"))}</textarea></label>
 <button class="btn small" style="margin-top:8px">Save and rebuild</button></form>`;
 }

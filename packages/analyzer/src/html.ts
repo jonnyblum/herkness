@@ -2,6 +2,8 @@
 // No model calls: this runs on every import. It reports facts and proposed defaults
 // in plain language; anything it can't decide is listed as a question, not guessed.
 
+import { fontIdFor, fontRegistry } from "../../builder/src/build.ts";
+
 export interface Finding { level: "info" | "warn" | "block"; text: string }
 
 export interface HtmlAnalysis {
@@ -70,7 +72,10 @@ export function analyzeHtml(html: string): HtmlAnalysis {
   if (linkHosts.length) findings.push({ level: "info", text: `Links out to ${linkHosts.join(", ")} (ordinary links; nothing is loaded from them).` });
   if (embeddedImages) findings.push({ level: "info", text: `${embeddedImages} image${embeddedImages === 1 ? " is" : "s are"} embedded in the file.` });
   const unloaded = requested.filter(f => !loaded.some(l => l.toLowerCase() === f.toLowerCase()));
-  if (unloaded.length) findings.push({ level: "info", text: `Asks for font${unloaded.length === 1 ? "" : "s"} ${unloaded.join(", ")} but never loads ${unloaded.length === 1 ? "it" : "them"}, so on its own each viewer would see their own system font. ${unloaded.some(f => /^inter$/i.test(f)) ? "Handled: assignlink serves Inter with the hosted app, so everyone sees the same type. Nothing to change in the artifact." : "No served copy is available yet for this font."}` });
+  if (unloaded.length) {
+    const served = unloaded.filter(f => fontIdFor(f)), missing = unloaded.filter(f => !fontIdFor(f));
+    findings.push({ level: "info", text: `Asks for font${unloaded.length === 1 ? "" : "s"} ${unloaded.join(", ")} but never loads ${unloaded.length === 1 ? "it" : "them"}, so on its own each viewer would see their own system font. ${served.length ? `Handled: assignlink serves ${served.join(", ")} with the hosted app, so everyone sees the same type. Nothing to change in the artifact.` : ""}${missing.length ? ` ${missing.join(", ")} ${missing.length === 1 ? "isn't" : "aren't"} in the font library yet (commercial or rare), so viewers see their system font for ${missing.length === 1 ? "it" : "those"}.` : ""}`.trim() });
+  }
   if (usesNetwork.length) findings.push({ level: "warn", text: `Makes network calls (${usesNetwork.join(", ")}). These need to be allowed and recorded as things this app touches.` });
   else findings.push({ level: "info", text: "Makes no network calls. All data is inside the file (frozen at the time it was made)." });
   if (usesStorage.length) findings.push({ level: "warn", text: `Keeps data in the browser (${usesStorage.join(", ")}). That data would be per-device unless redirected to the backend.` });

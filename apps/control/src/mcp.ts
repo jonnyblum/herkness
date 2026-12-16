@@ -17,6 +17,8 @@ import type { Accounts, Portal, Space, User, Visibility } from "../../../package
 import { VISIBILITIES } from "../../../packages/core/src/accounts.ts";
 import { claudeAdapter } from "../../../packages/sources/src/claude.ts";
 import { analyzeHtml } from "../../../packages/analyzer/src/html.ts";
+import { analyzeReact } from "../../../packages/analyzer/src/react.ts";
+import { supported as runtimeSupports, findEntry } from "./react-build.ts";
 import { stageVerifyMaybePromote } from "./deploy.ts";
 
 export interface PendingUpload {
@@ -79,8 +81,11 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
     { userId: ctx.user.id, upstreamUrl: args.artifact_url, title: args.title },
   );
   const index = acquired.files.find(f => f.path === "index.html") ?? acquired.files[0];
-  const analysis = acquired.format === "html-document" || acquired.format === "static-site"
-    ? { ...analyzeHtml(new TextDecoder().decode(index.bytes)), context: args.context ?? null, declaration: args.declaration ?? null } : undefined;
+  const base = acquired.format === "html-document" || acquired.format === "static-site" ? analyzeHtml(new TextDecoder().decode(index.bytes))
+    : acquired.format === "react-component" ? analyzeReact(acquired.files.map(f => ({ path: f.path, text: new TextDecoder().decode(f.bytes) })), runtimeSupports, findEntry(acquired.files) ?? index.path)
+    : undefined;
+  if (acquired.format === "react-component" && !args.title && base && "title" in base && base.title) acquired.title = base.title;
+  const analysis = base ? { ...base, context: args.context ?? null, declaration: args.declaration ?? null } : undefined;
 
   const unknownProject = args.project && !ctx.store.getProject(args.project) ? args.project : undefined;
   const r = ctx.store.importSource(acquired, {
@@ -96,7 +101,9 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
   let outcome: Awaited<ReturnType<typeof stageVerifyMaybePromote>> | undefined;
   let stageError = "";
   if (!r.unchanged || !r.project.live_deployment_id) {
-    try { outcome = await stageVerifyMaybePromote(ctx.store, r.project.id, ctx.user.id, r.sourceVersionId); ctx.accounts.recordUsage(ctx.space.id, "verify"); }
+    // Something the analyzer says won't work outside Claude is never published automatically.
+    const blocked = (analysis?.findings ?? []).some(f => f.level === "block");
+    try { outcome = await stageVerifyMaybePromote(ctx.store, r.project.id, ctx.user.id, r.sourceVersionId, { allowPromote: !blocked }); ctx.accounts.recordUsage(ctx.space.id, "verify"); }
     catch (e) { stageError = (e as Error).message; }
   }
   const project = ctx.store.getProject(r.project.id)!;
@@ -115,7 +122,7 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
   else if (outcome?.verifyError) lines.push(`Not published: the render check didn't finish (${outcome.verifyError}). ${live ? `The current version stays live at ${link}.` : ""}`);
   else if (outcome?.report?.status === "fail") lines.push(`Not published: ${outcome.report.problems[0] ?? "it didn't render correctly"}. ${live ? `The current version stays live at ${link}.` : ""}`);
   else if (outcome?.report?.status === "changed") lines.push(`Not published yet: it looks different from ${outcome.wasLive ? "the live version" : "the original"} (${outcome.report.changes.slice(0, 2).join("; ")}). ${live ? `The current version stays live at ${link}. ` : ""}Review and publish: ${manage}`);
-  else if (outcome && !outcome.promoted) lines.push(`Built and checked. Publish it here: ${manage}`);
+  else if (outcome && !outcome.promoted) lines.push(`Not published yet: part of it won't work outside Claude (see below). ${live ? `The current version stays live at ${link}. ` : ""}Review and publish anyway: ${manage}`);
   else if (stageError) lines.push(`Not published: ${stageError}`);
   lines.push(`Who can open it: ${VIS_WORDS[(project.visibility ?? "public") as Visibility]}.`);
   const handled = (analysis?.findings ?? []).filter(f => /Handled:/.test(f.text)).map(f => f.text.replace(/^.*Handled: /, ""));
