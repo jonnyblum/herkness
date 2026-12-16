@@ -34,7 +34,7 @@ nav{position:sticky;top:0;z-index:10;background:rgba(250,250,250,.82);backdrop-f
 nav.scrolled{border-bottom-color:var(--line)}
 nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
 .logo{font-weight:700;font-size:20px;letter-spacing:-.055em;line-height:1;color:var(--ink)}
-.logo span{color:var(--accent)}
+.logo span{color:var(--accent);margin-left:.04em}
 .navlinks{display:flex;align-items:center;gap:28px;font-size:14px;color:var(--ink2)}
 .navlinks a:hover{color:var(--ink)}
 .btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;font:500 14px Geist,sans-serif;border:0;cursor:pointer;transition:background .15s,box-shadow .15s}
