@@ -14,6 +14,7 @@ RUN node apps/control/node_modules/playwright/cli.js install --with-deps --only-
 COPY packages packages
 COPY apps/control/src apps/control/src
 COPY apps/control/runtime apps/control/runtime
+COPY apps/control/static apps/control/static
 ENV NODE_ENV=production AL_DATA_DIR=/data PORT=8080
 EXPOSE 8080
 CMD ["node", "--no-warnings=ExperimentalWarning", "apps/control/src/server.ts"]

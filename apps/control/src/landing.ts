@@ -3,6 +3,18 @@
 // branded portal on the customer's own domain, inside a real-looking browser.
 
 import { escapeHtml as e } from "./auth.ts";
+import { existsSync, readFileSync } from "node:fs";
+
+// Real brand icons where we have the official file (static/brands/README.md); a neutral mark otherwise.
+const BRAND_DIR = new URL("../static/brands/", import.meta.url);
+function brandIcon(id: string, fallback: string): string {
+  const f = new URL(`${id}.svg`, BRAND_DIR);
+  if (existsSync(f)) {
+    const svg = readFileSync(f, "utf8").replace(/<title>[\s\S]*?<\/title>/, "").replace(/<svg /, '<svg class="bi" aria-hidden="true" ');
+    if (/^<svg[\s>]/.test(svg.trim()) && !/<script|on\w+=/i.test(svg)) return svg;
+  }
+  return `<b style="background:${fallback}"></b>`;
+}
 
 const face = (family: string, id: string, file: string) =>
   `@font-face{font-family:"${family}";font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/fonts/${id}/${file}) format("woff2")}`;
@@ -31,7 +43,6 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:99px;background:var(--silver);color:var(--ink2);font-size:13px}
 .chip b{width:6px;height:6px;border-radius:50%;background:var(--accent)}
 h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spacing:-.05em;margin:24px auto 0}
-h1 span{display:block;background:linear-gradient(180deg,#9a9aa1 0%,#c4c4ca 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{font-size:19px;color:var(--ink2);margin:22px auto 0;max-width:36em}
 .prompt{max-width:720px;margin:40px auto 0;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -16px rgba(0,0,0,.12);overflow:hidden}
 .prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 18px;border-bottom:1px solid var(--line);background:var(--silver)}
@@ -42,8 +53,13 @@ h1 span{display:block;background:linear-gradient(180deg,#9a9aa1 0%,#c4c4ca 100%)
 .fine button{font:inherit;background:none;border:0;padding:0;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;cursor:pointer}
 
 /* ---------- the picture ---------- */
+.col{position:relative;z-index:2;min-width:0}
+.coltitle{display:flex;align-items:center;gap:8px;margin:0 0 18px;font:500 12px "Geist Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.coltitle::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--line2)}
+.coltitle:nth-child(2)::before{background:var(--accent)}
+.coltitle{margin:0 0 -4px}
 .stage{margin:24px 0 0;padding:56px;border-radius:28px;background:linear-gradient(180deg,var(--silver) 0%,#fafafb 100%);border:1px solid var(--line)}
-.flow{position:relative;display:grid;grid-template-columns:280px minmax(0,1fr);gap:88px;align-items:center}
+.flow{position:relative;display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px 88px;align-items:center}
 .sources{display:flex;flex-direction:column;gap:14px;position:relative;z-index:2}
 .sources .win:nth-child(1){margin-right:34px}.sources .win:nth-child(2){margin-left:22px}.sources .win:nth-child(3){margin-right:12px}.sources .win:nth-child(4){margin-left:40px}
 .win{background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -14px rgba(0,0,0,.18);overflow:hidden}
@@ -51,6 +67,7 @@ h1 span{display:block;background:linear-gradient(180deg,#9a9aa1 0%,#c4c4ca 100%)
 .win .tb i{width:7px;height:7px;border-radius:50%;background:var(--line2)}
 .win .tb span{margin-left:4px;font-size:10.5px;font-weight:500;color:var(--ink2);display:flex;align-items:center;gap:5px}
 .win .tb span b{width:8px;height:8px;border-radius:2px;display:block}
+.win .tb .bi{width:12px;height:12px;display:block}
 .win .body{padding:10px;height:96px;display:flex;flex-direction:column;gap:6px;font-size:9.5px;color:var(--ink2)}
 .bubble{align-self:flex-end;background:var(--silver);border-radius:8px 8px 2px 8px;padding:5px 7px;max-width:85%}
 .card{border:1px solid var(--line);border-radius:6px;padding:6px;flex:1;display:flex;flex-direction:column;gap:4px}
@@ -116,7 +133,7 @@ h1 span{display:block;background:linear-gradient(180deg,#9a9aa1 0%,#c4c4ca 100%)
 footer{border-top:1px solid var(--line)}footer .wrap{display:flex;justify-content:space-between;align-items:center;height:72px;font-size:13px;color:var(--muted)}
 
 @media (prefers-reduced-motion:reduce){.wires circle{display:none}}
-@media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}}
+@media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.coltitle{display:none}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}}
 @media (max-width:820px){.feats{grid-template-columns:1fr 1fr}.feats div{border-bottom:1px solid var(--line)}.sources{grid-template-columns:1fr 1fr}.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.wrap{padding:0 18px}.hero{padding:64px 0 40px}.feats{grid-template-columns:1fr}.feats div{border-right:0}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}}
 `;
@@ -127,13 +144,13 @@ const ARROWS = `<span class="nav3"><svg width="14" height="14" viewBox="0 0 14 1
 function sourceWindows(): string {
   const bars = (hs: number[], hi: number) => `<div class="mini-bars">${hs.map((h, i) => `<i style="height:${h}%"${i === hi ? ' class="a"' : ""}></i>`).join("")}</div>`;
   return `
-<div class="win" data-src="0"><div class="tb"><i></i><i></i><i></i><span><b style="background:#d97757"></b>Claude</span></div>
+<div class="win" data-src="0"><div class="tb"><i></i><i></i><i></i><span>${brandIcon("claude", "#d97757")}Claude</span></div>
   <div class="body"><div class="bubble">Build a revenue dashboard</div><div class="card"><div class="rowline xs"></div>${bars([40, 55, 48, 70, 62, 84], 5)}</div></div></div>
-<div class="win" data-src="1"><div class="tb"><i></i><i></i><i></i><span><b style="background:#10a37f"></b>ChatGPT</span></div>
+<div class="win" data-src="1"><div class="tb"><i></i><i></i><i></i><span>${brandIcon("chatgpt", "#10a37f")}ChatGPT</span></div>
   <div class="body"><div class="bubble">Track our pipeline</div><div class="card"><div class="tbl"><b>Deal</b><b>Stage</b><b>Value</b><span>Northwind</span><span>Proposal</span><span>$42k</span><span>Globex</span><span>Won</span><span>$18k</span><span>Initech</span><span>Demo</span><span>$27k</span></div></div></div></div>
-<div class="win" data-src="2"><div class="tb"><i></i><i></i><i></i><span><b style="background:linear-gradient(135deg,#ff6a3d,#e94cc2)"></b>Lovable</span></div>
+<div class="win" data-src="2"><div class="tb"><i></i><i></i><i></i><span>${brandIcon("lovable", "linear-gradient(135deg,#ff6a3d,#e94cc2)")}Lovable</span></div>
   <div class="body"><div class="lov"><div></div><div></div><div></div></div><div class="rowline s"></div><div class="rowline xs"></div></div></div>
-<div class="win" data-src="3"><div class="tb"><i></i><i></i><i></i><span><b style="background:#1f77b4"></b>Tableau</span></div>
+<div class="win" data-src="3"><div class="tb"><i></i><i></i><i></i><span>${brandIcon("tableau", "#1f77b4")}Tableau</span></div>
   <div class="body"><div class="tiles"><div><small>NPS</small><b>62</b></div><div><small>Churn</small><b>2.1%</b></div><div><small>MAU</small><b>48k</b></div></div>
   <svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none"><path d="M0 22 L14 18 L28 20 L42 12 L56 14 L70 8 L84 10 L100 4" fill="none" stroke="#0b0b0c" stroke-width="1.5"/><path d="M0 22 L14 18 L28 20 L42 12 L56 14 L70 8 L84 10 L100 4 L100 28 L0 28Z" fill="#0b0b0c" opacity=".06"/></svg></div></div>`;
 }
@@ -173,7 +190,7 @@ export function landingHtml(connectorUrl: string): string {
 
 <header class="hero"><div class="wrap">
   <span class="chip"><b></b>Build anywhere. Host in one place.</span>
-  <h1>Anyone can push <span>to prod.</span></h1>
+  <h1>Anyone can<br>push to prod.</h1>
   <p class="sub">Turn the artifact you built into a production-grade app in one click: real sign-in, security, privacy, your domain and your brand. Paste this into the chat where you built it.</p>
   <div class="prompt"><div class="bar"><span>Prompt</span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
   <p class="fine">First time? Add the connector in Claude → Settings → Connectors: <code>${e(connectorUrl.replace(/^https?:\/\//, ""))}</code> <button type="button" data-copy="${e(connectorUrl)}">Copy</button> · or <button type="button" id="pick">drop an HTML file</button></p>
@@ -181,8 +198,9 @@ export function landingHtml(connectorUrl: string): string {
 </div></header>
 
 <section class="wrap" id="how"><div class="stage"><div class="flow" id="flow">
-  <div class="sources" id="sources">${sourceWindows()}</div>
-  ${portalBrowser()}
+  <div class="coltitle">Your artifacts</div><div class="coltitle">In production</div>
+  <div class="col"><div class="sources" id="sources">${sourceWindows()}</div></div>
+  <div class="col">${portalBrowser()}</div>
   <svg class="wires" id="wires" aria-hidden="true"></svg>
 </div></div></section>
 
