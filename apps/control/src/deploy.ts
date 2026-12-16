@@ -97,9 +97,9 @@ export async function stageVerifyMaybePromote(store: Store, projectId: string, b
   catch (e) { verifyError = (e as Error).message; store.audit("assignlink", "deployment.verify_error", projectId, { deploymentId: d.id, error: verifyError }); }
   const p = store.getProject(projectId)!;
   let promoted = false;
-  // Publish automatically when the render check passes and either something is already live
-  // (re-import) or the project is public (nothing to configure first). Otherwise the owner decides.
-  if (report?.status === "pass" && (p.live_deployment_id || p.access === "public")) {
+  // One message and it's hosted: a version that passes goes live, whoever it's shared with
+  // (access is enforced when it's opened). Anything that differs waits for a person.
+  if (report?.status === "pass") {
     store.promote(projectId, d.id, p.live_deployment_id ? "assignlink (verified re-import)" : "assignlink (verified first publish)");
     promoted = true;
   }

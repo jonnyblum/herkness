@@ -3,10 +3,17 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test 'packages/*/test/*.test.ts' 'apps/*/test/*.test.ts'",
     "al": "node packages/cli/src/main.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/pngjs": "^6.0.5",
+    "typescript": "~5.9.3"
   }
 }

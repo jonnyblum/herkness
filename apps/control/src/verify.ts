@@ -6,6 +6,7 @@
 import { chromium, type Browser } from "playwright";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
+import { SANDBOX } from "./sign.ts";
 
 export interface Signature {
   title: string;
@@ -45,9 +46,9 @@ function browser(): Promise<Browser> {
 export async function closeBrowser() { if (browserPromise) { (await browserPromise).close(); browserPromise = undefined; } }
 
 /** Render files (path -> bytes) as if served at the site root. Nothing leaves the process. */
-export async function captureFiles(files: Map<string, { bytes: Uint8Array; contentType: string }>, opts: { frozenTime?: string } = {}): Promise<Capture> {
+export async function captureFiles(files: Map<string, { bytes: Uint8Array; contentType: string }>, opts: { frozenTime?: string; sandbox?: boolean } = {}): Promise<Capture> {
   const b = await browser();
-  const ctx = await b.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: "light", locale: "en-US", timezoneId: "UTC", serviceWorkers: "block" });
+  const ctx = await b.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: "light", locale: "en-US", timezoneId: "UTC" });
   const page = await ctx.newPage();
   const pageErrors: string[] = [], consoleErrors: string[] = [], blockedRequests: string[] = [];
   page.on("pageerror", e => pageErrors.push(String(e.message).slice(0, 300)));
@@ -61,7 +62,11 @@ export async function captureFiles(files: Map<string, { bytes: Uint8Array; conte
     if (p === "" || p.endsWith("/")) p += "index.html";
     const f = files.get(p) ?? (!/\.[a-z0-9]{1,8}$/i.test(p) ? files.get("index.html") : undefined);
     if (!f) return route.fulfill({ status: 404, body: "not found" });
-    return route.fulfill({ status: 200, contentType: f.contentType, body: Buffer.from(f.bytes) });
+    // Rendered exactly as served: sandboxed, opaque origin, so anything that breaks under the
+    // sandbox (e.g. localStorage) shows up here as an error instead of in front of a viewer.
+    const headers: Record<string, string> = { "access-control-allow-origin": "*" };
+    if (opts.sandbox !== false && f.contentType.startsWith("text/html")) headers["content-security-policy"] = `sandbox ${SANDBOX}`;
+    return route.fulfill({ status: 200, contentType: f.contentType, body: Buffer.from(f.bytes), headers });
   });
   if (opts.frozenTime) await page.clock.setFixedTime(new Date(opts.frozenTime));
   try {

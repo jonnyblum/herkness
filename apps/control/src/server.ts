@@ -1,38 +1,50 @@
-// One HTTP server, routed by Host:
+// One HTTP server, routed by Host.
 //
-// Control host (AL_PUBLIC_BASE_URL / Railway domain):
-//   GET  /healthz
-//   POST /mcp/:key                 MCP connector (key in path until OAuth replaces it)
-//   PUT  /upload/:id/:path         single-use uploads handed out by import_artifact
-//   /__al/login|auth|logout        owner sign-in (magic link)
-//   /console, /console/p/:slug     owner console
-//   /preview/:deployment/…         any deployment, owner only
+// Control host (the product):
+//   /                    landing (drop a file, or connect Claude)
+//   /mcp                 MCP connector, OAuth bearer tokens (/mcp/:key: legacy owner key)
+//   /oauth/*, /.well-known/*   connector sign-in (one-click anonymous connect)
+//   /upload/:id/:path    single-use uploads handed out by publish
+//   /publish             web upload (paste/drop) -> link moment
+//   /claim/:token        open an unclaimed space from a publish reply; /claim to add an email
+//   /__al/*              sign-in by magic link
+//   /l/:slug             the link moment
+//   /s, /s/a/:slug, /s/p/:slug, /s/p/new, /s/settings    the space
+//   /thumb/:dep.png      version thumbnails (space members only)
 //
-// Any other host that is attached to a project:
-//   /__al/login|auth|logout        viewer sign-in for that project
-//   everything else                the project's live deployment, signed-in viewers only
+// Apps host: /<public path>/ for every artifact and portal (wrapper + sandboxed content).
+// Any other host attached to an artifact or portal: that artifact or portal at its root.
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { timingSafeEqual, createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { Store, type ProjectRow } from "../../../packages/core/src/store.ts";
-import { buildMcpServer, type PendingUpload } from "./mcp.ts";
-import { makeMailer, type Mailer, currentEmail, requestLink, completeSignIn, signOut, loginPage, page, normalizeEmail, allowedBy, safeReturn, escapeHtml } from "./auth.ts";
-import { serveFromDeployment, securityHeaders } from "./serve.ts";
-import { projectsPage, projectPage } from "./console.ts";
+import { Accounts, VISIBILITIES, type Portal, type User, type Visibility, type Role, type Space } from "../../../packages/core/src/accounts.ts";
+import { buildMcpServer, type PendingUpload, publishFiles } from "./mcp.ts";
+import { makeMailer, type Mailer, currentUser, requestLink, completeSignIn, signOut, loginPage, normalizeEmail, safeReturn, startSession, page as smallPage } from "./auth.ts";
+import { createOAuth } from "./oauth.ts";
+import { createAppsHandlers } from "./apps.ts";
+import { loadSigningKey, signContentPath } from "./sign.ts";
+import { landingPage, linkMomentPage, spacePage, artifactPage, portalPageUi, settingsPage, type UiContext } from "./ui.ts";
 import { stageVerifyMaybePromote, projectLayers } from "./deploy.ts";
+import { railwayProvider, createDomainService, type DomainProvider } from "./domains.ts";
 
 const MAX_BODY = 20 * 1024 * 1024;
 
 export interface ControlConfig {
   port: number;
   dataDir: string;
-  connectorKey: string;
-  ownerEmail: string;
+  /** Legacy single-owner connector key (/mcp/:key). Optional. */
+  connectorKey?: string;
+  /** Owner bootstrapped on start; existing unowned artifacts join their space. Optional. */
+  ownerEmail?: string;
   publicBaseUrl: string;
-  /** Separate origin for public apps, so artifact code never runs on the console's origin. */
-  appsBaseUrl?: string;
+  /** Separate origin for hosted artifacts and portals. */
+  appsBaseUrl: string;
   mailer?: Mailer;
+  domainProvider?: DomainProvider;
+  signingKey?: string;
 }
 
 function readBody(req: IncomingMessage): Promise<Buffer> {
@@ -43,245 +55,410 @@ function readBody(req: IncomingMessage): Promise<Buffer> {
     req.on("error", reject);
   });
 }
+async function readForm(req: IncomingMessage): Promise<URLSearchParams> { return new URLSearchParams((await readBody(req)).toString("utf8")); }
 
-async function readForm(req: IncomingMessage): Promise<URLSearchParams> {
-  return new URLSearchParams((await readBody(req)).toString("utf8"));
-}
-
-function keyOk(given: string, expected: string): boolean {
+function keyOk(given: string, expected: string | undefined): boolean {
+  if (!expected) return false;
   const a = Buffer.from(given), b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Reject cross-site form posts (on top of SameSite=Lax cookies). */
-function sameOrigin(req: IncomingMessage, host: string): boolean {
-  const o = req.headers.origin;
-  if (!o) return true; // non-browser clients; the session cookie is still required
-  try { return new URL(o).host === host; } catch { return false; }
-}
-
-function html(res: ServerResponse, status: number, body: string) {
-  res.writeHead(status, { ...securityHeaders("text/html; charset=utf-8"), "cache-control": "no-store" }).end(body);
-}
+const CONTROL_CSP = (apps: string) => `default-src 'self'; img-src 'self' data:; frame-src ${apps}; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
 
 export function createControlServer(cfg: ControlConfig) {
   const store = new Store(cfg.dataDir);
+  const accounts = new Accounts(store);
+  const key = loadSigningKey(cfg.dataDir, cfg.signingKey);
   const uploads = new Map<string, PendingUpload>();
   const mailer = cfg.mailer ?? makeMailer(process.env);
+  const controlOrigin = new URL(cfg.publicBaseUrl).origin;
   const controlHost = new URL(cfg.publicBaseUrl).host.toLowerCase();
-  const appsBaseUrl = cfg.appsBaseUrl?.replace(/\/$/, "");
-  const appsHost = appsBaseUrl ? new URL(appsBaseUrl).host.toLowerCase() : undefined;
-  const linkFor = (p: ProjectRow) => p.access === "public" && appsBaseUrl ? `${appsBaseUrl}/${p.public_path}/` : undefined;
-  const owner = cfg.ownerEmail.toLowerCase();
-  const mailWarning = mailer.describe.startsWith("server log")
-    ? `<div class="warn"><b>Sign-in emails aren't being sent.</b> No mail provider is configured, so sign-in links are written to the server log. Set <code>RESEND_API_KEY</code> and <code>AL_MAIL_FROM</code> before giving anyone else access.</div>` : "";
+  const appsOrigin = new URL(cfg.appsBaseUrl).origin;
+  const appsHost = new URL(cfg.appsBaseUrl).host.toLowerCase();
+  const owner = cfg.ownerEmail ? accounts.bootstrapOwner(cfg.ownerEmail) : undefined;
+  const domains = createDomainService(accounts, cfg.domainProvider ?? railwayProvider(process.env, appsHost));
+  const interFont = readFileSync(new URL("../../../packages/builder/assets/fonts/inter/inter-latin-wght-normal.woff2", import.meta.url));
 
-  async function authRoutes(req: IncomingMessage, res: ServerResponse, url: URL, host: string, siteName: string, isAllowed: (email: string) => boolean): Promise<boolean> {
+  const linkFor = (kind: "project" | "portal", row: ProjectRow | Portal) => {
+    const active = accounts.domainsFor(kind, row.id).find(d => d.status === "active");
+    return active ? `https://${active.hostname}/` : `${appsOrigin}/${row.public_path}/`;
+  };
+  const ui: UiContext = {
+    store, accounts, appsOrigin, linkFor, dnsTarget: appsHost, mailWarning: mailer.describe.startsWith("server log"),
+    previewSrc: dep => appsOrigin + signContentPath(key, dep), connectorUrl: `${controlOrigin}/mcp`,
+  };
+
+  const userOn = (req: IncomingMessage, host: string) => currentUser(accounts, req, host);
+
+  const html = (res: ServerResponse, status: number, body: string, extra: Record<string, string> = {}) =>
+    res.writeHead(status, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "same-origin",
+      "strict-transport-security": "max-age=31536000", "content-security-policy": CONTROL_CSP(appsOrigin), ...extra }).end(body);
+  const redirect = (res: ServerResponse, location: string, extra: Record<string, string> = {}) => res.writeHead(303, { location, "cache-control": "no-store", ...extra }).end();
+  const sameOrigin = (req: IncomingMessage, origin: string) => { const o = req.headers.origin; return !o || o === origin; };
+
+  /** Sign-in at /__al/* on any host. */
+  async function authRoutes(req: IncomingMessage, res: ServerResponse, url: URL, host: string, siteName: (rt: string) => string,
+    canSignIn: (email: string, rt: string) => boolean, opts: { productSignup?: boolean; claimUser?: User } = {}): Promise<boolean> {
     if (url.pathname === "/__al/login" && req.method === "GET") {
-      html(res, 200, loginPage(siteName, safeReturn(url.searchParams.get("return_to"))));
+      const rt = safeReturn(url.searchParams.get("return_to"));
+      html(res, 200, loginPage(siteName(rt), rt));
       return true;
     }
     if (url.pathname === "/__al/login" && req.method === "POST") {
-      if (!sameOrigin(req, host)) { res.writeHead(403).end(); return true; }
+      if (!sameOrigin(req, `https://${host}`) && !sameOrigin(req, `http://${host}`)) { res.writeHead(403).end(); return true; }
       const form = await readForm(req);
       const email = normalizeEmail(form.get("email") ?? "");
+      const rt = safeReturn(form.get("return_to"));
+      const claim = form.get("claim") === "1" && opts.claimUser && !opts.claimUser.email ? opts.claimUser : undefined;
       if (email) {
-        await requestLink({ store, mailer, email, host, returnTo: safeReturn(form.get("return_to")), allowed: isAllowed(email), siteName })
+        await requestLink({ store, mailer, email, host, returnTo: rt, allowed: claim ? true : canSignIn(email, rt), siteName: siteName(rt), claimUserId: claim?.id })
           .catch(err => console.error("[auth] sending link failed:", err.message));
       }
-      html(res, 200, loginPage(siteName, "/", true));
+      html(res, 200, loginPage(siteName(rt), rt, true));
       return true;
     }
-    if (url.pathname === "/__al/auth" && req.method === "GET") { completeSignIn(store, req, res, host, url.searchParams.get("t") ?? ""); return true; }
-    if (url.pathname === "/__al/logout" && req.method === "POST") { signOut(store, req, res); return true; }
+    if (url.pathname === "/__al/auth" && req.method === "GET") { completeSignIn(store, accounts, res, host, url.searchParams.get("t") ?? "", { productSignup: Boolean(opts.productSignup) }); return true; }
+    if (url.pathname === "/__al/logout" && req.method === "POST") { signOut(accounts, req, res); return true; }
     return false;
   }
 
-  function requireSignIn(req: IncomingMessage, res: ServerResponse, url: URL) {
-    res.writeHead(303, { location: `/__al/login?return_to=${encodeURIComponent(url.pathname + url.search)}`, "cache-control": "no-store" }).end();
+  const oauth = createOAuth({ accounts, origin: controlOrigin, currentUser: req => userOn(req, controlHost), readBody });
+  const apps = createAppsHandlers({ store, accounts, key, controlOrigin, currentUser: userOn, authRoutes: (req, res, url, host, sn, cs) => authRoutes(req, res, url, host, sn, cs) });
+
+  /** The space a signed-in user is looking at: ?space=, else cookie, else their home space. */
+  function currentSpace(req: IncomingMessage, url: URL, user: User): { space: Space & { role: Role }; spaces: Array<Space & { role: Role }>; setCookie?: string } {
+    const spaces = accounts.spacesFor(user.id);
+    if (!spaces.length) accounts.homeSpace(user.id);
+    const all = spaces.length ? spaces : accounts.spacesFor(user.id);
+    const want = url.searchParams.get("space") ?? (req.headers.cookie ?? "").match(/(?:^|;\s*)al_space=([^;]+)/)?.[1];
+    const space = all.find(s => s.id === want) ?? all[0];
+    return { space, spaces: all, setCookie: url.searchParams.get("space") ? `al_space=${space.id}; Path=/; Secure; SameSite=Lax; Max-Age=31536000` : undefined };
+  }
+
+  function mcpContext(user: User) {
+    return { store, accounts, user, space: accounts.homeSpace(user.id), publicBaseUrl: cfg.publicBaseUrl, uploads, linkFor };
   }
 
   async function controlRoutes(req: IncomingMessage, res: ServerResponse, url: URL) {
-    if (url.pathname === "/healthz") { res.writeHead(200, { "content-type": "text/plain" }).end("ok"); return; }
+    const path = url.pathname;
+    if (path === "/healthz") { res.writeHead(200, { "content-type": "text/plain" }).end("ok"); return; }
+    if (path === "/static/inter-latin-wght-normal.woff2") { res.writeHead(200, { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" }).end(interFont); return; }
+    if (await oauth.handle(req, res, url)) return;
 
-    const mcp = url.pathname.match(/^\/mcp\/([^/]+)\/?$/);
-    if (mcp) {
-      if (!keyOk(mcp[1], cfg.connectorKey)) { res.writeHead(404).end(); return; }
+    // ---- MCP ----
+    const legacy = path.match(/^\/mcp\/([^/]+)\/?$/);
+    if (path === "/mcp" || path === "/mcp/" || legacy) {
+      let user: User | undefined;
+      if (legacy) { if (!keyOk(legacy[1], cfg.connectorKey) || !owner) { res.writeHead(404).end(); return; } user = accounts.getUser(owner.user.id); }
+      else user = oauth.bearerUser(req);
+      if (!user) { res.writeHead(401, { "www-authenticate": oauth.challenge, "content-type": "application/json" }).end(JSON.stringify({ error: "unauthorized" })); return; }
       if (req.method !== "POST") { res.writeHead(405, { allow: "POST" }).end(); return; }
       const body = JSON.parse((await readBody(req)).toString("utf8") || "null");
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-      const mcpServer = buildMcpServer({ store, userId: owner, publicBaseUrl: cfg.publicBaseUrl, uploads, linkFor });
+      const mcpServer = buildMcpServer(mcpContext(user));
       res.on("close", () => { transport.close(); mcpServer.close(); });
       await mcpServer.connect(transport);
       await transport.handleRequest(req, res, body);
       return;
     }
 
-    // Single-use upload targets handed out by import_artifact (called without file contents).
-    // The id is the credential: 256 random bits, 15 minutes, declared paths and sha256 only.
-    const up = url.pathname.match(/^\/upload\/([A-Za-z0-9_-]{43})\/(.+)$/);
+    // ---- uploads (the id is the credential: 256 bits, 15 minutes, declared paths and sha256 only) ----
+    const up = path.match(/^\/upload\/([A-Za-z0-9_-]{43})\/(.+)$/);
     if (up) {
       if (req.method !== "PUT" && req.method !== "POST") { res.writeHead(405, { allow: "PUT" }).end(); return; }
       const u = uploads.get(up[1]);
       if (!u || u.expiresAt < Date.now()) { res.writeHead(404, { "content-type": "text/plain" }).end("unknown or expired upload id\n"); return; }
-      const path = up[2].split("/").map(decodeURIComponent).join("/");
-      const exp = u.expected.get(path);
-      if (!exp) { res.writeHead(404, { "content-type": "text/plain" }).end(`${path} was not declared\n`); return; }
+      let p: string;
+      try { p = up[2].split("/").map(decodeURIComponent).join("/"); } catch { res.writeHead(400).end(); return; }
+      const exp = u.expected.get(p);
+      if (!exp) { res.writeHead(404, { "content-type": "text/plain" }).end(`${p} was not declared\n`); return; }
       const body = await readBody(req);
       const got = createHash("sha256").update(body).digest("hex");
-      if (got !== exp.sha256) {
-        res.writeHead(422, { "content-type": "text/plain" }).end(`refused ${path}: received ${body.length} bytes with sha256 ${got}, expected ${exp.sha256}. Upload the unchanged file.\n`);
-        return;
-      }
-      u.received.set(path, new Uint8Array(body));
-      res.writeHead(200, { "content-type": "text/plain" }).end(`ok ${path} ${got}\n`);
+      if (got !== exp.sha256) { res.writeHead(422, { "content-type": "text/plain" }).end(`refused ${p}: received ${body.length} bytes with sha256 ${got}, expected ${exp.sha256}. Upload the unchanged file.\n`); return; }
+      u.received.set(p, new Uint8Array(body));
+      res.writeHead(200, { "content-type": "text/plain" }).end(`ok ${p} ${got}\n`);
       return;
     }
 
-    if (await authRoutes(req, res, url, controlHost, "assignlink", email => email === owner)) return;
+    // ---- sign-in (anyone can sign up; a claim attaches the email to the current unclaimed space) ----
+    const signedIn = userOn(req, controlHost);
+    if (await authRoutes(req, res, url, controlHost, () => "assignlink", () => true, { productSignup: true, claimUser: signedIn })) return;
 
-    // Everything below is owner-only.
-    const email = currentEmail(store, req, controlHost);
-    if (email !== owner) { requireSignIn(req, res, url); return; }
+    if (path === "/" && req.method === "GET") { if (signedIn) return redirect(res, "/s"); html(res, 200, landingPage(ui, undefined, `${controlOrigin}/mcp`)); return; }
+    if (path === "/console" || path.startsWith("/console/")) return redirect(res, "/s");
 
-    if (url.pathname === "/" || url.pathname === "/console" || url.pathname === "/console/") {
-      html(res, 200, projectsPage(store, owner, mailWarning, linkFor)); return;
+    // ---- claim links ----
+    const cl = path.match(/^\/claim\/([A-Za-z0-9_-]{43})$/);
+    if (cl) {
+      const u = accounts.userForClaimToken(cl[1]);
+      if (!u) return redirect(res, "/__al/login?return_to=/s");
+      if (u.email) return redirect(res, "/__al/login?return_to=/s"); // claimed: sign in by email from now on
+      return redirect(res, "/s", { "set-cookie": startSession(accounts, u, controlHost) });
     }
-
-    const pv = url.pathname.match(/^\/preview\/(dep_[a-z0-9]+)(\/.*)?$/);
-    if (pv) {
-      if (!pv[2]) { res.writeHead(301, { location: `/preview/${pv[1]}/` }).end(); return; }
-      if (!store.getDeployment(pv[1])) { res.writeHead(404).end("not found"); return; }
-      serveFromDeployment(store, req, res, pv[1], pv[2]);
+    if (path === "/claim") {
+      if (!signedIn) return redirect(res, "/__al/login?return_to=/s");
+      if (signedIn.email) return redirect(res, "/s");
+      html(res, 200, loginPage("assignlink", "/s", false, true));
       return;
     }
 
-    const img = url.pathname.match(/^\/console\/capture\/(dep_[a-z0-9]+)\/(screenshot|diff)\.png$/);
-    if (img) {
-      const d = store.getDeployment(img[1]);
-      const hash = d?.verify_json ? JSON.parse(d.verify_json)[img[2]] : undefined;
-      if (!hash) { res.writeHead(404).end("not found"); return; }
-      res.writeHead(200, { ...securityHeaders("image/png"), "cache-control": "private, max-age=86400" }).end(store.getBlob(hash));
+    // ---- web publish (paste / drop) ----
+    if (path === "/publish" && req.method === "POST") {
+      if (!sameOrigin(req, controlOrigin)) { res.writeHead(403).end(); return; }
+      const form = await readForm(req);
+      const text = form.get("html") ?? "";
+      if (!text.trim()) return redirect(res, "/");
+      let user = signedIn, cookie: string | undefined;
+      if (!user) { user = accounts.createAnonymous().user; cookie = startSession(accounts, user, controlHost); }
+      const name = (form.get("filename") ?? "index.html").replace(/[^\w.\- ]/g, "").slice(0, 80);
+      const r = await publishFiles(mcpContext(user), [{ path: "index.html", bytes: new TextEncoder().encode(text) }], {}, { title: undefined, channel: "file", filename: name });
+      const slug = (r.structuredContent as any)?.project;
+      return redirect(res, slug ? `/l/${slug}` : "/s", cookie ? { "set-cookie": cookie } : undefined);
+    }
+
+    // ---- everything below needs a signed-in user ----
+    if (!signedIn) return redirect(res, `/__al/login?return_to=${encodeURIComponent(path + url.search)}`);
+    const user = signedIn;
+
+    const th = path.match(/^\/thumb\/(dep_[a-z0-9]+)\.png$/);
+    if (th) {
+      const d = store.getDeployment(th[1]);
+      const p = d && store.getProject(d.project_id);
+      if (!d || !p || !accounts.roleIn(p.space_id ?? "", user.id)) { res.writeHead(404).end(); return; }
+      const v = d.verify_json ? JSON.parse(d.verify_json) : undefined;
+      const h = url.searchParams.get("diff") ? v?.diff : v?.screenshot;
+      if (!h) { res.writeHead(404).end(); return; }
+      res.writeHead(200, { "content-type": "image/png", "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" }).end(store.getBlob(h));
       return;
     }
 
-    const cp = url.pathname.match(/^\/console\/p\/([a-z0-9-]+)\/?$/);
-    if (cp) {
-      const p = store.getProject(cp[1]);
-      if (!p) { res.writeHead(404).end("not found"); return; }
+    const lm = path.match(/^\/l\/([a-z0-9-]+)$/);
+    if (lm) {
+      const p = store.getProject(lm[1]);
+      if (!p || !accounts.roleIn(p.space_id ?? "", user.id)) return redirect(res, "/s");
+      html(res, 200, linkMomentPage(ui, user, p));
+      return;
+    }
+
+    const { space, spaces, setCookie } = currentSpace(req, url, user);
+    const extra: Record<string, string> = setCookie ? { "set-cookie": setCookie } : {};
+    const toast = url.searchParams.get("m") ?? undefined;
+    const back = (to: string, msg?: string) => redirect(res, msg ? `${to}${to.includes("?") ? "&" : "?"}m=${encodeURIComponent(msg)}` : to);
+
+    if (path === "/s" || path === "/s/") { html(res, 200, spacePage(ui, user, space, spaces, toast), extra); return; }
+
+    // ---- artifact ----
+    const am = path.match(/^\/s\/a\/([a-z0-9-]+)$/);
+    if (am) {
+      const p = store.getProject(am[1]);
+      const role = p ? accounts.roleIn(p.space_id ?? "", user.id) : undefined;
+      if (!p || !role) return redirect(res, "/s");
+      const sp = { ...accounts.getSpace(p.space_id!)!, role };
       if (req.method === "POST") {
-        if (!sameOrigin(req, controlHost)) { res.writeHead(403).end(); return; }
-        const msg = await consoleAction(p, await readForm(req));
-        res.writeHead(303, { location: `/console/p/${p.slug}${msg ? `?m=${encodeURIComponent(msg)}` : ""}` }).end();
-        return;
+        if (!sameOrigin(req, controlOrigin)) { res.writeHead(403).end(); return; }
+        if (!accounts.canEdit(p.space_id, user.id)) return back(path, "You can view this but not change it.");
+        return back(...await artifactAction(p, await readForm(req), user));
       }
-      const m = url.searchParams.get("m");
-      html(res, 200, projectPage(store, owner, store.getProject(p.id)!, mailWarning + (m ? `<div class="warn">${escapeHtml(m)}</div>` : ""), linkFor));
+      html(res, 200, artifactPage(ui, user, sp, spaces, p, toast));
+      return;
+    }
+
+    // ---- portals ----
+    const pm = path.match(/^\/s\/p\/([a-z0-9-]+)$/);
+    if (pm) {
+      const isNew = pm[1] === "new";
+      const portal = isNew ? undefined : accounts.getPortal(pm[1]);
+      if (!isNew && !portal) return redirect(res, "/s");
+      const spaceId = portal?.space_id ?? space.id;
+      const role = accounts.roleIn(spaceId, user.id);
+      if (!role) return redirect(res, "/s");
+      const sp = { ...accounts.getSpace(spaceId)!, role };
+      if (req.method === "POST") {
+        if (!sameOrigin(req, controlOrigin)) { res.writeHead(403).end(); return; }
+        if (!accounts.canEdit(spaceId, user.id)) return back(path, "You can view this but not change it.");
+        return back(...await portalAction(portal, spaceId, await readForm(req), user));
+      }
+      html(res, 200, portalPageUi(ui, user, sp, spaces, portal, toast), extra);
+      return;
+    }
+
+    // ---- settings ----
+    if (path === "/s/settings") {
+      if (req.method === "POST") {
+        if (!sameOrigin(req, controlOrigin)) { res.writeHead(403).end(); return; }
+        return back(...settingsAction(space, await readForm(req), user));
+      }
+      html(res, 200, settingsPage(ui, user, space, spaces, toast), extra);
       return;
     }
 
     res.writeHead(404, { "content-type": "text/plain" }).end("not found");
   }
 
-  async function consoleAction(p: ProjectRow, f: URLSearchParams): Promise<string> {
+  const validPattern = (v: string) => Boolean(normalizeEmail(v) || /^@[a-z0-9.-]+\.[a-z]{2,}$/.test(v));
+  const validHost = (h: string) => /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(h) && h !== controlHost && h !== appsHost && !h.endsWith(".up.railway.app");
+
+  async function artifactAction(p: ProjectRow, f: URLSearchParams, user: User): Promise<[string, string?]> {
+    const at = `/s/a/${p.slug}`;
     try {
       switch (f.get("do")) {
-        case "stage": {
-          const o = await stageVerifyMaybePromote(store, p.id, owner);
-          return `Built ${o.deployment.id}. ${o.report ? `Render check: ${o.report.summary}` : `Render check didn't complete: ${o.verifyError}`}${o.promoted ? " Published automatically." : ""}`;
+        case "visibility": {
+          const v = f.get("visibility") as Visibility;
+          if (!VISIBILITIES.includes(v)) return [at];
+          const teamId = v === "team" ? (f.get("team") || accounts.teams(p.space_id!)[0]?.id || null) : null;
+          accounts.setVisibility("project", p.id, v, teamId, user.id);
+          return [at, "Saved"];
         }
-        case "promote": { store.promote(p.id, f.get("deployment") ?? "", owner); return "Published."; }
+        case "grant": { const v = (f.get("pattern") ?? "").trim().toLowerCase(); if (!validPattern(v)) return [at, "Enter an email or @company.com"]; accounts.grant("project", p.id, v, user.id); if (p.visibility === "private") accounts.setVisibility("project", p.id, "people", null, user.id); return [at, `${v} can open it`]; }
+        case "revoke": accounts.revoke("project", p.id, f.get("pattern") ?? "", user.id); return [at, "Removed"];
+        case "rename": { const n = (f.get("name") ?? "").trim(); if (n) accounts.rename("project", p.id, n, user.id); return [at, "Renamed"]; }
+        case "promote": store.promote(p.id, f.get("deployment") ?? "", user.id); return [at, "It's live"];
         case "layers": {
           const hide = (f.get("hide") ?? "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-          if (hide.some(h => /[{}<>;]/.test(h))) return "Selectors can't contain { } < > or ;";
-          store.setProjectLayers(p.id, { ...projectLayers(store, p.id), fonts: f.get("font_inter") ? ["inter"] : [], hide }, owner);
-          return "Layer saved. Build the latest version to apply it.";
+          if (hide.some(h => /[{}<>;]/.test(h))) return [at, "Selectors can't contain { } < > or ;"];
+          store.setProjectLayers(p.id, { ...projectLayers(store, p.id), fonts: f.get("font_inter") ? ["inter"] : [], hide }, user.id);
+          const o = await stageVerifyMaybePromote(store, p.id, user.id);
+          return [at, o.promoted ? "Rebuilt and live" : o.report ? `Rebuilt: ${o.report.summary}` : "Rebuilt"];
         }
-        case "add_viewer": {
-          const v = (f.get("pattern") ?? "").trim().toLowerCase();
-          if (!(normalizeEmail(v) || /^@[a-z0-9.-]+\.[a-z]{2,}$/.test(v))) return "Enter an email or @domain.";
-          store.addViewer(p.id, v, owner); return `${v} can now sign in.`;
-        }
-        case "access": {
-          const a = f.get("access") === "signin" ? "signin" : "public";
-          store.setAccess(p.id, a, owner);
-          return a === "public" ? "Anyone with the link can now open it." : "Now sign-in only: viewers open it on its custom domain.";
-        }
-        case "remove_viewer": { store.removeViewer(p.id, f.get("pattern") ?? "", owner); return "Access removed."; }
         case "add_domain": {
-          const h = (f.get("hostname") ?? "").trim().toLowerCase();
-          if (!/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(h) || h === controlHost) return "Enter a hostname like dashboard.example.com.";
-          if (store.projectForHost(h)) return "That domain is already in use.";
-          store.addDomain(p.id, h, owner); return `${h} added. Attach it on the hosting side and point DNS here.`;
+          const h = (f.get("hostname") ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+          if (!validHost(h)) return [at, "Enter a domain like reports.yourcompany.com"];
+          if (accounts.domainFor(h)) return [at, "That domain is already in use"];
+          await domains.add(h, "project", p.id, p.space_id!, user.id);
+          return [at, "Domain added. Add the DNS record shown."];
+        }
+        case "remove_domain": await domains.remove(f.get("hostname") ?? "", user.id); return [at, "Domain removed"];
+        case "delete": {
+          for (const d of accounts.domainsFor("project", p.id)) await domains.remove(d.hostname, user.id);
+          store.db.prepare("UPDATE projects SET space_id = NULL, live_deployment_id = NULL, visibility = 'private', upstream_id = NULL WHERE id = ?").run(p.id);
+          store.audit(user.id, "project.deleted", p.id, null);
+          return ["/s", "Deleted"];
         }
       }
-      return "";
-    } catch (err) {
-      return `Couldn't do that: ${(err as Error).message}`;
-    }
+    } catch (err) { return [at, `Couldn't do that: ${(err as Error).message}`]; }
+    return [at];
   }
 
-  /** The shared apps origin: public projects only, by unguessable path. Sets no cookies. */
-  function publicAppRoutes(req: IncomingMessage, res: ServerResponse, url: URL) {
-    const m = url.pathname.match(/^\/([a-z0-9-]{8,80})(\/.*)?$/);
-    const p = m ? store.projectByPublicPath(m[1]) : undefined;
-    if (!m || !p || p.access !== "public") { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
-    if (!m[2]) { res.writeHead(301, { location: `/${m[1]}/` }).end(); return; }
-    if (!p.live_deployment_id) { html(res, 503, page(p.name, `<h1>${escapeHtml(p.name)}</h1><p>This hasn't been published yet.</p>`)); return; }
-    serveFromDeployment(store, req, res, p.live_deployment_id, m[2]);
+  async function portalAction(portal: Portal | undefined, spaceId: string, f: URLSearchParams, user: User): Promise<[string, string?]> {
+    const tiles = f.getAll("tile").filter(id => store.getProject(id)?.space_id === spaceId);
+    if (!portal) {
+      if (f.get("do") !== "save") return ["/s/p/new"];
+      if (!tiles.length) return ["/s/p/new", "Pick at least one artifact"];
+      const p = accounts.createPortal(spaceId, f.get("name") ?? "Portal", tiles, user.id);
+      accounts.updatePortal(p.id, { layout: { style: f.get("style") === "grid" ? "grid" : "tabs", tiles: tiles.map(t => ({ project: t })) } }, user.id);
+      return [`/s/p/${p.slug}`, "Portal created"];
+    }
+    const at = `/s/p/${portal.slug}`;
+    try {
+      switch (f.get("do")) {
+        case "save": {
+          const prev: string[] = JSON.parse(portal.layout_json).tiles.map((t: any) => t.project);
+          const ordered = [...prev.filter(id => tiles.includes(id)), ...tiles.filter(id => !prev.includes(id))];
+          accounts.updatePortal(portal.id, { layout: { style: f.get("style") === "grid" ? "grid" : "tabs", tiles: ordered.map(t => ({ project: t })) } }, user.id);
+          const n = (f.get("name") ?? "").trim(); if (n && n !== portal.name) accounts.rename("portal", portal.id, n, user.id);
+          return [at, "Saved"];
+        }
+        case "visibility": {
+          const v = f.get("visibility") as Visibility;
+          if (!VISIBILITIES.includes(v)) return [at];
+          accounts.setVisibility("portal", portal.id, v, v === "team" ? (f.get("team") || accounts.teams(spaceId)[0]?.id || null) : null, user.id);
+          return [at, "Saved"];
+        }
+        case "grant": { const v = (f.get("pattern") ?? "").trim().toLowerCase(); if (!validPattern(v)) return [at, "Enter an email or @company.com"]; accounts.grant("portal", portal.id, v, user.id); return [at, `${v} can open it`]; }
+        case "revoke": accounts.revoke("portal", portal.id, f.get("pattern") ?? "", user.id); return [at, "Removed"];
+        case "add_domain": {
+          const h = (f.get("hostname") ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+          if (!validHost(h)) return [at, "Enter a domain like portal.yourcompany.com"];
+          if (accounts.domainFor(h)) return [at, "That domain is already in use"];
+          await domains.add(h, "portal", portal.id, spaceId, user.id);
+          return [at, "Domain added. Add the DNS record shown."];
+        }
+        case "remove_domain": await domains.remove(f.get("hostname") ?? "", user.id); return [at, "Domain removed"];
+        case "delete": for (const d of accounts.domainsFor("portal", portal.id)) await domains.remove(d.hostname, user.id); accounts.deletePortal(portal.id, user.id); return ["/s", "Portal deleted"];
+      }
+    } catch (err) { return [at, `Couldn't do that: ${(err as Error).message}`]; }
+    return [at];
   }
 
-  async function appRoutes(req: IncomingMessage, res: ServerResponse, url: URL, host: string, p: ProjectRow) {
-    if (p.access === "public") {
-      if (!p.live_deployment_id) { html(res, 503, page(p.name, `<h1>${escapeHtml(p.name)}</h1><p>This hasn't been published yet.</p>`)); return; }
-      serveFromDeployment(store, req, res, p.live_deployment_id, url.pathname); return;
-    }
-    const isAllowed = (email: string) => email === owner || allowedBy(store.listViewers(p.id), email);
-    if (url.pathname.startsWith("/__al/") && !url.pathname.startsWith("/__al/fonts/") && url.pathname !== "/__al/layer.css") {
-      if (await authRoutes(req, res, url, host, p.name, isAllowed)) return;
-    }
-    const email = currentEmail(store, req, host);
-    if (!email) { requireSignIn(req, res, url); return; }
-    if (!isAllowed(email)) {
-      html(res, 403, page("No access", `<h1>No access</h1><p>${escapeHtml(email)} doesn't have access to ${escapeHtml(p.name)}. Ask the person who shared it to add you.</p><form method="post" action="/__al/logout"><button type="submit">Use a different email</button></form>`));
-      return;
-    }
-    if (!p.live_deployment_id) { html(res, 503, page(p.name, `<h1>${escapeHtml(p.name)}</h1><p>This hasn't been published yet.</p>`)); return; }
-    serveFromDeployment(store, req, res, p.live_deployment_id, url.pathname);
+  function settingsAction(space: Space & { role: Role }, f: URLSearchParams, user: User): [string, string?] {
+    const at = "/s/settings";
+    const admin = accounts.canAdmin(space.id, user.id);
+    try {
+      switch (f.get("do")) {
+        case "space": {
+          if (!admin) return [at, "Only admins can change this"];
+          const d = (f.get("email_domain") ?? "").trim().toLowerCase().replace(/^@/, "");
+          if (d && !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) return [at, "Enter a domain like company.com"];
+          accounts.updateSpace(space.id, { name: (f.get("name") ?? "").trim() || space.name, kind: f.get("kind") === "company" ? "company" : "personal", email_domain: d || null }, user.id);
+          return [at, "Saved"];
+        }
+        case "invite": {
+          if (!admin) return [at, "Only admins can add people"];
+          const email = normalizeEmail(f.get("email") ?? "");
+          const role = (["viewer", "editor", "admin"] as Role[]).find(r => r === f.get("role")) ?? "viewer";
+          if (!email) return [at, "Enter an email"];
+          accounts.addMember(space.id, email, role, user.id);
+          return [at, `${email} added`];
+        }
+        case "role": {
+          if (!admin) return [at];
+          const target = f.get("user") ?? "";
+          if (f.get("role") === "remove") { accounts.removeMember(space.id, target, user.id); return [at, "Removed"]; }
+          const role = (["owner", "admin", "editor", "viewer"] as Role[]).find(r => r === f.get("role"));
+          if (role) store.db.prepare("UPDATE memberships SET role = ? WHERE space_id = ? AND user_id = ?").run(role, space.id, target);
+          return [at, "Saved"];
+        }
+        case "team": { if (!admin) return [at]; const n = (f.get("name") ?? "").trim(); if (n) accounts.createTeam(space.id, n, user.id); return [at, "Team created"]; }
+        case "team_members": {
+          if (!admin) return [at];
+          const team = f.get("team") ?? "";
+          if (!accounts.teams(space.id).some(t => t.id === team)) return [at];
+          const on = new Set(f.getAll("member"));
+          for (const m of accounts.members(space.id)) accounts.setTeamMember(team, m.user_id, on.has(m.user_id));
+          return [at, "Saved"];
+        }
+        case "new_space": {
+          if (!user.email) return [at, "Claim your space first"];
+          const s = accounts.createSpace(user.id, (f.get("name") ?? "").trim() || "Company", "company");
+          return [`/s?space=${s.id}`, "Space created"];
+        }
+      }
+    } catch (err) { return [at, `Couldn't do that: ${(err as Error).message}`]; }
+    return [at];
   }
 
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://x");
       const host = (req.headers.host ?? "").toLowerCase();
-      // Health, the connector and uploads authenticate by their own secrets, so they answer on any host.
-      const hostFree = url.pathname === "/healthz" || /^\/(mcp|upload)\//.test(url.pathname);
+      // Health, the connector, OAuth and uploads authenticate by their own means, so they answer on any host.
+      const hostFree = url.pathname === "/healthz" || /^\/(mcp|upload|oauth)(\/|$)/.test(url.pathname) || url.pathname.startsWith("/.well-known/oauth");
       if (host === controlHost || hostFree) { await controlRoutes(req, res, url); return; }
-      if (appsHost && host === appsHost) { publicAppRoutes(req, res, url); return; }
-      const p = store.projectForHost(host.replace(/:\d+$/, ""));
-      if (p) { await appRoutes(req, res, url, host.replace(/:\d+$/, ""), p); return; }
+      if (host === appsHost) { await apps.appsHost(req, res, url, host); return; }
+      if (await apps.customHost(req, res, url, host.replace(/:\d+$/, ""))) return;
       res.writeHead(404, { "content-type": "text/plain" }).end("unknown site");
     } catch (e) {
       console.error(e);
       if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" }).end("internal error");
     }
   });
-  return { server, store };
+  return { server, store, accounts, domains };
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   const env = process.env;
+  const publicBaseUrl = (env.AL_PUBLIC_BASE_URL ?? (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${env.PORT ?? 8080}`)).replace(/\/$/, "");
   const cfg: ControlConfig = {
     port: Number(env.PORT ?? 8080),
     dataDir: env.AL_DATA_DIR ?? ".data",
-    connectorKey: env.AL_CONNECTOR_KEY ?? "",
-    ownerEmail: env.AL_OWNER_EMAIL ?? "",
-    publicBaseUrl: (env.AL_PUBLIC_BASE_URL
-      ?? (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${env.PORT ?? 8080}`)).replace(/\/$/, ""),
-    appsBaseUrl: env.AL_APPS_BASE_URL || undefined,
+    connectorKey: env.AL_CONNECTOR_KEY && env.AL_CONNECTOR_KEY.length >= 32 ? env.AL_CONNECTOR_KEY : undefined,
+    ownerEmail: normalizeEmail(env.AL_OWNER_EMAIL ?? "") ?? undefined,
+    publicBaseUrl,
+    appsBaseUrl: (env.AL_APPS_BASE_URL ?? publicBaseUrl).replace(/\/$/, ""),
+    signingKey: env.AL_SIGNING_KEY,
   };
-  if (cfg.connectorKey.length < 32) { console.error("AL_CONNECTOR_KEY must be set (32+ random characters)."); process.exit(1); }
-  if (!normalizeEmail(cfg.ownerEmail)) { console.error("AL_OWNER_EMAIL must be set to the owner's email."); process.exit(1); }
-  const { server } = createControlServer(cfg);
-  server.listen(cfg.port, () => console.log(`assignlink on :${cfg.port}, control host ${new URL(cfg.publicBaseUrl).host}`));
+  if (cfg.appsBaseUrl === cfg.publicBaseUrl) console.warn("AL_APPS_BASE_URL is not set: hosted artifacts need their own domain.");
+  const { server, domains } = createControlServer(cfg);
+  server.listen(cfg.port, () => console.log(`assignlink on :${cfg.port}, control ${new URL(cfg.publicBaseUrl).host}, apps ${new URL(cfg.appsBaseUrl).host}, domains ${domains.configured ? "auto-attach on" : "manual"}`));
+  setInterval(() => { domains.refreshPending().catch(() => {}); }, 120_000).unref();
 }
