@@ -13,6 +13,8 @@ function brandIcon(id: string, fallback: string): string {
     const svg = readFileSync(f, "utf8").replace(/<title>[\s\S]*?<\/title>/, "").replace(/<svg /, '<svg class="bi" aria-hidden="true" ');
     if (/^<svg[\s>]/.test(svg.trim()) && !/<script|on\w+=/i.test(svg)) return svg;
   }
+  const png = new URL(`${id}.png`, BRAND_DIR);
+  if (existsSync(png)) return `<img class="bi" alt="" src="data:image/png;base64,${readFileSync(png).toString("base64")}">`;
   return `<b style="background:${fallback}"></b>`;
 }
 
@@ -102,6 +104,7 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 .brand i{width:18px;height:18px;border-radius:5px;background:var(--ink);display:grid;place-items:center;color:#fff;font-style:normal;font-size:11px}
 .side a{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;font-size:12px;color:var(--ink2)}
 .side a span{width:6px;height:6px;border-radius:2px}
+.side .si{width:13px;height:13px;display:block;flex:none}.side b{width:6px;height:6px;border-radius:2px;display:block}
 .side a.on{background:var(--white);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-weight:500}
 .side small{display:block;padding:14px 8px 6px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#a1a1a8}
 .main{padding:20px 22px;min-width:0}
@@ -165,7 +168,7 @@ function portalBrowser(): string {
   </div>
   <div class="portal">
     <div class="side"><div class="brand"><i>a</i>acme</div>
-      <a class="on"><span style="background:#d97757"></span>Revenue</a><a><span style="background:#10a37f"></span>Pipeline</a><a><span style="background:#e94cc2"></span>Onboarding</a><a><span style="background:#1f77b4"></span>Customer health</a>
+      <a class="on">${brandIcon("claude", "#d97757").replace('class="bi"', 'class="si"')}Revenue</a><a>${brandIcon("chatgpt", "#10a37f").replace('class="bi"', 'class="si"')}Pipeline</a><a>${brandIcon("lovable", "#e94cc2").replace('class="bi"', 'class="si"')}Onboarding</a><a>${brandIcon("tableau", "#1f77b4").replace('class="bi"', 'class="si"')}Customers</a>
       <small>Shared with</small><a>Finance team</a><a>Leadership</a></div>
     <div class="main">
       <div class="mhead"><div><h4>Revenue</h4><p>Updated 4 minutes ago · from Stripe</p></div><span class="live"><i></i>Live</span></div>
