@@ -125,17 +125,11 @@ h1{font-weight:600;font-size:clamp(40px,5vw,64px);line-height:1.02;letter-spacin
 .pitch h2{font-weight:600;font-size:clamp(28px,3.4vw,42px);letter-spacing:-.045em;line-height:1.06;margin:0}
 .pitch h2 span{color:#a1a1a8}
 .pitch p{font-size:17px;color:var(--ink2);margin:18px auto 0;max-width:34em}
-.feats{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin:48px 0 0}
-.feat{position:relative;z-index:2;grid-column:span 2;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:18px 20px 20px}
-.feat.l{grid-column:2/span 2}.feat.r{grid-column:4/span 2}
+.feats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:48px 0 0}
+.feat{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:18px 20px 20px}
 .feat b{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:-.01em}
 .feat b::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--accent)}
 .feat p{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.hub{grid-column:1/-1;display:flex;justify-content:center;padding:28px 0;position:relative;z-index:2}
-.pill{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px 0 16px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;font-size:17px;letter-spacing:-.02em;box-shadow:0 0 0 6px var(--page),0 0 0 7px var(--line)}
-.pill i{width:10px;height:10px;border-radius:3px;background:var(--accent);display:block}
-.spokes{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:visible}
-.spokes path{fill:none;stroke:var(--line2);stroke-width:1;stroke-dasharray:3 4}
 .end{text-align:center;padding:96px 0 104px}
 .end h3{font-weight:600;font-size:clamp(30px,3.6vw,46px);letter-spacing:-.045em;line-height:1.05;margin:0}
 .end h3 span{color:#a1a1a8}
@@ -144,9 +138,9 @@ footer{border-top:1px solid var(--line)}footer .wrap{display:flex;justify-conten
 
 @media (prefers-reduced-motion:reduce){.wires circle{display:none}}
 @media (max-width:900px){.hero .wrap{grid-template-columns:1fr}}
-@media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.coltitle{display:none}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}.feats{grid-template-columns:1fr 1fr}.feat,.feat.l,.feat.r{grid-column:auto}.hub{grid-row:1}.spokes{display:none}}
+@media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.coltitle{display:none}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}.feats{grid-template-columns:1fr 1fr}}
 @media (max-width:820px){.sources{grid-template-columns:1fr 1fr}.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.wrap{padding:0 18px}.hero{padding:24px 0 32px}.feats{grid-template-columns:1fr}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}}
+@media (max-width:560px){.wrap{padding:0 18px}footer .wrap{flex-direction:column;justify-content:center;gap:4px;height:auto;padding:22px 18px}.hero{padding:24px 0 32px}.feats{grid-template-columns:1fr}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}}
 `;
 
 const LOCK = `<svg width="10" height="11" viewBox="0 0 10 11" fill="none"><rect x=".75" y="4.75" width="8.5" height="5.5" rx="1.5" stroke="#86868b" stroke-width="1.2"/><path d="M2.75 4.75V3.5a2.25 2.25 0 014.5 0v1.25" stroke="#86868b" stroke-width="1.2"/></svg>`;
@@ -220,14 +214,11 @@ export function landingHtml(connectorUrl: string): string {
   <h2>Your artifact, as a production app. <span>In one click.</span></h2>
   <p>You built something that works. Herkness gives it everything it needs to be used for real, without rebuilding anything.</p>
 </div>
-<div class="feats" id="feats">
+<div class="feats">
   <div class="feat"><b>Privacy</b><p>Only you, specific people, a team, the company, or anyone with the link.</p></div>
-  <div class="feat"><b>Your brand</b><p>Stack apps into one portal with your name on it.</p></div>
+  <div class="feat"><b>Your domain</b><p>Stack apps into one portal with your name on it. Option to make it reports.yourcompany.com.</p></div>
   <div class="feat"><b>Security</b><p>Every app runs sealed off from the others, in an environment IT can sign off on.</p></div>
-  <div class="hub"><span class="pill" id="pill"><i></i>herkness</span></div>
-  <div class="feat l"><b>Single sign-on</b><p>Your team signs in once. Viewers get in by email link.</p></div>
-  <div class="feat r"><b>Your domain</b><p>yourcompany.herkness.com from day one, or your own reports.yourcompany.com.</p></div>
-  <svg class="spokes" id="spokes" aria-hidden="true"></svg>
+  <div class="feat"><b>Single sign-on</b><p>Your team signs in once. Viewers get in by email link.</p></div>
 </div></div></section>
 
 <section class="end"><div class="wrap"><h3>Build anywhere.<br><span>Host in one place.</span></h3>
@@ -247,12 +238,6 @@ function draw(){svg.innerHTML="";if(getComputedStyle(svg).display==="none")retur
 document.querySelectorAll(".win").forEach(function(w,i){var r=w.getBoundingClientRect();var x1=r.right-f.left,y1=r.top+r.height/2-f.top;var x2=b.left-f.left,y2=b.top-f.top+b.height*(.3+i*.14);
 var mx=(x1+x2)/2;var d="M"+x1+" "+y1+" C"+mx+" "+y1+" "+mx+" "+y2+" "+x2+" "+y2;var p=document.createElementNS(NS,"path");p.setAttribute("d",d);svg.appendChild(p);
 var c=document.createElementNS(NS,"circle");c.setAttribute("r","3");var a=document.createElementNS(NS,"animateMotion");a.setAttribute("dur","2.8s");a.setAttribute("repeatCount","indefinite");a.setAttribute("begin",(-i*.7)+"s");a.setAttribute("path",d);a.setAttribute("keyPoints","0;1;1");a.setAttribute("keyTimes","0;.7;1");a.setAttribute("calcMode","linear");c.appendChild(a);svg.appendChild(c)})}
-addEventListener("resize",draw);if(document.fonts)document.fonts.ready.then(draw);draw()})();
-// Spokes: a dashed line from each feature card to the herkness pill.
-(function(){var svg=document.getElementById("spokes"),box=document.getElementById("feats"),pill=document.getElementById("pill");var NS="http://www.w3.org/2000/svg";
-function draw(){svg.innerHTML="";if(getComputedStyle(svg).display==="none")return;var f=box.getBoundingClientRect(),p=pill.getBoundingClientRect();var px=p.left+p.width/2-f.left;
-document.querySelectorAll(".feat").forEach(function(c){var r=c.getBoundingClientRect();var above=r.bottom<=p.top;var x1=r.left+r.width/2-f.left,y1=(above?r.bottom:r.top)-f.top,y2=(above?p.top:p.bottom)-f.top;var my=(y1+y2)/2;
-var el=document.createElementNS(NS,"path");el.setAttribute("d","M"+x1+" "+y1+" C"+x1+" "+my+" "+px+" "+my+" "+px+" "+y2);svg.appendChild(el)})}
 addEventListener("resize",draw);if(document.fonts)document.fonts.ready.then(draw);draw()})();
 </script></body></html>`;
 }
