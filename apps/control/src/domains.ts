@@ -32,11 +32,14 @@ function isActive(s: Status | null | undefined): boolean {
 }
 
 export function railwayProvider(env: NodeJS.ProcessEnv, fallbackTarget: string): DomainProvider {
-  const token = env.RAILWAY_API_TOKEN, projectId = env.RAILWAY_PROJECT_ID, serviceId = env.RAILWAY_SERVICE_ID, environmentId = env.RAILWAY_ENVIRONMENT_ID;
-  const configured = Boolean(token && projectId && serviceId && environmentId);
+  // Prefer a project token (scoped to this project only) over an account token.
+  const projectToken = env.RAILWAY_PROJECT_TOKEN, token = env.RAILWAY_API_TOKEN;
+  const projectId = env.RAILWAY_PROJECT_ID, serviceId = env.RAILWAY_SERVICE_ID, environmentId = env.RAILWAY_ENVIRONMENT_ID;
+  const configured = Boolean((projectToken || token) && projectId && serviceId && environmentId);
+  const authHeader: Record<string, string> = projectToken ? { "project-access-token": projectToken } : { authorization: `Bearer ${token}` };
   async function gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
     const r = await fetch("https://backboard.railway.com/graphql/v2", {
-      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ query, variables }),
+      method: "POST", headers: { "content-type": "application/json", ...authHeader }, body: JSON.stringify({ query, variables }),
     });
     const j = await r.json() as { data?: T; errors?: Array<{ message: string }> };
     if (j.errors?.length) throw new Error(j.errors[0].message);
