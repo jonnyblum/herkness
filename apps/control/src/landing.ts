@@ -138,7 +138,8 @@ footer{border-top:1px solid var(--line)}footer .wrap{display:flex;justify-conten
 @media (prefers-reduced-motion:reduce){.wires circle{display:none}}
 @media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.coltitle{display:none}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}.feats{grid-template-columns:1fr 1fr}}
 @media (max-width:820px){.sources{grid-template-columns:1fr 1fr}.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.wrap{padding:0 18px}footer .wrap{flex-direction:column;justify-content:center;gap:4px;height:auto;padding:22px 18px}.hero{padding:16px 0 40px}.feats{grid-template-columns:1fr}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}}
+@media (max-width:760px){.prompt .nl{display:none}}
+@media (max-width:560px){.wrap{padding:0 18px}footer .wrap{flex-direction:column;justify-content:center;gap:4px;height:auto;padding:22px 18px}.hero{padding:16px 0 40px}.feats{grid-template-columns:1fr}.navlinks a.hide{display:none}.stage{padding:16px;border-radius:20px}.addr .nav3{display:none}.prompt{margin-left:-18px;margin-right:-18px;border-radius:0;border-left:0;border-right:0}.prompt .bar{padding-left:14px}.prompt pre{padding:12px 14px;font-size:11px;line-height:1.65;letter-spacing:-.02em}}
 `;
 
 const LOCK = `<svg width="10" height="11" viewBox="0 0 10 11" fill="none"><rect x=".75" y="4.75" width="8.5" height="5.5" rx="1.5" stroke="#86868b" stroke-width="1.2"/><path d="M2.75 4.75V3.5a2.25 2.25 0 014.5 0v1.25" stroke="#86868b" stroke-width="1.2"/></svg>`;
@@ -182,7 +183,7 @@ function portalBrowser(): string {
 export function landingHtml(connectorUrl: string): string {
   const short = connectorUrl.replace(/^https?:\/\//, "");
   const prompt = `Use ${short} to publish this artifact and reply with the live link.\nNo herkness tools yet? Tell me to add ${short} under Settings → Connectors.`;
-  const promptView = e(prompt).replace(e(short), `<em>${e(short)}</em>`);
+  const promptView = e(prompt).replace(e(short), `<em>${e(short)}</em>`).replace("\n", ' <br class="nl">');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>herkness · Anyone can push to prod</title>
 <meta name="description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same.">
