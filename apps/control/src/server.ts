@@ -361,7 +361,7 @@ export function createControlServer(cfg: ControlConfig) {
       if (!agent) return redirect(res, sc.project ? `/l/${sc.project}` : "/s", cookie ? { "set-cookie": cookie } : undefined);
       const until = accounts.unclaimedUntil(accounts.homeSpace(user.id)?.id);
       const expires = fresh && until ? new Date(until).toISOString() : null;
-      const report = String(sc.report ?? (r.content?.[0] as any)?.text ?? "") + (expires ? `\nUnclaimed links stop working after ${UNCLAIMED_DAYS} days. Claim it with an email (no password) to keep it.` : "");
+      const report = String(sc.report ?? (r.content?.[0] as any)?.text ?? "");
       const status = r.isError ? 400 : sc.status === "failed" ? 422 : 200;
       res.writeHead(status, { "content-type": wantsJson ? "application/json" : "text/plain; charset=utf-8", "cache-control": "no-store" })
         .end(wantsJson ? JSON.stringify({ status: sc.status ?? "error", link: sc.url ?? null, claim_url: user.email ? null : sc.space_url ?? null, manage_url: sc.manage_url ?? null, expires_at: expires, report }) : report + "\n");

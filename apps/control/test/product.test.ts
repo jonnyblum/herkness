@@ -86,7 +86,7 @@ test("connect, publish, claim, share, portal, domain", async () => {
     const claimUrl = text.match(/Claim your space to keep it \(no password\): (https:\/\/app\.test\/claim\/\S+)/)![1];
     assert.match(text, /Published "Ample Hydration — Performance Dashboard"\. It renders the same as the original/);
     assert.match(text, /Who can open it: anyone with the link\./);
-    assert.match(text, /Around it \(its code is unchanged\): herkness serves Inter/);
+    assert.match(text, /Around it \(its code is unchanged\): Herkness serves Inter/);
     assert.doesNotMatch(text, /dep_|src_|sha256/, "no internal ids in the reply");
     const slug = pub.structuredContent.project;
 

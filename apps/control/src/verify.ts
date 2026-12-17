@@ -163,7 +163,7 @@ export function compare(ref: Capture, cand: Capture, opts: { allowDataChange?: b
   const status = problems.length ? "fail" : changes.length ? "changed" : "pass";
   const summary = status === "fail" ? `Failed: ${problems[0]}`
     : status === "changed" ? `Renders, but differs: ${changes[0]}${changes.length > 1 ? ` (+${changes.length - 1} more)` : ""}`
-    : `Renders the same: ${c.charts.length} charts, ${c.counts.tables} tables, ${c.counts.tableRows} rows, no errors; ${notes.length ? notes[0] : `${(v.ratio * 100).toFixed(2)}% pixel difference.`}`;
+    : `Renders the same: no errors and ${v.ratio === 0 ? "0%" : `less than ${under(v.ratio * 100)}%`} pixel difference.`;
   return { status, summary, problems, changes, notes, visualDiffRatio: v.ratio, diffImage: v.image };
 }
 
@@ -177,3 +177,6 @@ export function sanity(c: Capture): string[] {
   if (s.charts.some(x => x.marks === 0)) out.push("A chart rendered empty.");
   return out;
 }
+
+/** A round number just above a percentage: 0.15 -> 0.2, 0.004 -> 0.1, 2.4 -> 3. */
+const under = (pct: number) => String(pct < 1 ? (Math.floor(pct * 10) + 1) / 10 : Math.floor(pct) + 1);

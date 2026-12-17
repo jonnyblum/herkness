@@ -137,7 +137,7 @@ export function createAppsHandlers(ctx: AppsContext) {
     const shotOf = (p: ProjectRow | undefined) => { const d = p?.live_deployment_id ? store.getDeployment(p.live_deployment_id) : undefined; const v = d?.verify_json ? JSON.parse(d.verify_json) : undefined; return v?.screenshot as string | undefined; };
     const linkPreview = (title: string, shot: string | undefined): LinkPreview => {
       const sp = target.row.space_id ? accounts.getSpace(target.row.space_id) : undefined;
-      return { url: origin + base, image: shot ? `${origin}${base}__preview.png` : undefined, site: sp?.name ?? "herkness", description: sp ? `${sp.name} · on herkness` : "On herkness" };
+      return { url: origin + base, image: shot ? `${origin}${base}__preview.png` : undefined, site: sp?.name ?? "Herkness", description: sp ? `${sp.name} · on Herkness` : "On Herkness" };
     };
     // Published without an account and never claimed: the link stops working after its expiry.
     const unclaimed = accounts.unclaimedUntil(target.row.space_id);

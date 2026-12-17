@@ -31,7 +31,7 @@ test("agents publish with a POST, get the link and a claim link; unclaimed links
     const link = a.body.match(/^LIVE: (\S+)$/m)?.[1];
     assert.ok(link, a.body);
     assert.match(a.body, /Claim your space to keep it \(no password\): https:\/\/herkness\.test\/claim\//);
-    assert.match(a.body, /stop working after 7 days/);
+    assert.match(a.body, /Unclaimed links stop working on [A-Z][a-z]+ \d{1,2}, \d{4}\./);
     const u = new URL(link!);
     const w = await http(u.host, u.pathname);
     assert.equal(w.status, 200);

@@ -40,7 +40,7 @@ test("React artifact and a page asking for IBM Plex Sans publish in one message 
     const html = `<!doctype html><html><head><title>Plex page</title><style>body{font-family:"IBM Plex Sans",sans-serif}</style></head><body><h1>Quarterly numbers</h1><p>${"Text ".repeat(40)}</p></body></html>`;
     const r2: any = await client.callTool({ name: "publish", arguments: { artifact_slug: "plex", files: [{ path: "index.html", content: html, sha256: sha(html) }] } });
     assert.equal(r2.structuredContent.status, "live", r2.content[0].text);
-    assert.match(r2.content[0].text, /herkness serves IBM Plex Sans/);
+    assert.match(r2.content[0].text, /Herkness serves IBM Plex Sans/);
     const p2 = store.getProject(r2.structuredContent.project)!;
     const fontFiles = store.db.prepare("SELECT path FROM deployment_files WHERE deployment_id = ? AND path LIKE '__al/fonts/%'").all(p2.live_deployment_id) as Array<{ path: string }>;
     assert.ok(fontFiles.some(f => f.path.includes("ibm-plex-sans")), "the font is in the bundle");

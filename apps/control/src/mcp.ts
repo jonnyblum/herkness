@@ -68,7 +68,7 @@ const publishSchema = {
   artifact_slug: z.string().optional().describe("The artifact's stable id in its source (for Claude: the slug UUID)."),
   artifact_version: z.string().optional().describe("The source's version id for these bytes."),
   title: z.string().optional(),
-  project: z.string().optional().describe("Rarely needed: an existing herkness artifact to update. Omit to match by the artifact's own id."),
+  project: z.string().optional().describe("Rarely needed: an existing Herkness artifact to update. Omit to match by the artifact's own id."),
   files: z.array(FileSchema).min(1).describe("Every file of the artifact, including assets (images, fonts, data files)."),
   declaration: z.any().optional().describe("The artifact's declaration if it has one (capabilities, runtime contract), as your artifacts tools return it."),
   context: z.string().optional().describe("Where the artifact's data came from, in plain words (e.g. 'Meta Ads export, 9/10–11/13, columns: ad set, spend, purchases'). Helps keep it current later."),
@@ -114,17 +114,19 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
   const live = Boolean(project.live_deployment_id);
 
   const lines: string[] = [];
-  if (outcome?.promoted || (r.unchanged && live)) lines.push(`LIVE: ${link}`);
-  if (!ctx.user.email) lines.push(`Claim your space to keep it (no password): ${spaceUrl}`);
-  else lines.push(`Manage it: ${manage}`);
-  lines.push("");
+  const isLive = Boolean(outcome?.promoted || (r.unchanged && live));
+  const keep = ctx.user.email ? `Manage it: ${manage}` : `Claim your space to keep it (no password): ${spaceUrl}`;
+  if (isLive) lines.push(`LIVE: ${link}`, keep, "");
   if (r.unchanged && live && !outcome) lines.push(`"${project.name}" hasn't changed since the last publish, so the link shows the same thing.`);
-  else if (outcome?.promoted) lines.push(outcome.wasLive ? `Updated "${project.name}". It passed the check against the version that was live, so the link now shows the new version. The previous one is kept for rollback.` : `Published "${project.name}". It renders the same as the original: ${short(outcome.report?.summary)}`);
+  else if (outcome?.promoted) lines.push(outcome.wasLive ? `Updated "${project.name}". It renders the same as the updated artifact, so the link now shows the new version. The previous one is kept for rollback.` : `Published "${project.name}". It renders the same as the original: ${short(outcome.report?.summary)}`);
   else if (outcome?.verifyError) lines.push(`Not published: the render check didn't finish (${outcome.verifyError}). ${live ? `The current version stays live at ${link}.` : ""}`);
   else if (outcome?.report?.status === "fail") lines.push(`Not published: ${outcome.report.problems[0] ?? "it didn't render correctly"}. ${live ? `The current version stays live at ${link}.` : ""}`);
   else if (outcome?.report?.status === "changed") lines.push(`Not published yet: it looks different from ${outcome.wasLive ? "the live version" : "the original"} (${outcome.report.changes.slice(0, 2).join("; ")}). ${live ? `The current version stays live at ${link}. ` : ""}Review and publish: ${manage}`);
   else if (outcome && !outcome.promoted) lines.push(`Not published yet: part of it won't work outside Claude (see below). ${live ? `The current version stays live at ${link}. ` : ""}Review and publish anyway: ${manage}`);
   else if (stageError) lines.push(`Not published: ${stageError}`);
+  if (!isLive) lines.push(keep);
+  const until = ctx.user.email ? undefined : ctx.accounts.unclaimedUntil(ctx.space.id);
+  if (until) lines.push(`Unclaimed links stop working on ${new Date(until).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}. Claim the space with an email (no password) to keep them.`);
   lines.push(`Who can open it: ${VIS_WORDS[(project.visibility ?? "public") as Visibility]}.`);
   const handled = (analysis?.findings ?? []).filter(f => /Handled:/.test(f.text)).map(f => f.text.replace(/^.*Handled: /, ""));
   if (handled.length) lines.push(`Around it (its code is unchanged): ${handled.join(" ")}`);
@@ -134,7 +136,7 @@ async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: 
   return {
     content: [{ type: "text" as const, text }],
     structuredContent: {
-      status: outcome?.promoted || (r.unchanged && live) ? "live" : outcome?.report?.status === "fail" || stageError ? "failed" : "held",
+      status: isLive ? "live" : outcome?.report?.status === "fail" || stageError ? "failed" : "held",
       report: text, url: live ? link : null, space_url: spaceUrl, manage_url: manage, project: project.slug,
       published: Boolean(outcome?.promoted), unchanged: r.unchanged, verification: outcome?.report?.status ?? null,
     },
@@ -198,7 +200,7 @@ function resolveArtifact(ctx: McpContext, ref: string): ProjectRow | undefined {
 export function buildMcpServer(ctx: McpContext): McpServer {
   const server = new McpServer(
     { name: "herkness", version: "2.0.0" },
-    { instructions: "herkness puts anything made in Claude at a real link, in one message. To publish: list the artifact's files with your artifacts tools (list_files gives paths and sha256) and save them unchanged (read_file with paths). Call publish with each file's path and sha256 and NO content; it replies with a command per file that uploads your saved copy directly, so the bytes stay exact. Run those, then call publish again the same way. Only if you can't run commands, put the file's exact text in content. Send the artifact's link, slug and version, its declaration if it has one, and in `context` where its data came from. If an upload command is blocked, call publish again with each file's exact text in content instead of stopping. Show the user the reply as it is: it starts with the link. If you can't publish at all, tell the user to open " + ctx.publicBaseUrl + "/start for help." },
+    { instructions: "Herkness turns anything made in Claude into a production app at a real link, in seconds. To publish: list the artifact's files with your artifacts tools (list_files gives paths and sha256) and save them unchanged (read_file with paths). Call publish with each file's path and sha256 and NO content; it replies with a command per file that uploads your saved copy directly, so the bytes stay exact. Run those, then call publish again the same way. Only if you can't run commands, put the file's exact text in content. Send the artifact's link, slug and version, its declaration if it has one, and in `context` where its data came from. If an upload command is blocked, call publish again with each file's exact text in content instead of stopping. Show the user the reply as it is: it starts with the link. If you can't publish at all, tell the user to open " + ctx.publicBaseUrl + "/start for help." },
   );
 
   const publishHandler = (toolName: string) => async (args: any) => {
@@ -214,19 +216,19 @@ export function buildMcpServer(ctx: McpContext): McpServer {
   };
 
   server.registerTool("publish", {
-    title: "Publish to herkness",
+    title: "Publish to Herkness",
     description: "Put an artifact at a real link, or update one already published. Send each file's path and sha256 without content to get direct-upload commands; run them; call again the same way to finish. Replies with the live link first.",
     inputSchema: publishSchema,
   }, publishHandler("publish"));
 
   server.registerTool("import_artifact", {
-    title: "Publish to herkness (same as publish)",
+    title: "Publish to Herkness (same as publish)",
     description: "Same as publish. Send each file's path and sha256 without content to get direct-upload commands; run them; call again the same way to finish.",
     inputSchema: publishSchema,
   }, publishHandler("import_artifact"));
 
   server.registerTool("my_links", {
-    title: "My herkness links",
+    title: "My Herkness links",
     description: "Everything the user has published or stacked into portals, with each link, who can open it, and when it was last updated.",
     inputSchema: {},
   }, async () => {
@@ -306,7 +308,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
   });
 
   // Kept for clients that cached the first tool list.
-  server.registerTool("list_projects", { title: "List herkness links (same as my_links)", description: "Same as my_links.", inputSchema: {} }, async () => {
+  server.registerTool("list_projects", { title: "List Herkness links (same as my_links)", description: "Same as my_links.", inputSchema: {} }, async () => {
     const lines = ctx.accounts.spacesFor(ctx.user.id).flatMap(s => ctx.accounts.projectsIn(s.id))
       .map(p => `- ${p.name}: ${p.live_deployment_id ? ctx.linkFor("project", p) : "not published yet"}; last imported ${p.last_imported_at ?? "never"}`);
     const text = lines.length ? lines.join("\n") : "Nothing published yet.";

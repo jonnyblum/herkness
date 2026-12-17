@@ -154,7 +154,7 @@ export function landingPage(ctx: UiContext, user: User | undefined, connectorUrl
     <div class="zone" id="zone">Drop an HTML file here, or <u>choose one</u><input type="file" id="file" accept=".html,.htm,text/html" hidden></div>
     <textarea name="html" id="html" hidden></textarea><input type="hidden" name="filename" id="fname">
   </form>
-  <p class="hint" style="text-align:center">Or connect Claude once, then just say <b>“publish this to herkness”</b>.</p>
+  <p class="hint" style="text-align:center">Or connect Claude once, then just say <b>“publish this to Herkness”</b>.</p>
   <div class="copyfield"><code>${e(connectorUrl)}</code><button class="btn small" type="button" data-copy="${e(connectorUrl)}">Copy</button></div>
   <p class="hint">Claude → Settings → Connectors → Add custom connector → paste this URL → Connect.</p>
 </div>
@@ -201,7 +201,7 @@ export function spacePage(ctx: UiContext, user: User, space: Space & { role: Rol
 <h1>${e(space.name)}</h1><p class="sub">${projects.length ? `${projects.length} artifact${projects.length === 1 ? "" : "s"}${portals.length ? ` · ${portals.length} portal${portals.length === 1 ? "" : "s"}` : ""}` : "Nothing here yet."}</p>
 ${(() => { const k = keepNotice(ctx.accounts, user); return k ? `<div class="keepbar ${k.kind}">${keepNoticeHtml(k, c => `<a class="btn small" href="/claim">${e(c)}</a>`)}</div>` : ""; })()}
 <div class="grid">${cards}
-<a class="card new" href="/"><div><b style="color:var(--ink);font-size:16px">Publish something</b><br>Drop a file, or say “publish this to herkness” in Claude.</div></a></div>
+<a class="card new" href="/"><div><b style="color:var(--ink);font-size:16px">Publish something</b><br>Drop a file, or say “publish this to Herkness” in Claude.</div></a></div>
 <h2>Portals</h2>
 <div class="grid">${portalCards}${canEdit && projects.length ? `<a class="card new" href="/s/p/new"><div><b style="color:var(--ink);font-size:16px">New portal</b><br>Stack artifacts into one page with one link.</div></a>` : portals.length ? "" : `<p class="sub">Publish two or more artifacts, then stack them into a portal.</p>`}</div>`;
   return shell(ctx, { title: space.name, user, space, spaces, body, toast });

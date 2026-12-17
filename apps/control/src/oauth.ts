@@ -33,7 +33,7 @@ export function createOAuth(ctx: OAuthContext) {
   const { accounts, origin } = ctx;
 
   function metadataResource() {
-    return { resource: `${origin}/mcp`, authorization_servers: [origin], bearer_methods_supported: ["header"], resource_name: "herkness" };
+    return { resource: `${origin}/mcp`, authorization_servers: [origin], bearer_methods_supported: ["header"], resource_name: "Herkness" };
   }
   function metadataServer() {
     return {
@@ -94,9 +94,9 @@ export function createOAuth(ctx: OAuthContext) {
       const hidden = Object.entries(p).map(([k, v]) => `<input type="hidden" name="${k}" value="${e(v)}">`).join("");
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src data:; form-action 'self' https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'" })
         .end(page("Connect Herkness", `<h1>Connect Herkness${client?.name ? ` to ${e(client.name)}` : ""}</h1>
-<p>Publish anything you make in Claude to a real link, in one message.</p>
+<p>Turn anything you make in Claude into a production app at a real link, in seconds.</p>
 <form method="post" action="/oauth/authorize">${hidden}<button type="submit">Connect</button></form>
-<p class="muted" style="margin-top:14px">${user?.email ? `Connecting as ${e(user.email)}.` : "No account needed. Claim your space with your email any time; unclaimed spaces pause after 30 days."}</p>`));
+<p class="muted" style="margin-top:14px">${user?.email ? `Connecting as ${e(user.email)}.` : "No account needed. Claim your space with your email any time; unclaimed links stop working after ${UNCLAIMED_SPACE_DAYS} days."}</p>`));
       return true;
     }
 

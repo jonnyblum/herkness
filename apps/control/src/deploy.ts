@@ -64,27 +64,21 @@ export async function verifyDeployment(store: Store, deploymentId: string): Prom
   const frozenTime = sv.acquired_at as string;
   const cand = await captureFiles(filesOf(store, d.id), { frozenTime });
 
-  let ref: Capture, reference: string;
-  if (p.live_deployment_id && p.live_deployment_id !== d.id) {
-    const live = store.getDeployment(p.live_deployment_id)!;
-    const liveSv = store.getSourceVersion(live.source_version_id)!;
-    ref = await captureFiles(filesOf(store, live.id), { frozenTime: liveSv.acquired_at });
-    reference = `live deployment ${live.id}`;
-  } else {
-    // The original: the artifact's own files with nothing of ours (React: compiled, with only the sandbox shim).
-    const own = await servableFiles(store, d.source_version_id, p.name);
-    const original = sv.format === "react-component"
-      ? new Map(buildBundle(own, { fonts: [], hide: [], shim: true }).files.map(f => [f.path, { bytes: f.bytes, contentType: f.contentType }]))
-      : new Map(own.map(f => [f.path, { bytes: f.bytes, contentType: f.contentType }]));
-    ref = await captureFiles(original, { frozenTime });
-    reference = "the original artifact, rendered without herkness's layer";
-  }
+  // Every version, first or update, is checked against its own original: the artifact's files
+  // with nothing of ours. An edit the person asked for is not a regression; a broken render is.
+  // React: compiled, with only the sandbox shim.
+  const own = await servableFiles(store, d.source_version_id, p.name);
+  const original = sv.format === "react-component"
+    ? new Map(buildBundle(own, { fonts: [], hide: [], shim: true }).files.map(f => [f.path, { bytes: f.bytes, contentType: f.contentType }]))
+    : new Map(own.map(f => [f.path, { bytes: f.bytes, contentType: f.contentType }]));
+  const ref = await captureFiles(original, { frozenTime });
+  const reference = "the original artifact, rendered without Herkness's layer";
 
   // Against the unwrapped original, serving a font is a deliberate change: pixels will differ
   // wherever the original fell back to a system font. Structure must still match exactly.
   const layers = JSON.parse(d.layers_json) as Layers;
-  const fontOnly = reference.startsWith("the original") && layers.fonts.length > 0 && layers.hide.length === 0;
-  const v = compare(ref, cand, fontOnly ? { visualIsExpected: `expected: herkness serves ${layers.fonts.join(", ")} where the original used each viewer's system font` } : {});
+  const fontOnly = layers.fonts.length > 0 && layers.hide.length === 0;
+  const v = compare(ref, cand, fontOnly ? { visualIsExpected: `expected: Herkness serves ${layers.fonts.join(", ")} where the original used each viewer's system font` } : {});
   const extra = sanity(cand).filter(s => !v.problems.includes(s));
   const problems = [...v.problems, ...extra];
   const status = problems.length ? "fail" : v.status;
@@ -100,8 +94,8 @@ export async function verifyDeployment(store: Store, deploymentId: string): Prom
 }
 
 /**
- * The re-import path: build, verify, and publish automatically only when nothing changed in a
- * way a person should look at. First publish always waits for the owner.
+ * Build, verify, and publish automatically when the hosted version renders the same as the
+ * artifact it came from. The previous live version is kept for rollback.
  */
 export async function stageVerifyMaybePromote(store: Store, projectId: string, by: string, sourceVersionId?: string, opts: { allowPromote?: boolean } = {}) {
   const d = await stageDeployment(store, projectId, by, sourceVersionId);
@@ -111,7 +105,7 @@ export async function stageVerifyMaybePromote(store: Store, projectId: string, b
   const p = store.getProject(projectId)!;
   let promoted = false;
   // One message and it's hosted: a version that passes goes live, whoever it's shared with
-  // (access is enforced when it's opened). Anything that differs waits for a person.
+  // (access is enforced when it's opened). Anything that renders differently from its original waits for a person.
   if (report?.status === "pass" && opts.allowPromote !== false) {
     store.promote(projectId, d.id, p.live_deployment_id ? "herkness (verified re-import)" : "herkness (verified first publish)");
     promoted = true;
