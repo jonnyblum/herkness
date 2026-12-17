@@ -45,13 +45,19 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:99px;background:var(--silver);color:var(--ink2);font-size:13px}
 .chip b{width:6px;height:6px;border-radius:50%;background:var(--accent)}
 h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spacing:-.05em;margin:24px auto 0}
-.sub{font-size:19px;color:var(--ink2);margin:22px auto 0;max-width:33em;text-wrap:balance}
-.prompt{max-width:720px;margin:40px auto 0;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -16px rgba(0,0,0,.12);overflow:hidden}
-.prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 18px;border-bottom:1px solid var(--line);background:var(--silver)}
+.sub{font-size:19px;color:var(--ink2);margin:22px auto 0;max-width:34em}.sub .nw{white-space:nowrap}
+.prompt{max-width:700px;margin:40px auto 0;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px -18px rgba(0,0,0,.12);overflow:hidden}
+.prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line);background:#f8f8fa}
 .prompt .bar span{font-size:13px;color:var(--muted)}
 .prompt pre{margin:0;padding:18px;white-space:pre-wrap;font:13.5px/1.7 "Geist Mono",monospace;color:var(--ink2)}
 .prompt pre em{font-style:normal;color:var(--accent)}
-.fine{margin:18px auto 0;font-size:13px;color:var(--muted)}.fine code{font-family:"Geist Mono",monospace;font-size:12.5px;color:var(--ink2);background:var(--silver);padding:3px 8px;border-radius:6px}
+.fine{margin:18px auto 0;font-size:13px;color:var(--muted)}
+.fl{white-space:nowrap;font-size:clamp(10px,2.95vw,13px)}
+.addr-pill{display:inline-flex;align-items:center;gap:2px;margin:8px auto 0;height:30px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:8px;background:transparent;vertical-align:middle}
+.addr-pill code{display:flex;align-items:center;padding:0;font:12.5px "Geist Mono",monospace;color:var(--ink2);background:none!important;border-radius:0!important}
+.addr-pill button{display:grid;place-items:center;width:26px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;padding:0;text-decoration:none}
+.addr-pill button:hover{color:var(--ink);background:rgba(0,0,0,.04)}.addr-pill button.ok{color:#16a34a}
+.addr-pill svg{width:14px;height:14px;display:block}.fine code{font-family:"Geist Mono",monospace;font-size:12.5px;color:var(--ink2);background:var(--silver);padding:3px 8px;border-radius:6px}
 .fine button{font:inherit;background:none;border:0;padding:0;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;cursor:pointer}
 
 /* ---------- the picture ---------- */
@@ -83,6 +89,8 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 .wires{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:visible}
 .wires path{fill:none;stroke:#c9c9d0;stroke-width:1.25}
 .wires circle{fill:var(--accent)}
+.fan,.fan-tip{display:none}
+#how{scroll-margin-top:84px}
 
 .browser{position:relative;z-index:2;background:var(--white);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .chrome{background:#f1f1f4;border-bottom:1px solid var(--line)}
@@ -122,7 +130,7 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 /* ---------- pitch ---------- */
 .pitch{text-align:center;padding:96px 0 0}
 .pitch h2{font-weight:600;font-size:clamp(28px,3.4vw,42px);letter-spacing:-.045em;line-height:1.06;margin:0}
-.pitch h2 span{color:#a1a1a8}
+.pitch h2 span{color:#a1a1a8}.pitch h2 b{font-weight:inherit}.pitch h2 .nw{white-space:nowrap}.mb{display:none}
 .pitch p{font-size:17px;color:var(--ink2);margin:18px auto 0;max-width:34em}
 .feats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:48px 0 0}
 .feat{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:18px 20px 20px}
@@ -133,13 +141,15 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 .end h3{font-weight:600;font-size:clamp(30px,3.6vw,46px);letter-spacing:-.045em;line-height:1.05;margin:0}
 .end h3 span{color:#a1a1a8}
 .end .btns{display:flex;gap:10px;justify-content:center;margin-top:28px}
-footer{border-top:1px solid var(--line)}footer .wrap{display:flex;justify-content:space-between;align-items:center;height:72px;font-size:13px;color:var(--muted)}
+footer{border-top:1px solid var(--line)}footer .legal a{color:var(--muted)}footer .legal a:hover{color:var(--ink)}footer .wrap{display:flex;justify-content:space-between;align-items:center;height:72px;font-size:13px;color:var(--muted)}
 
 @media (prefers-reduced-motion:reduce){.wires circle{display:none}}
 @media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.coltitle{display:none}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}.feats{grid-template-columns:1fr 1fr}}
-@media (max-width:820px){.sources{grid-template-columns:1fr 1fr}.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
+@media (max-width:820px){.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
 @media (max-width:760px){.prompt .nl{display:none}}
-@media (max-width:560px){.wrap{padding:0 16px}footer .wrap{flex-direction:column;justify-content:center;gap:4px;height:auto;padding:22px 16px}nav .wrap{height:54px}.logo{font-size:19px}.navlinks{gap:16px;font-size:13px}.navlinks .btn{display:none}.navlinks a.hide{display:none}.hero{padding:28px 0 36px}.chip{display:none}h1{font-size:40px;line-height:1.04;letter-spacing:-.04em;margin:0}.sub{font-size:16px;line-height:1.5;margin:14px auto 0;max-width:21em}.prompt{margin:26px 0 0;border-radius:12px;box-shadow:none}.prompt .bar{padding:6px 6px 6px 12px}.prompt .bar span{font-size:12px}.prompt .bar .btn{height:28px;padding:0 12px;font-size:12.5px;border-radius:7px}.prompt pre{padding:12px;font:13px/1.5 Geist,-apple-system,sans-serif;color:var(--ink2)}.fine{font-size:12px;margin-top:14px}.fine .drop{display:none}.feats{grid-template-columns:1fr;gap:10px;margin-top:32px}.pitch{padding-top:64px}.pitch h2{font-size:26px}.pitch p{font-size:15px}.end{padding:64px 0 72px}.end h3{font-size:30px}.stage{padding:14px;border-radius:16px}.addr .nav3{display:none}}
+@media (max-width:820px){.flow{gap:0}.sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.sources .win{border-radius:9px}.sources .win .body{display:none}.sources .win .tb{border:0;height:32px;justify-content:center;padding:0 6px;background:var(--white)}.sources .win .tb i{display:none}.sources .win .tb span{margin:0;font-size:11px}.fan{display:block;width:100%;height:44px;margin:4px 0 0}.fan path{fill:none;stroke:var(--line2);stroke-width:1.3;vector-effect:non-scaling-stroke}.fan-tip{display:block;width:12px;height:8px;margin:-2px auto 10px}.fan-tip path{fill:none;stroke:var(--line2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}}
+@media (max-width:400px){.sources .win .tb span{font-size:10px;gap:4px}.sources{gap:6px}}
+@media (max-width:560px){.wrap{padding:0 16px}footer .wrap{flex-direction:column;justify-content:center;gap:4px;height:auto;padding:22px 16px}nav .wrap{height:54px}.logo{font-size:19px}.navlinks{gap:16px;font-size:13px}.navlinks .btn{display:none}.navlinks a.hide{display:none}.hero{padding:28px 0 36px}.chip{display:none}h1{font-size:40px;line-height:1.04;letter-spacing:-.04em;margin:0}.sub{font-size:clamp(14px,4.1vw,16px);line-height:1.5;margin:14px auto 0;max-width:none}.prompt{margin:26px 10px 0;border-radius:12px;box-shadow:none}.prompt .bar{padding:6px 6px 6px 12px}.prompt .bar span{font-size:12px}.prompt .bar .btn{height:28px;padding:0 12px;font-size:12.5px;border-radius:7px}.prompt pre{padding:11px 12px;font:12.5px/1.5 Geist,-apple-system,sans-serif;color:var(--ink2)}.fine{font-size:12px;margin-top:14px}.fine .drop{display:none}.feats{grid-template-columns:1fr;gap:10px;margin-top:32px}.pitch{padding-top:64px}.pitch h2{font-size:clamp(19px,6.2vw,26px);line-height:1.15}.mb{display:inline}.pitch p{font-size:15px}.end{padding:64px 0 72px}.end h3{font-size:30px}.stage{padding:14px;border-radius:16px}.addr .nav3{display:none}}
 `;
 
 const LOCK = `<svg width="10" height="11" viewBox="0 0 10 11" fill="none"><rect x=".75" y="4.75" width="8.5" height="5.5" rx="1.5" stroke="#86868b" stroke-width="1.2"/><path d="M2.75 4.75V3.5a2.25 2.25 0 014.5 0v1.25" stroke="#86868b" stroke-width="1.2"/></svg>`;
@@ -203,22 +213,23 @@ export function landingHtml(connectorUrl: string): string {
 <header class="hero"><div class="wrap">
   <span class="chip"><b></b>Build anywhere. Host in one place.</span>
   <h1>Anyone can<br>push to prod.</h1>
-  <p class="sub">Turn what you built into a production-grade app in one click: sign-in, security, your domain and your brand.</p>
+  <p class="sub">Turn what you built into a <span class="nw">production-grade app in one click.</span><br>Sign-in, security, your domain, your brand.</p>
   <div class="prompt"><div class="bar"><span>Paste into the chat where you built it</span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
-  <p class="fine">First time? Add the connector in Claude → Settings → Connectors: <code>${e(connectorUrl.replace(/^https?:\/\//, ""))}</code> <button type="button" data-copy="${e(connectorUrl)}">Copy</button><span class="drop"> · or <button type="button" id="pick">drop an HTML file</button></span> · <a href="/start" style="text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;color:var(--ink2)">Setup help</a></p>
+  <p class="fine"><span class="fl">First time? Add the connector in Claude → Settings → Connectors</span><br><span class="addr-pill"><code>${e(connectorUrl.replace(/^https?:\/\//, ""))}</code><button type="button" class="copy-icon" data-copy-icon="${e(connectorUrl)}" aria-label="Copy the connector address" title="Copy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.5v-.2A1.8 1.8 0 008.7 1.5H3.3A1.8 1.8 0 001.5 3.3v5.4a1.8 1.8 0 001.8 1.8h.2"/></svg></button></span></p>
   <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
 </div></header>
 
 <section class="wrap" id="how"><div class="stage"><div class="flow" id="flow">
   <div class="coltitle">Your artifacts</div><div class="coltitle">In production</div>
   <div class="col"><div class="sources" id="sources">${sourceWindows()}</div></div>
+  <svg class="fan" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 C50 30 200 26 200 52M150 0 C150 26 200 30 200 52M250 0 C250 26 200 30 200 52M350 0 C350 30 200 26 200 52"/></svg><svg class="fan-tip" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg>
   <div class="col">${portalBrowser()}</div>
   <svg class="wires" id="wires" aria-hidden="true"></svg>
 </div></div></section>
 
 <section class="wrap"><div class="pitch">
-  <h2>Your artifact, as a production app. <span>In one click.</span></h2>
-  <p>You built something that works. Herkness gives it everything it needs to be used for real, without rebuilding anything.</p>
+  <h2><b class="nw">Your artifact, as a production app.</b> <br class="mb"><span class="nw">In one click.</span></h2>
+  <p>You built something that works. Herkness gives it everything it needs to be secure, compliance-ready, and shipped to your team or clients.</p>
 </div>
 <div class="feats">
   <div class="feat"><b>Privacy</b><p>Only you, specific people, a team, the company, or anyone with the link.</p></div>
@@ -230,12 +241,13 @@ export function landingHtml(connectorUrl: string): string {
 <section class="end"><div class="wrap"><h3>Build anywhere.<br><span>Host in one place.</span></h3>
 <div class="btns"><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button><a class="btn light" href="/login">Sign in</a></div></div></section>
 
-<footer><div class="wrap"><span class="logo" style="font-size:15px">Herkness<span>.</span></span><span>Claude today · ChatGPT, Lovable and Tableau next</span></div></footer>
+<footer><div class="wrap"><span class="logo" style="font-size:15px">Herkness<span>.</span></span><span class="legal"><a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a></span></div></footer>
 
 <script>
-document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o},1500)})});
+document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b||b.dataset.busy)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.innerHTML,w=b.getBoundingClientRect().width;b.dataset.busy="1";b.style.justifyContent="center";var ck='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3.5 8.5l3 3 6-7"/></svg>';b.innerHTML="Copied "+ck;b.style.gap="6px";if(b.getBoundingClientRect().width>w+.5)b.innerHTML=ck;b.style.width=w+"px";setTimeout(function(){b.innerHTML=o;b.style.width="";b.style.gap="";b.style.justifyContent="";delete b.dataset.busy},1500)})});
 addEventListener("scroll",function(){document.getElementById("nav").classList.toggle("scrolled",scrollY>8)},{passive:true});
-(function(){var f=document.getElementById("file");document.getElementById("pick").onclick=function(){f.click()};
+document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy-icon]");if(!b)return;var o=b.innerHTML;navigator.clipboard.writeText(b.getAttribute("data-copy-icon")).then(function(){b.classList.add("ok");b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.classList.remove("ok");b.innerHTML=o},1500)})});
+(function(){var f=document.getElementById("file"),pk=document.getElementById("pick");if(pk)pk.onclick=function(){f.click()};
 function go(file){if(!file)return;var r=new FileReader();r.onload=function(){document.getElementById("html").value=r.result;document.getElementById("fname").value=file.name;document.getElementById("up").submit()};r.readAsText(file)}
 f.onchange=function(){go(f.files[0])};document.addEventListener("dragover",function(ev){ev.preventDefault()});document.addEventListener("drop",function(ev){ev.preventDefault();var x=ev.dataTransfer.files[0];if(x&&/\\.html?$/i.test(x.name))go(x)})})();
 // Wires: a soft curve from each source window into the portal, with a dot travelling along it.

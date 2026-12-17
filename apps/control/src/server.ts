@@ -21,9 +21,10 @@ import { readFileSync } from "node:fs";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { Store, type ProjectRow } from "../../../packages/core/src/store.ts";
 import { Accounts, VISIBILITIES, type Portal, type User, type Visibility, type Role, type Space } from "../../../packages/core/src/accounts.ts";
-import { buildMcpServer, type PendingUpload, publishFiles } from "./mcp.ts";
+import { buildMcpServer, type PendingUpload, type FileIn, publishFiles } from "./mcp.ts";
 import { page as brandPage, escapeHtml } from "./auth.ts";
 import { startHtml, startMarkdown } from "./start.ts";
+import { termsHtml, privacyHtml } from "./legal.ts";
 import { makeMailer, type Mailer, currentUser, requestLink, completeSignIn, signOut, loginPage, normalizeEmail, safeReturn, startSession, page as smallPage } from "./auth.ts";
 import { createOAuth } from "./oauth.ts";
 import { createAppsHandlers } from "./apps.ts";
@@ -35,6 +36,79 @@ import { railwayProvider, createDomainService, type DomainProvider } from "./dom
 import { fontRegistry } from "../../../packages/builder/src/build.ts";
 
 const MAX_BODY = 20 * 1024 * 1024;
+const PUBLISH_MAX_MB = 5;
+const PUBLISH_MAX_FILES = 100;
+const UNCLAIMED_DAYS = 7;
+
+/** Publishes per address per hour without an account: enough for real use, not for mass hosting. */
+function rateLimiter(perHour: number) {
+  const seen = new Map<string, number[]>();
+  return {
+    take(key: string): boolean {
+      const now = Date.now(), recent = (seen.get(key) ?? []).filter(t => now - t < 3600_000);
+      if (recent.length >= perHour) { seen.set(key, recent); return false; }
+      recent.push(now); seen.set(key, recent);
+      if (seen.size > 50_000) seen.clear();
+      return true;
+    },
+  };
+}
+function clientIp(req: IncomingMessage): string {
+  return String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() || req.socket.remoteAddress || "?";
+}
+
+type PublishBody = { files: FileIn[]; title?: string; filename?: string };
+/** What an agent or the drop box sends: raw HTML, a form (fields or files), or JSON with files. */
+async function readPublishBody(req: IncomingMessage): Promise<PublishBody> {
+  const ctype = String(req.headers["content-type"] ?? "").toLowerCase();
+  const raw = await readBody(req);
+  if (raw.length > PUBLISH_MAX_MB * 1024 * 1024) throw new Error("too large");
+  const enc = new TextEncoder();
+  const files: FileIn[] = [];
+  let title: string | undefined, filename: string | undefined;
+  const add = (path: string, bytes: Uint8Array) => {
+    const clean = path.replace(/\\/g, "/").replace(/^\.?\/+/, "");
+    if (!clean || clean.split("/").some(seg => seg === ".." || seg === "" ) || clean.length > 200) throw new Error(`Bad file path: ${path}`);
+    files.push({ path: clean, bytes });
+  };
+  if (ctype.startsWith("application/json")) {
+    let j: any;
+    try { j = JSON.parse(raw.toString("utf8")); } catch { throw new Error("The JSON body doesn't parse."); }
+    title = typeof j.title === "string" ? j.title : undefined;
+    if (typeof j.html === "string") add("index.html", enc.encode(j.html));
+    for (const f of Array.isArray(j.files) ? j.files : []) {
+      if (typeof f?.path !== "string") throw new Error("Each file needs a path.");
+      if (typeof f.content === "string") add(f.path, enc.encode(f.content));
+      else if (typeof f.content_base64 === "string") add(f.path, new Uint8Array(Buffer.from(f.content_base64, "base64")));
+      else throw new Error(`No content for ${f.path}.`);
+    }
+  } else if (ctype.startsWith("multipart/form-data")) {
+    const form = await new Request("http://local/", { method: "POST", headers: { "content-type": String(req.headers["content-type"]) }, body: new Uint8Array(raw) }).formData();
+    for (const [k, v] of form.entries()) {
+      if (typeof v === "string") {
+        if (k === "title") title = v;
+        else if (k === "filename") filename = v;
+        else if (k === "html" && v.trim()) add("index.html", enc.encode(v));
+      } else {
+        const name = k === "file" || k === "files" || k === "files[]" || k === "html" ? v.name : k;
+        add(name || "index.html", new Uint8Array(await v.arrayBuffer()));
+      }
+    }
+  } else if (ctype.startsWith("application/x-www-form-urlencoded")) {
+    const form = new URLSearchParams(raw.toString("utf8"));
+    filename = form.get("filename") ?? undefined; title = form.get("title") ?? undefined;
+    const html = form.get("html") ?? "";
+    if (html.trim()) add("index.html", enc.encode(html));
+  } else if (raw.length) {
+    add("index.html", new Uint8Array(raw));
+  }
+  if (files.length > PUBLISH_MAX_FILES) throw new Error(`Too many files: up to ${PUBLISH_MAX_FILES}.`);
+  // One HTML file under any name is the page.
+  const htmls = files.filter(f => /\.html?$/i.test(f.path));
+  if (!files.some(f => f.path === "index.html") && htmls.length === 1) { filename ??= htmls[0].path; htmls[0].path = "index.html"; }
+  filename = filename?.replace(/[^\w.\- ]/g, "").slice(0, 80);
+  return { files, title, filename };
+}
 
 export interface ControlConfig {
   port: number;
@@ -111,6 +185,7 @@ export function createControlServer(cfg: ControlConfig) {
     res.writeHead(status, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "same-origin",
       "strict-transport-security": "max-age=31536000", "content-security-policy": CONTROL_CSP(appsOrigin), ...extra }).end(body);
   const redirect = (res: ServerResponse, location: string, extra: Record<string, string> = {}) => res.writeHead(303, { location, "cache-control": "no-store", ...extra }).end();
+  const publishLimiter = rateLimiter(10);
   const sameOrigin = (req: IncomingMessage, origin: string) => { const o = req.headers.origin; return !o || o === origin; };
 
   /** Sign-in on any host. Apps and custom domains use /__al/*; the product uses /login, /auth, /logout. */
@@ -223,10 +298,12 @@ export function createControlServer(cfg: ControlConfig) {
 
     if (req.method === "GET" && (path === "/start.md" || path === "/llms.txt" || ((path === "/start" || path === "/start/") && /^text\/(markdown|plain)/.test(String(req.headers.accept ?? ""))))) {
       const md = path === "/llms.txt"
-        ? `# Herkness\n\n> Publish what you build in Claude as a production app at a real link: sign-in, security, your domain, your brand.\n\n- [Setup guide](${controlOrigin}/start.md): add the connector, publish, and fixes for common problems\n- MCP connector: ${controlOrigin}/mcp (streamable HTTP, OAuth 2.1 with dynamic client registration)\n`
+        ? `# Herkness\n\n> Publish what you build in Claude as a production app at a real link: sign-in, security, your domain, your brand.\n\n- [Setup guide](${controlOrigin}/start.md): add the connector, publish, and fixes for common problems\n- MCP connector: ${controlOrigin}/mcp (streamable HTTP, OAuth 2.1 with dynamic client registration)\n- No connector? POST the files to ${controlOrigin}/publish (raw HTML, multipart or JSON; no key needed). Details in the setup guide.\n`
         : startMarkdown(`${controlOrigin}/mcp`);
       res.writeHead(200, { "content-type": `${path === "/llms.txt" ? "text/plain" : "text/markdown"}; charset=utf-8`, "cache-control": "public, max-age=300" }).end(md); return;
     }
+    if (path === "/terms" && req.method === "GET") { html(res, 200, termsHtml()); return; }
+    if (path === "/privacy" && req.method === "GET") { html(res, 200, privacyHtml()); return; }
     if ((path === "/start" || path === "/start/") && req.method === "GET") { html(res, 200, startHtml(`${controlOrigin}/mcp`)); return; }
     if (path === "/" && req.method === "GET") { if (signedIn && !url.searchParams.has("home")) return redirect(res, "/s"); html(res, 200, landingHtml(`${controlOrigin}/mcp`)); return; }
     if (path === "/console" || path.startsWith("/console/")) return redirect(res, "/s");
@@ -247,17 +324,38 @@ export function createControlServer(cfg: ControlConfig) {
     }
 
     // ---- web publish (paste / drop) ----
-    if (path === "/publish" && req.method === "POST") {
+    // ---- publish without the connector: the drop box on our pages, or an agent / script ----
+    if ((path === "/publish" || path === "/api/publish") && req.method === "POST") {
       if (!sameOrigin(req, controlOrigin)) { res.writeHead(403).end(); return; }
-      const form = await readForm(req);
-      const text = form.get("html") ?? "";
-      if (!text.trim()) return redirect(res, "/");
+      const accept = String(req.headers.accept ?? "");
+      const agent = path === "/api/publish" || !/text\/html/.test(accept);
+      const wantsJson = /application\/json/.test(accept) || (/application\/json/.test(String(req.headers["content-type"] ?? "")) && !/text\/(plain|markdown)/.test(accept));
+      const fail = (status: number, message: string) => {
+        if (!agent) return redirect(res, `/start?m=${encodeURIComponent(message)}#drop`);
+        res.writeHead(status, { "content-type": wantsJson ? "application/json" : "text/plain; charset=utf-8" })
+          .end(wantsJson ? JSON.stringify({ status: "error", error: message, help: `${controlOrigin}/start.md` }) : `${message}\nHelp: ${controlOrigin}/start.md\n`);
+      };
+      if (!signedIn && !publishLimiter.take(clientIp(req))) return fail(429, `Too many publishes from this address. Try again within the hour, or add the connector: ${controlOrigin}/start`);
+      let body: PublishBody;
+      try { body = await readPublishBody(req); } catch (e) { return fail((e as Error).message === "too large" ? 413 : 400, (e as Error).message === "too large" ? `Too large: up to ${PUBLISH_MAX_MB} MB in all.` : (e as Error).message); }
+      if (!body.files.length) return fail(400, "Nothing to publish: send an HTML file (see the examples in the setup guide).");
       let user = signedIn, cookie: string | undefined;
-      if (!user) { user = accounts.createAnonymous().user; cookie = startSession(accounts, user, controlHost); }
-      const name = (form.get("filename") ?? "index.html").replace(/[^\w.\- ]/g, "").slice(0, 80);
-      const r = await publishFiles(mcpContext(user), [{ path: "index.html", bytes: new TextEncoder().encode(text) }], {}, { title: undefined, channel: "file", filename: name });
-      const slug = (r.structuredContent as any)?.project;
-      return redirect(res, slug ? `/l/${slug}` : "/s", cookie ? { "set-cookie": cookie } : undefined);
+      const fresh = !user;
+      if (!user) {
+        const a = accounts.createAnonymous(); user = a.user;
+        accounts.markUnclaimed(a.space.id, Date.now() + UNCLAIMED_DAYS * 86400_000);
+        if (!agent) cookie = startSession(accounts, user, controlHost);
+      }
+      const r = await publishFiles(mcpContext(user), body.files, {}, { title: body.title, channel: agent ? "api" : "file", filename: body.filename });
+      const sc = (r.structuredContent ?? {}) as Record<string, any>;
+      if (!agent) return redirect(res, sc.project ? `/l/${sc.project}` : "/s", cookie ? { "set-cookie": cookie } : undefined);
+      const until = accounts.unclaimedUntil(accounts.homeSpace(user.id)?.id);
+      const expires = fresh && until ? new Date(until).toISOString() : null;
+      const report = String(sc.report ?? (r.content?.[0] as any)?.text ?? "") + (expires ? `\nUnclaimed links stop working after ${UNCLAIMED_DAYS} days. Claim it with an email (no password) to keep it.` : "");
+      const status = r.isError ? 400 : sc.status === "failed" ? 422 : 200;
+      res.writeHead(status, { "content-type": wantsJson ? "application/json" : "text/plain; charset=utf-8", "cache-control": "no-store" })
+        .end(wantsJson ? JSON.stringify({ status: sc.status ?? "error", link: sc.url ?? null, claim_url: user.email ? null : sc.space_url ?? null, manage_url: sc.manage_url ?? null, expires_at: expires, report }) : report + "\n");
+      return;
     }
 
     // ---- everything below needs a signed-in user ----
@@ -537,5 +635,5 @@ function connectorHelpPage(connector: string): string {
 <li>In the chat where you built something, ask Claude to publish it with Herkness.</li>
 </ol>
 <div class="notes"><p>Company account? Only an admin can add connectors. <a href="/start#company">What to send them</a></p><p>Need help? <a href="/start">Setup guide</a> · For AI agents: <a href="/start.md">/start.md</a></p></div>
-<script>document.getElementById("cp").onclick=function(){var b=this;navigator.clipboard.writeText(b.dataset.v).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1500)})}</script>`);
+<script>document.getElementById("cp").onclick=function(){var b=this;if(b.dataset.busy)return;navigator.clipboard.writeText(b.dataset.v).then(function(){var w=b.getBoundingClientRect().width;b.dataset.busy="1";b.style.width=w+"px";b.innerHTML='<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.textContent="Copy";b.style.width="";delete b.dataset.busy},1500)})}</script>`);
 }

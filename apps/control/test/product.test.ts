@@ -34,7 +34,7 @@ test("connect, publish, claim, share, portal, domain", async () => {
       const params = new URLSearchParams();
       for (const [k, v] of Object.entries(opts.form ?? {})) for (const x of ([] as string[]).concat(v)) params.append(k, x);
       const body = opts.form ? params.toString() : undefined;
-      const req = request({ host: "127.0.0.1", port, method, path, headers: { host, ...(opts.cookie ? { cookie: opts.cookie } : {}), ...(body ? { "content-type": "application/x-www-form-urlencoded", "content-length": Buffer.byteLength(body) } : {}), ...(opts.origin ? { origin: opts.origin } : {}) } }, r => {
+      const req = request({ host: "127.0.0.1", port, method, path, headers: { host, accept: "text/html,application/xhtml+xml,*/*;q=0.8", ...(opts.cookie ? { cookie: opts.cookie } : {}), ...(body ? { "content-type": "application/x-www-form-urlencoded", "content-length": Buffer.byteLength(body) } : {}), ...(opts.origin ? { origin: opts.origin } : {}) } }, r => {
         let d = ""; r.setEncoding("utf8"); r.on("data", c => d += c); r.on("end", () => resolve({ status: r.statusCode!, headers: r.headers, body: d }));
       });
       req.on("error", reject); if (body) req.write(body); req.end();

@@ -41,7 +41,7 @@ ol{margin:14px 0 0;padding:0 0 0 20px;color:var(--ink2)}ol li{margin:0 0 6px;pad
 .drop{margin:14px 0 0;border:1.5px dashed var(--line2);border-radius:12px;padding:26px;text-align:center;color:var(--muted);transition:border-color .15s,background .15s}
 .drop.on{border-color:var(--accent);background:#f4f6ff}
 .note{font-size:13px;color:var(--muted);margin:10px 0 0}
-footer{max-width:760px;margin:0 auto;padding:0 20px 40px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer .legal a{color:var(--muted)}footer{max-width:760px;margin:0 auto;padding:0 20px 40px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @media (max-width:560px){nav{padding:0 16px}main{padding:16px 16px 64px}section{padding:18px}.box pre{font:13px/1.5 Geist,sans-serif}.box.stack{flex-direction:column;align-items:stretch;padding:12px}.box.stack .btn{width:100%}.lead{font-size:16px}}
 `;
 
@@ -61,6 +61,8 @@ function jsonLd(connectorUrl: string, prompt: string): string {
 /** The same guide as plain Markdown, for agents and anyone reading without a browser. */
 export function startMarkdown(connectorUrl: string): string {
   const site = connectorUrl.replace(/\/mcp$/, "");
+  const host = site.replace(/^https?:\/\//, "");
+  const PUBLISH_LIMITS = "up to 5 MB and 100 files per publish, 10 publishes an hour from one address";
   const prompt = publishPrompt(connectorUrl);
   return `# Herkness: publish what you built in Claude
 
@@ -90,6 +92,32 @@ Claude replies with the live link. Later, "update my Herkness link" publishes a 
 - Call publish with each file's path and sha256 and no content. It replies with one upload command per file. Run them, then call publish again with the same arguments.
 - If an upload command is blocked (your sandbox can't reach ${site.replace(/^https?:\/\//, "")}) or you can't run commands, call publish again with each file's exact text in content.
 - Show the user the reply as it is: its first line is the live link.
+
+## Publish without the connector (agents and scripts)
+
+If the connector isn't set up, POST the files to ${site}/publish. No account or key is needed.
+
+\`\`\`
+curl -s ${site}/publish -H "content-type: text/html" --data-binary @index.html
+\`\`\`
+
+Several files (a built app, or an HTML page with its scripts and images):
+
+\`\`\`
+curl -s ${site}/publish -F "file=@index.html" -F "file=@app.js" -F "file=@style.css"
+\`\`\`
+
+Or JSON:
+
+\`\`\`
+curl -s ${site}/publish -H "content-type: application/json" -H "accept: application/json" \\
+  -d '{"title":"Q4 dashboard","files":[{"path":"index.html","content":"<!doctype html>..."}]}'
+\`\`\`
+
+- The reply is plain text by default: its first line is the live link (LIVE: ...). Ask for JSON with "accept: application/json" to get link, claim_url, manage_url and expires_at.
+- Give the person the live link and the claim link. Links published without an account stop working after 7 days unless they're claimed with an email (no password).
+- Limits: ${PUBLISH_LIMITS}.
+- If your sandbox can't reach ${host}, tell the person to drop the file on ${site}/start instead.
 
 ## If something gets in the way
 
@@ -152,14 +180,18 @@ export function startHtml(connectorUrl: string): string {
 <div class="qa" id="update"><h3>How do I update something I published?</h3>
 <p>In the same chat, ask Claude to update your Herkness link. The new version goes live at the same address.</p></div>
 <div class="qa" id="drop"><h3>Can I publish without Claude?</h3>
-<p>Yes. Download your artifact as an HTML file and drop it here.</p>
+<p>Yes. Download your artifact as an HTML file and drop it here. Links published this way stop working after 7 days unless you claim them with your email.</p>
 <form id="up" method="post" action="/publish"><div class="drop" id="zone">Drop an .html file here, or <button class="btn light" type="button" id="pick" style="height:32px;margin-left:6px">choose a file</button></div>
 <input type="file" id="file" accept=".html,.htm,text/html" hidden><textarea name="html" id="html" hidden></textarea><input type="hidden" name="filename" id="fname"></form></div>
+<div class="qa" id="agents"><h3>Can an agent publish without the connector?</h3>
+<p>Yes. Agents and scripts can send the file straight to us, no account or key needed. The reply starts with the live link and includes a claim link.</p>
+<div class="box stack"><pre>curl -s https://${e(site)}/publish -H "content-type: text/html" --data-binary @index.html</pre><button class="btn" type="button" data-copy="curl -s https://${e(site)}/publish -H &quot;content-type: text/html&quot; --data-binary @index.html">Copy</button></div>
+<p class="note">More options (several files, JSON) are in the <a href="/start.md">plain-text guide</a>. Up to 5 MB and 10 publishes an hour from one address.</p></div>
 </section>
 </main>
-<footer><span>For AI agents: this guide as plain text is at <a href="/start.md">/start.md</a></span><a href="/" class="logo" style="font-size:15px">Herkness<span>.</span></a></footer>
+<footer><span>For AI agents: this guide as plain text is at <a href="/start.md">/start.md</a></span><span class="legal"><a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a></span></footer>
 <script>
-document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o},1500)})});
+document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b||b.dataset.busy)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.innerHTML,w=b.getBoundingClientRect().width;b.dataset.busy="1";b.style.justifyContent="center";var ck='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3.5 8.5l3 3 6-7"/></svg>';b.innerHTML="Copied "+ck;b.style.gap="6px";if(b.getBoundingClientRect().width>w+.5)b.innerHTML=ck;b.style.width=w+"px";setTimeout(function(){b.innerHTML=o;b.style.width="";b.style.gap="";b.style.justifyContent="";delete b.dataset.busy},1500)})});
 (function(){var f=document.getElementById("file"),z=document.getElementById("zone");document.getElementById("pick").onclick=function(){f.click()};
 function go(file){if(!file||!/\\.html?$/i.test(file.name))return;var r=new FileReader();r.onload=function(){document.getElementById("html").value=r.result;document.getElementById("fname").value=file.name;document.getElementById("up").submit()};r.readAsText(file)}
 f.onchange=function(){go(f.files[0])};

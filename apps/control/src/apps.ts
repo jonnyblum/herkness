@@ -58,10 +58,10 @@ function wrapperCsp(): string {
 }
 
 /** A full-viewport sandboxed frame; the URL fragment is passed through (e.g. #update deep links). */
-export function artifactWrapper(title: string, src: string, lp?: LinkPreview): string {
+export function artifactWrapper(title: string, src: string, lp?: LinkPreview, badgeHref?: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)}</title>${previewTags(title, lp)}
-<style>html,body{margin:0;height:100%;background:#fff}iframe{display:block;border:0;width:100%;height:100%}</style></head>
-<body><iframe id="a" title="${e(title)}" sandbox="${SANDBOX}" src="${e(src)}"></iframe>
+<style>html,body{margin:0;height:100%;background:#fff}iframe{display:block;border:0;width:100%;height:100%}.hk{position:fixed;right:12px;bottom:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:rgba(255,255,255,.94);box-shadow:0 0 0 1px rgba(0,0,0,.08),0 4px 14px -6px rgba(0,0,0,.25);font:500 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#3a3a3f;text-decoration:none}.hk i{width:6px;height:6px;border-radius:50%;background:#4a87ec}</style></head>
+<body>${badgeHref ? `<a class="hk" href="${e(badgeHref)}" target="_blank" rel="noopener">Published with Herkness<i></i></a>` : ""}<iframe id="a" title="${e(title)}" sandbox="${SANDBOX}" src="${e(src)}"></iframe>
 <script>(function(){var f=document.getElementById("a");if(location.hash)f.src=f.getAttribute("src")+location.hash;addEventListener("hashchange",function(){f.src=f.getAttribute("src")+location.hash})})()</script>
 </body></html>`;
 }
@@ -139,6 +139,10 @@ export function createAppsHandlers(ctx: AppsContext) {
       const sp = target.row.space_id ? accounts.getSpace(target.row.space_id) : undefined;
       return { url: origin + base, image: shot ? `${origin}${base}__preview.png` : undefined, site: sp?.name ?? "herkness", description: sp ? `${sp.name} · on herkness` : "On herkness" };
     };
+    // Published without an account and never claimed: the link stops working after its expiry.
+    const unclaimed = accounts.unclaimedUntil(target.row.space_id);
+    if (unclaimed && unclaimed < Date.now())
+      return page(410, res, "Link expired", `<h1>This link has expired</h1><p>It was published without an account and wasn't claimed within 7 days. If it's yours, publish it again and claim it with your email to keep it.</p><a class="btn" href="${e(ctx.controlOrigin)}/start">Publish again</a>`);
     if (isPreview) {
       const pub = target.kind === "project" ? (target.row.visibility === "public" ? target.row : undefined)
         : (target.row.visibility === "public" ? tilesOf(target.row).find(p => p.visibility === "public" && p.live_deployment_id) : undefined);
@@ -156,7 +160,7 @@ export function createAppsHandlers(ctx: AppsContext) {
         return page(403, res, "No access", `<h1>No access</h1><p>${e(viewer.email ?? "This account")} can't open ${e(p.name)}. Ask the person who shared it to add you.</p><form method="post" action="/__al/logout"><button>Use a different email</button></form>`);
       }
       if (!p.live_deployment_id) return page(503, res, p.name, `<h1>${e(p.name)}</h1><p>This hasn't been published yet.</p>`);
-      res.writeHead(200, { ...WRAP_HEADERS, "content-security-policy": wrapperCsp() }).end(artifactWrapper(p.name, signContentPath(key, p.live_deployment_id), p.visibility === "public" ? linkPreview(p.name, shotOf(p)) : undefined));
+      res.writeHead(200, { ...WRAP_HEADERS, "content-security-policy": wrapperCsp() }).end(artifactWrapper(p.name, signContentPath(key, p.live_deployment_id), p.visibility === "public" ? linkPreview(p.name, shotOf(p)) : undefined, unclaimed ? `${ctx.controlOrigin}/start` : undefined));
       return;
     }
 

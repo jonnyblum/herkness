@@ -48,7 +48,7 @@ type ImportMeta = {
   artifact_url?: string; artifact_slug?: string; artifact_version?: string; title?: string; project?: string;
   visibility?: Visibility; context?: string; declaration?: unknown;
 };
-type FileIn = { path: string; bytes: Uint8Array; contentType?: string };
+export type FileIn = { path: string; bytes: Uint8Array; contentType?: string };
 
 const VIS_WORDS: Record<Visibility, string> = {
   private: "only you", people: "specific people", team: "a team", company: "your whole company", public: "anyone with the link",

@@ -79,6 +79,7 @@ CREATE TABLE IF NOT EXISTS oauth_tokens (
 );
 CREATE TABLE IF NOT EXISTS path_aliases (space_id TEXT NOT NULL, path TEXT NOT NULL, kind TEXT NOT NULL, target_id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (space_id, path));
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS unclaimed_spaces (space_id TEXT PRIMARY KEY, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS usage (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, kind TEXT NOT NULL, qty INTEGER NOT NULL, at TEXT NOT NULL, detail_json TEXT
 );
@@ -170,6 +171,8 @@ export class Accounts {
     const anon = this.getUser(anonUserId);
     if (!anon) throw new Error("Unknown user.");
     if (anon.email) return anon;
+    // Claimed: its links no longer expire.
+    this.db.prepare("DELETE FROM unclaimed_spaces WHERE space_id IN (SELECT space_id FROM memberships WHERE user_id = ?)").run(anonUserId);
     const existing = this.userByEmail(e);
     this.db.exec("BEGIN");
     try {
@@ -491,6 +494,14 @@ export class Accounts {
   }
 
   // ---------- claim links (the "your space" link in a publish reply) ----------
+  /** Spaces made by publishing without an account (web or agent): links stop working at expiresAt unless claimed. */
+  markUnclaimed(spaceId: string, expiresAt: number): void {
+    this.db.prepare("INSERT OR REPLACE INTO unclaimed_spaces VALUES (?, ?)").run(spaceId, expiresAt);
+  }
+  unclaimedUntil(spaceId: string | null | undefined): number | undefined {
+    if (!spaceId) return undefined;
+    return (this.db.prepare("SELECT expires_at FROM unclaimed_spaces WHERE space_id = ?").get(spaceId) as { expires_at: number } | undefined)?.expires_at;
+  }
   createClaimToken(userId: string, ttlMs = 30 * 24 * 3600 * 1000): string {
     const t = newToken();
     this.db.prepare("INSERT INTO claim_tokens VALUES (?,?,?,?)").run(hashToken(t), userId, Date.now(), Date.now() + ttlMs);
