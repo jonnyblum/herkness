@@ -23,6 +23,7 @@ import { Store, type ProjectRow } from "../../../packages/core/src/store.ts";
 import { Accounts, VISIBILITIES, type Portal, type User, type Visibility, type Role, type Space } from "../../../packages/core/src/accounts.ts";
 import { buildMcpServer, type PendingUpload, publishFiles } from "./mcp.ts";
 import { page as brandPage, escapeHtml } from "./auth.ts";
+import { startHtml, startMarkdown } from "./start.ts";
 import { makeMailer, type Mailer, currentUser, requestLink, completeSignIn, signOut, loginPage, normalizeEmail, safeReturn, startSession, page as smallPage } from "./auth.ts";
 import { createOAuth } from "./oauth.ts";
 import { createAppsHandlers } from "./apps.ts";
@@ -180,8 +181,14 @@ export function createControlServer(cfg: ControlConfig) {
       if (legacy) { if (!keyOk(legacy[1], cfg.connectorKey) || !owner) { res.writeHead(404).end(); return; } user = accounts.getUser(owner.user.id); }
       else user = oauth.bearerUser(req);
       // Someone opened the connector address in a browser: show how to add it, instead of a bare 401.
-      if (!legacy && !user && req.method === "GET" && /text\/html/.test(String(req.headers.accept ?? ""))) { html(res, 200, connectorHelpPage(`${controlOrigin}/mcp`)); return; }
-      if (!user) { res.writeHead(401, { "www-authenticate": oauth.challenge, "content-type": "application/json" }).end(JSON.stringify({ error: "unauthorized" })); return; }
+      // Someone (or an agent) fetched the connector address directly: explain it. MCP clients ask for
+      // text/event-stream or POST, and still get the 401 that starts sign-in.
+      const accept = String(req.headers.accept ?? "");
+      if (!legacy && !user && req.method === "GET" && !/text\/event-stream/.test(accept)) {
+        if (/text\/html/.test(accept) && !/^text\/markdown/.test(accept)) { html(res, 200, connectorHelpPage(`${controlOrigin}/mcp`)); return; }
+        res.writeHead(200, { "content-type": "text/markdown; charset=utf-8", "cache-control": "public, max-age=300" }).end(startMarkdown(`${controlOrigin}/mcp`)); return;
+      }
+      if (!user) { res.writeHead(401, { "www-authenticate": oauth.challenge, "content-type": "application/json" }).end(JSON.stringify({ error: "unauthorized", error_description: `This is the Herkness MCP connector. Add ${controlOrigin}/mcp as a custom connector in Claude (Settings → Connectors). Setup help: ${controlOrigin}/start.md` })); return; }
       if (req.method !== "POST") { res.writeHead(405, { allow: "POST" }).end(); return; }
       const body = JSON.parse((await readBody(req)).toString("utf8") || "null");
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
@@ -214,6 +221,13 @@ export function createControlServer(cfg: ControlConfig) {
     const signedIn = userOn(req, controlHost);
     if (await authRoutes(req, res, url, controlHost, () => "herkness", () => true, { productSignup: true, claimUser: signedIn, clean: true })) return;
 
+    if (req.method === "GET" && (path === "/start.md" || path === "/llms.txt" || ((path === "/start" || path === "/start/") && /^text\/(markdown|plain)/.test(String(req.headers.accept ?? ""))))) {
+      const md = path === "/llms.txt"
+        ? `# Herkness\n\n> Publish what you build in Claude as a production app at a real link: sign-in, security, your domain, your brand.\n\n- [Setup guide](${controlOrigin}/start.md): add the connector, publish, and fixes for common problems\n- MCP connector: ${controlOrigin}/mcp (streamable HTTP, OAuth 2.1 with dynamic client registration)\n`
+        : startMarkdown(`${controlOrigin}/mcp`);
+      res.writeHead(200, { "content-type": `${path === "/llms.txt" ? "text/plain" : "text/markdown"}; charset=utf-8`, "cache-control": "public, max-age=300" }).end(md); return;
+    }
+    if ((path === "/start" || path === "/start/") && req.method === "GET") { html(res, 200, startHtml(`${controlOrigin}/mcp`)); return; }
     if (path === "/" && req.method === "GET") { if (signedIn && !url.searchParams.has("home")) return redirect(res, "/s"); html(res, 200, landingHtml(`${controlOrigin}/mcp`)); return; }
     if (path === "/console" || path.startsWith("/console/")) return redirect(res, "/s");
 
@@ -516,13 +530,14 @@ function connectorHelpPage(connector: string): string {
   const step = (n: number, t: string) => `<li style="display:flex;gap:12px;margin:0 0 12px"><b style="flex:none;width:22px;height:22px;border-radius:50%;background:#f1f1f4;display:grid;place-items:center;font-size:12px">${n}</b><span>${t}</span></li>`;
   return brandPage("Add Herkness to Claude", `<h1>This is the Herkness connector</h1>
 <p>It's an address for Claude, not a page to visit. Add it once and Claude can publish what you build.</p>
-<div style="display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid #e3e3e8;border-radius:12px;background:#fff;margin:0 0 18px"><code style="flex:1;font:14px ui-monospace,monospace">${escapeHtml(short)}</code><button type="button" id="cp" data-v="${escapeHtml(connector)}" style="width:auto;height:36px;margin:0;padding:0 14px;border-radius:9px;font-size:14px">Copy</button></div>
+<div style="display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid #e3e3e8;border-radius:12px;background:#fff;margin:0 0 18px"><code style="flex:1;min-width:0;white-space:nowrap;font:12px ui-monospace,monospace">${escapeHtml(connector)}</code><button type="button" id="cp" data-v="${escapeHtml(connector)}" style="width:auto;height:36px;margin:0;padding:0 14px;border-radius:9px;font-size:14px">Copy</button></div>
 <ol style="list-style:none;padding:0;margin:0 0 6px;color:#3a3a3f;font-size:14px">
 ${step(1, "In Claude, open <b>Settings → Connectors</b>.")}
 ${step(2, "Choose <b>Add custom connector</b>, name it <b>Herkness</b> and paste the address.")}
 ${step(3, "Click <b>Connect</b>. No account needed.")}
 ${step(4, "In the chat where you built something, say <b>“publish this with Herkness”</b>.")}
 </ol>
-<p class="muted" style="margin:0">On a company Claude account, only an admin can add connectors. Send them this page.</p>
+<p class="muted" style="margin:0 0 8px">For AI agents: the full guide as plain text is at <a href="/start.md">/start.md</a>.</p>
+<p class="muted" style="margin:0">On a company Claude account, only an admin can add connectors. <a href="/start#company">What to send them</a> · <a href="/start">More help</a></p>
 <script>document.getElementById("cp").onclick=function(){var b=this;navigator.clipboard.writeText(b.dataset.v).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1500)})}</script>`);
 }

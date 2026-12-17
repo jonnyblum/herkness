@@ -180,13 +180,20 @@ function portalBrowser(): string {
   </div></div>`;
 }
 
+/** The one message people paste into the chat where they built something. */
+export function publishPrompt(connectorUrl: string): string {
+  const short = connectorUrl.replace(/^https?:\/\//, "");
+  return `Use ${short} to publish this artifact and reply with the live link.\nNot set up yet? Send me to ${short.replace(/\/mcp$/, "")}/start.`;
+}
+
 export function landingHtml(connectorUrl: string): string {
   const short = connectorUrl.replace(/^https?:\/\//, "");
-  const prompt = `Use ${short} to publish this artifact and reply with the live link.\nNo herkness tools yet? Tell me to add ${short} under Settings → Connectors.`;
+  const prompt = publishPrompt(connectorUrl);
   const promptView = e(prompt).replace(e(short), `<em>${e(short)}</em>`).replace("\n", ' <br class="nl">');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Herkness · Anyone can push to prod</title>
 <meta name="description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same.">
+<link rel="alternate" type="text/markdown" href="/start.md" title="Setup guide (Markdown)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0c'/%3E%3Crect x='12' y='12' width='8' height='8' rx='2' fill='%233b5bfd'/%3E%3C/svg%3E">
 <style>${CSS}</style></head><body>
 
@@ -198,7 +205,7 @@ export function landingHtml(connectorUrl: string): string {
   <h1>Anyone can<br>push to prod.</h1>
   <p class="sub">Turn what you built into a production-grade app in one click: sign-in, security, your domain and your brand.</p>
   <div class="prompt"><div class="bar"><span>Paste into the chat where you built it</span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
-  <p class="fine">First time? Add the connector in Claude → Settings → Connectors: <code>${e(connectorUrl.replace(/^https?:\/\//, ""))}</code> <button type="button" data-copy="${e(connectorUrl)}">Copy</button><span class="drop"> · or <button type="button" id="pick">drop an HTML file</button></span></p>
+  <p class="fine">First time? Add the connector in Claude → Settings → Connectors: <code>${e(connectorUrl.replace(/^https?:\/\//, ""))}</code> <button type="button" data-copy="${e(connectorUrl)}">Copy</button><span class="drop"> · or <button type="button" id="pick">drop an HTML file</button></span> · <a href="/start" style="text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;color:var(--ink2)">Setup help</a></p>
   <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
 </div></header>
 

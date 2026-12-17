@@ -92,7 +92,7 @@ export function createOAuth(ctx: OAuthContext) {
       const user = ctx.currentUser(req);
       const hidden = Object.entries(p).map(([k, v]) => `<input type="hidden" name="${k}" value="${e(v)}">`).join("");
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'" })
-        .end(page("Connect herkness", `<h1>Connect herkness${client?.name ? ` to ${e(client.name)}` : ""}</h1>
+        .end(page("Connect Herkness", `<h1>Connect Herkness${client?.name ? ` to ${e(client.name)}` : ""}</h1>
 <p>Publish anything you make in Claude to a real link, in one message.</p>
 <form method="post" action="/oauth/authorize">${hidden}<button type="submit">Connect</button></form>
 <p class="muted" style="margin-top:14px">${user?.email ? `Connecting as ${e(user.email)}.` : "No account needed. You can claim your space with an email any time."}</p>`));

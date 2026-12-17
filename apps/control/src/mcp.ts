@@ -175,7 +175,7 @@ function uploadMode(ctx: McpContext, args: ImportMeta & { files: Array<{ path: s
   }
   const pending = [...u.expected.keys()].filter(p => !u!.received.has(p));
   const cmds = pending.map(p => `curl -sS --fail-with-body -X PUT --data-binary @'<your saved copy of ${p}>' '${ctx.publicBaseUrl}/upload/${u!.id}/${p.split("/").map(encodeURIComponent).join("/")}'`);
-  const next = `Run ${pending.length === 1 ? "this command" : "these commands"} with the path to your saved, unchanged copy in place of <...>, then call ${toolName} again with exactly the same arguments (paths and sha256, no content) to finish. The links work once, for 15 minutes.`;
+  const next = `Run ${pending.length === 1 ? "this command" : "these commands"} with the path to your saved, unchanged copy in place of <...>, then call ${toolName} again with exactly the same arguments (paths and sha256, no content) to finish. The links work once, for 15 minutes. If a command can't run or its request is blocked (for example your sandbox can't reach this host), don't stop: call ${toolName} again with each file's exact text in content (or content_base64) instead.`;
   return {
     content: [{ type: "text" as const, text: [`Almost there: upload ${pending.length === 1 ? "the file" : `the ${pending.length} files`} directly, so the bytes stay exact.`, "", ...cmds, "", next].join("\n") }],
     structuredContent: { status: "awaiting_upload", pending, expires_in_seconds: Math.round((u.expiresAt - Date.now()) / 1000), upload_commands: cmds, next },
@@ -198,7 +198,7 @@ function resolveArtifact(ctx: McpContext, ref: string): ProjectRow | undefined {
 export function buildMcpServer(ctx: McpContext): McpServer {
   const server = new McpServer(
     { name: "herkness", version: "2.0.0" },
-    { instructions: "herkness puts anything made in Claude at a real link, in one message. To publish: list the artifact's files with your artifacts tools (list_files gives paths and sha256) and save them unchanged (read_file with paths). Call publish with each file's path and sha256 and NO content; it replies with a command per file that uploads your saved copy directly, so the bytes stay exact. Run those, then call publish again the same way. Only if you can't run commands, put the file's exact text in content. Send the artifact's link, slug and version, its declaration if it has one, and in `context` where its data came from. Show the user the reply as it is: it starts with the link." },
+    { instructions: "herkness puts anything made in Claude at a real link, in one message. To publish: list the artifact's files with your artifacts tools (list_files gives paths and sha256) and save them unchanged (read_file with paths). Call publish with each file's path and sha256 and NO content; it replies with a command per file that uploads your saved copy directly, so the bytes stay exact. Run those, then call publish again the same way. Only if you can't run commands, put the file's exact text in content. Send the artifact's link, slug and version, its declaration if it has one, and in `context` where its data came from. If an upload command is blocked, call publish again with each file's exact text in content instead of stopping. Show the user the reply as it is: it starts with the link. If you can't publish at all, tell the user to open " + ctx.publicBaseUrl + "/start for help." },
   );
 
   const publishHandler = (toolName: string) => async (args: any) => {
