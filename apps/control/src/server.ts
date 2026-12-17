@@ -261,7 +261,7 @@ export function createControlServer(cfg: ControlConfig) {
       // text/event-stream or POST, and still get the 401 that starts sign-in.
       const accept = String(req.headers.accept ?? "");
       if (!legacy && !user && req.method === "GET" && !/text\/event-stream/.test(accept)) {
-        if (/text\/html/.test(accept) && !/^text\/markdown/.test(accept)) { html(res, 200, connectorHelpPage(`${controlOrigin}/mcp`)); return; }
+        if (/text\/html/.test(accept) && !/^text\/markdown/.test(accept)) return redirect(res, "/start#add");
         res.writeHead(200, { "content-type": "text/markdown; charset=utf-8", "cache-control": "public, max-age=300" }).end(startMarkdown(`${controlOrigin}/mcp`)); return;
       }
       if (!user) { res.writeHead(401, { "www-authenticate": oauth.challenge, "content-type": "application/json" }).end(JSON.stringify({ error: "unauthorized", error_description: `This is the Herkness MCP connector. Add ${controlOrigin}/mcp as a custom connector in Claude (Settings → Connectors). Setup help: ${controlOrigin}/start.md` })); return; }
@@ -638,21 +638,4 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   setInterval(() => { domains.refreshPending().catch(() => {}); }, 120_000).unref();
 }
 
-/** What a person sees if they open the connector address in a browser. */
-function connectorHelpPage(connector: string): string {
-  const k = (t: string) => `<span class="k">${t}</span>`;
-  const short = connector.replace(/^https?:\/\//, "");
-  // The address sits inside step 2 as a small pill with a copy icon, so the steps read straight through.
-  const addr = `<span class="addr"><code>${escapeHtml(short)}</code><button type="button" data-v="${escapeHtml(connector)}" aria-label="Copy the connector address" title="Copy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.5v-.2A1.8 1.8 0 008.7 1.5H3.3A1.8 1.8 0 001.5 3.3v5.4a1.8 1.8 0 001.8 1.8h.2"/></svg></button></span>`;
-  return brandPage("Add Herkness to Claude", `<h1>Add Herkness to Claude</h1>
-<p>This address is for Claude, not your browser. Add it once and Claude can publish what you build.</p>
-<ol class="steps">
-<li>In Claude, open ${k("Settings")} → ${k("Connectors")}.</li>
-<li>Choose ${k("Add custom connector")}, name it Herkness and paste this URL: ${addr}</li>
-<li>Click ${k("Connect")}, then ${k("Connect")} again on the Herkness page. No account needed.</li>
-<li>In the chat where you built something, ask Claude to publish it with Herkness.</li>
-</ol>
-<div class="notes"><p>Company account? Only an admin can add connectors. <a href="/start#company">What to send them</a></p><p>Need help? <a href="/start">Setup guide</a> · For AI agents: <a href="/start.md">/start.md</a></p></div>
-<script>document.addEventListener("click",function(ev){var b=ev.target.closest(".addr button");if(!b||b.dataset.busy)return;navigator.clipboard.writeText(b.getAttribute("data-v")).then(function(){var o=b.innerHTML;b.dataset.busy="1";b.classList.add("ok");b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.innerHTML=o;b.classList.remove("ok");delete b.dataset.busy},1500)})});</script>`);
-}
 
