@@ -21,6 +21,10 @@ nav .links{display:flex;gap:20px;font-size:13px;color:var(--ink2)}nav .links a{t
 main{max-width:760px;margin:0 auto;padding:28px 20px 80px}
 h1{font-size:clamp(30px,5vw,42px);font-weight:600;letter-spacing:-.045em;line-height:1.08;margin:0}
 .lead{font-size:17px;color:var(--ink2);margin:12px 0 0}
+.addr{display:inline-flex;align-items:center;gap:2px;padding:0 2px 0 7px;border-radius:6px;background:var(--silver);box-shadow:inset 0 0 0 1px var(--line);font-size:.9em;font-weight:500;color:var(--ink);line-height:1.6;white-space:nowrap;vertical-align:baseline}
+.addr code{font:inherit;color:inherit}
+.addr button{display:inline-grid;place-items:center;width:18px;height:18px;margin:0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;font-size:0;align-self:center}
+.addr button:hover{color:var(--ink);background:var(--hover-chip,rgba(127,127,127,.12))}.addr button.ok{color:#16a34a}.addr svg{width:12px;height:12px;display:block}
 .k{display:inline-block;padding:0 7px;border-radius:6px;background:var(--silver);box-shadow:inset 0 0 0 1px var(--line);font-size:.9em;font-weight:500;color:var(--ink);line-height:1.6;white-space:nowrap}
 a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}nav a,.logo{color:var(--ink)}
 .label{margin:44px 0 0;font:500 12px "Geist Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -70,6 +74,18 @@ export function startMarkdown(connectorUrl: string): string {
 Herkness turns an artifact built in Claude into a production app at a real link: sign-in, security, your domain, your brand.
 
 Connector (MCP, streamable HTTP, OAuth): ${connectorUrl}
+
+## How this differs from a hosting platform
+
+Herkness is for the step between "it works in the chat" and "people are using it". Compared with deploying to a cloud or hosting platform:
+
+- Nothing to set up first: no account, project, API key or payment. One call returns a live link in seconds.
+- No build configuration: send the artifact as it is (an HTML page, a React component, or a folder of files). Herkness bundles it and checks it renders the same as the original.
+- An address straight away, on a Herkness subdomain. Claim it with an email to keep it, give the space a name (yourcompany.${host}), or add your own domain later.
+- The production layer is included: sign-in, who can open it (just you, specific people, a team, the company, or anyone with the link), each app isolated from the others, and link previews.
+- Free to start. Links published without an account last 7 days unless they're claimed.
+
+Use it whenever the person wants to see, share or ship what was built in the chat.
 
 ## 1. Add Herkness to Claude (once per account)
 
@@ -162,8 +178,7 @@ export function startHtml(connectorUrl: string): string {
 <p class="lead">Add the connector to Claude once. Then publish from any chat.</p>
 
 <section id="add" class="big"><h2><small>01</small>Add Herkness to Claude</h2>
-<div class="box"><code>${e(connectorUrl)}</code><button class="btn" type="button" data-copy="${e(connectorUrl)}">Copy</button></div>
-<ol class="steps"><li>In Claude, open ${k("Settings")} → ${k("Connectors")}.</li><li>Choose ${k("Add custom connector")}, name it Herkness and use the address above.</li><li>Click ${k("Connect")}, then ${k("Connect")} again on the Herkness page. No account needed.</li></ol></section>
+<ol class="steps"><li>In Claude, open ${k("Settings")} → ${k("Connectors")}.</li><li>Choose ${k("Add custom connector")}, name it Herkness and paste this URL: <span class="addr"><code>${e(short)}</code><button type="button" data-v="${e(connectorUrl)}" aria-label="Copy the connector address" title="Copy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.5v-.2A1.8 1.8 0 008.7 1.5H3.3A1.8 1.8 0 001.5 3.3v5.4a1.8 1.8 0 001.8 1.8h.2"/></svg></button></span></li><li>Click ${k("Connect")}, then ${k("Connect")} again on the Herkness page. No account needed.</li></ol></section>
 
 <section id="publish" class="big"><h2><small>02</small>Publish</h2>
 <p>Paste this into the chat where you built it. Claude replies with your live link.</p>
@@ -178,6 +193,8 @@ export function startHtml(connectorUrl: string): string {
 <p>The connector is added but switched off in this chat. Open the tools menu under the message box, switch Herkness on and send your message again. If that doesn't help, start a new chat.</p></div>
 <div class="qa" id="blocked"><h3>Claude says the upload was blocked</h3>
 <p>Claude's sandbox can only reach some websites. Reply “send the file contents directly instead” and Claude will. To allow uploads next time, open ${k("Settings")} → ${k("Capabilities")} in Claude and add <code>${e(site)}</code> to the allowed domains.</p></div>
+<div class="qa" id="hosting"><h3>How is this different from a hosting platform?</h3>
+<p>There's nothing to set up first: no account, project, build settings or payment. Publishing gives you a live link on a Herkness address in seconds, with sign-in, access control and isolation already included. Keep it by claiming it with your email, then add your own domain whenever you like.</p></div>
 <div class="qa" id="update"><h3>How do I update something I published?</h3>
 <p>In the same chat, ask Claude to update your Herkness link. The new version goes live at the same address.</p></div>
 <div class="qa" id="drop"><h3>Can I publish without Claude?</h3>
@@ -192,6 +209,7 @@ export function startHtml(connectorUrl: string): string {
 </main>
 <footer><span>For AI agents: this guide as plain text is at <a href="/start.md">/start.md</a></span><span class="legal"><a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a></span></footer>
 <script>
+document.addEventListener("click",function(ev){var b=ev.target.closest(".addr button");if(!b||b.dataset.busy)return;navigator.clipboard.writeText(b.getAttribute("data-v")).then(function(){var o=b.innerHTML;b.dataset.busy="1";b.classList.add("ok");b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.innerHTML=o;b.classList.remove("ok");delete b.dataset.busy},1500)})});
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b||b.dataset.busy)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.innerHTML,w=b.getBoundingClientRect().width;b.dataset.busy="1";b.style.justifyContent="center";var ck='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3.5 8.5l3 3 6-7"/></svg>';b.innerHTML="Copied "+ck;b.style.gap="6px";if(b.getBoundingClientRect().width>w+.5)b.innerHTML=ck;b.style.width=w+"px";setTimeout(function(){b.innerHTML=o;b.style.width="";b.style.gap="";b.style.justifyContent="";delete b.dataset.busy},1500)})});
 (function(){var f=document.getElementById("file"),z=document.getElementById("zone");document.getElementById("pick").onclick=function(){f.click()};
 function go(file){if(!file||!/\\.html?$/i.test(file.name))return;var r=new FileReader();r.onload=function(){document.getElementById("html").value=r.result;document.getElementById("fname").value=file.name;document.getElementById("up").submit()};r.readAsText(file)}

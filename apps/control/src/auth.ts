@@ -151,6 +151,10 @@ code,.v{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em;color:var
 .steps{list-style:none;counter-reset:s;padding:0;margin:0 0 22px;color:var(--ink2);font-size:14.5px}
 .steps li{counter-increment:s;position:relative;padding:0 0 0 36px;margin:0 0 14px;line-height:1.6}.steps li:last-child{margin:0}
 .steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--ink2)}
+.addr{display:inline-flex;align-items:center;gap:2px;padding:0 2px 0 7px;border-radius:6px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--chip-line);font-size:.9em;font-weight:500;color:var(--ink);line-height:1.6;white-space:nowrap;vertical-align:baseline}
+.addr code{font:inherit;color:inherit}
+.addr button{display:inline-grid;place-items:center;width:18px;height:18px;margin:0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;font-size:0;align-self:center}
+.addr button:hover{color:var(--ink);background:var(--hover-chip,rgba(127,127,127,.12))}.addr button.ok{color:#16a34a}.addr svg{width:12px;height:12px;display:block}
 .field{display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);margin:0 0 24px}
 .field code{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 .field button{width:auto;height:36px;margin:0;padding:0 14px;border-radius:9px;font-size:14px}

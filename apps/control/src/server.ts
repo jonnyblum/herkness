@@ -299,7 +299,7 @@ export function createControlServer(cfg: ControlConfig) {
 
     if (req.method === "GET" && (path === "/start.md" || path === "/llms.txt" || ((path === "/start" || path === "/start/") && /^text\/(markdown|plain)/.test(String(req.headers.accept ?? ""))))) {
       const md = path === "/llms.txt"
-        ? `# Herkness\n\n> Publish what you build in Claude as a production app at a real link: sign-in, security, your domain, your brand.\n\n- [Setup guide](${controlOrigin}/start.md): add the connector, publish, and fixes for common problems\n- MCP connector: ${controlOrigin}/mcp (streamable HTTP, OAuth 2.1 with dynamic client registration)\n- No connector? POST the files to ${controlOrigin}/publish (raw HTML, multipart or JSON; no key needed). Details in the setup guide.\n`
+        ? `# Herkness\n\n> Publish what you build in Claude as a production app at a real link: sign-in, security, your domain, your brand.\n\nUnlike a hosting platform there is nothing to set up first: no account, API key, build config or payment. One call returns a live link on a Herkness subdomain in seconds; claim it later to keep it, name the space, or add your own domain.\n\n- [Setup guide](${controlOrigin}/start.md): add the connector, publish, and fixes for common problems\n- MCP connector: ${controlOrigin}/mcp (streamable HTTP, OAuth 2.1 with dynamic client registration)\n- No connector? POST the files to ${controlOrigin}/publish (raw HTML, multipart or JSON; no key needed). Details in the setup guide.\n`
         : startMarkdown(`${controlOrigin}/mcp`);
       res.writeHead(200, { "content-type": `${path === "/llms.txt" ? "text/plain" : "text/markdown"}; charset=utf-8`, "cache-control": "public, max-age=300" }).end(md); return;
     }
@@ -641,15 +641,18 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
 /** What a person sees if they open the connector address in a browser. */
 function connectorHelpPage(connector: string): string {
   const k = (t: string) => `<span class="k">${t}</span>`;
+  const short = connector.replace(/^https?:\/\//, "");
+  // The address sits inside step 2 as a small pill with a copy icon, so the steps read straight through.
+  const addr = `<span class="addr"><code>${escapeHtml(short)}</code><button type="button" data-v="${escapeHtml(connector)}" aria-label="Copy the connector address" title="Copy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.5v-.2A1.8 1.8 0 008.7 1.5H3.3A1.8 1.8 0 001.5 3.3v5.4a1.8 1.8 0 001.8 1.8h.2"/></svg></button></span>`;
   return brandPage("Add Herkness to Claude", `<h1>Add Herkness to Claude</h1>
 <p>This address is for Claude, not your browser. Add it once and Claude can publish what you build.</p>
-<div class="field"><code>${escapeHtml(connector)}</code><button type="button" id="cp" data-v="${escapeHtml(connector)}">Copy</button></div>
 <ol class="steps">
 <li>In Claude, open ${k("Settings")} → ${k("Connectors")}.</li>
-<li>Choose ${k("Add custom connector")}, name it Herkness and use the address above.</li>
+<li>Choose ${k("Add custom connector")}, name it Herkness and paste this URL: ${addr}</li>
 <li>Click ${k("Connect")}, then ${k("Connect")} again on the Herkness page. No account needed.</li>
 <li>In the chat where you built something, ask Claude to publish it with Herkness.</li>
 </ol>
 <div class="notes"><p>Company account? Only an admin can add connectors. <a href="/start#company">What to send them</a></p><p>Need help? <a href="/start">Setup guide</a> · For AI agents: <a href="/start.md">/start.md</a></p></div>
-<script>document.getElementById("cp").onclick=function(){var b=this;if(b.dataset.busy)return;navigator.clipboard.writeText(b.dataset.v).then(function(){var w=b.getBoundingClientRect().width;b.dataset.busy="1";b.style.width=w+"px";b.innerHTML='<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.textContent="Copy";b.style.width="";delete b.dataset.busy},1500)})}</script>`);
+<script>document.addEventListener("click",function(ev){var b=ev.target.closest(".addr button");if(!b||b.dataset.busy)return;navigator.clipboard.writeText(b.getAttribute("data-v")).then(function(){var o=b.innerHTML;b.dataset.busy="1";b.classList.add("ok");b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.innerHTML=o;b.classList.remove("ok");delete b.dataset.busy},1500)})});</script>`);
 }
+

@@ -223,7 +223,7 @@ ${opts.notice ? `<div class="keep">${keepNoticeHtml(opts.notice, c => `<a href="
 <header class="hero"><div class="wrap">
   <span class="chip"><b></b>Build anywhere. Host in one place.</span>
   <h1>Anyone can<br>push to prod.</h1>
-  <p class="sub">Turn what you’re building into a <span class="nw">production-grade app in one click.</span><br>Sign-in, security, your domain, your brand.</p>
+  <p class="sub">Turn what you’re building into a <span class="nw">production-grade app in seconds.</span><br>Sign-in, security, your domain, your brand.</p>
   <div class="prompt"><div class="bar"><span>Paste into the chat where you built it</span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
   <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
 </div></header>
@@ -237,7 +237,7 @@ ${opts.notice ? `<div class="keep">${keepNoticeHtml(opts.notice, c => `<a href="
 </div></div></section>
 
 <section class="wrap"><div class="pitch">
-  <h2><b class="nw">Your artifact, as a production app.</b> <br class="mb"><span class="nw">In one click.</span></h2>
+  <h2><b class="nw">Your artifact, as a production app.</b> <br class="mb"><span class="nw">In seconds.</span></h2>
   <p>You built something that works. Herkness gives it everything it needs to be secure, compliance-ready, and shipped to your team or clients.</p>
 </div>
 <div class="feats">
