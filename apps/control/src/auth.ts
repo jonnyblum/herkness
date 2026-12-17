@@ -124,47 +124,45 @@ export function escapeHtml(s: unknown): string {
   return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 }
 
-/** A soft city skyline, drawn once: blurred behind the sign-in card. */
-const SKYLINE = (() => {
-  const heights = [38, 62, 46, 84, 52, 70, 108, 58, 44, 92, 66, 124, 72, 50, 88, 60, 140, 78, 54, 96, 64, 46, 82, 58, 112, 68, 48, 76, 56, 90, 44, 64];
-  let x = 0, rects = "";
-  for (const [i, h] of heights.entries()) {
-    const w = 26 + ((i * 7) % 3) * 8;
-    rects += `<rect x="${x}" y="${160 - h}" width="${w}" height="${h}"/>`;
-    if (h > 100) rects += `<rect x="${x + w / 2 - 1}" y="${160 - h - 18}" width="2" height="18"/>`;
-    x += w + 4;
-  }
-  return `<svg class="sky" viewBox="0 0 ${x} 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="skyg" x1="0" x2="1"><stop offset="0" stop-color="#ffb38a"/><stop offset=".5" stop-color="#c7a6ff"/><stop offset="1" stop-color="#7f9cff"/></linearGradient></defs><g fill="url(#skyg)">${rects}</g></svg>`;
-})();
-
 /** Small standalone page (sign-in, errors) in the product's visual language. */
 export function page(title: string, body: string): string {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0c'/%3E%3Crect x='12' y='12' width='8' height='8' rx='2' fill='%233b5bfd'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:Geist;font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/fonts/geist/geist-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/fonts/geist-mono/geist-mono-latin-wght-normal.woff2) format("woff2")}
 *{box-sizing:border-box}html,body{height:100%}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font:15px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#0b0b0c;-webkit-font-smoothing:antialiased;overflow-x:hidden;
-background:radial-gradient(900px 600px at 12% 6%,#ffe4d2 0,transparent 60%),radial-gradient(800px 620px at 88% 12%,#efe3ff 0,transparent 58%),radial-gradient(900px 700px at 85% 95%,#dfe7ff 0,transparent 55%),#fafafb}
-.sky{position:fixed;left:-2%;right:-2%;bottom:-6px;width:104%;height:34vh;opacity:.42;filter:blur(7px);pointer-events:none}
-main{position:relative;width:min(420px,100%);padding:34px 32px 28px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:1px solid rgba(0,0,0,.06);border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 30px 70px -30px rgba(40,40,90,.3)}
+body{margin:0;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px;font:15px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#0b0b0c;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+background:radial-gradient(1100px 760px at 38% 12%,#4c8ff0 0,transparent 62%),radial-gradient(1000px 760px at 18% 92%,#8fdcf9 0,transparent 60%),radial-gradient(900px 900px at 100% 70%,#cfe8fd 0,transparent 62%),linear-gradient(160deg,#5a9cf2 0%,#7cc4f6 55%,#b7dcfb 100%);background-attachment:fixed}
+main{position:relative;width:min(420px,100%);padding:34px 32px 28px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7);border-radius:20px;box-shadow:0 1px 2px rgba(10,40,90,.06),0 30px 70px -30px rgba(10,50,120,.35)}
 .mark{font-weight:700;font-size:19px;letter-spacing:-.055em;line-height:1;margin:0 0 26px;color:#0b0b0c}
-.mark span{color:#3b5bfd;margin-left:.04em}
+.mark span{color:#4a87ec;margin-left:.04em}
 h1{font-size:25px;font-weight:600;letter-spacing:-.035em;line-height:1.15;margin:0 0 8px}
 p{margin:0 0 20px;color:#55555c}
 input[type=email]{width:100%;height:48px;font:inherit;padding:0 14px;border:1px solid #e3e3e8;border-radius:12px;outline:none;background:#fff;transition:border-color .15s,box-shadow .15s}
 input[type=email]:focus{border-color:#3b5bfd;box-shadow:0 0 0 4px rgba(59,91,253,.12)}
 button,.btn{display:flex;align-items:center;justify-content:center;width:100%;height:48px;margin-top:10px;font:inherit;font-weight:500;border:0;border-radius:12px;background:#0b0b0c;color:#fff;cursor:pointer;text-decoration:none}
 button:hover,.btn:hover{background:#2a2a2e}
-.muted{color:#86868b;font-size:13px}a{color:#0b0b0c}
+.muted{color:#86868b;font-size:13px}a{color:#2f56e8;text-decoration:none}a:hover{text-decoration:underline}
+.k{display:inline-block;padding:0 7px;border-radius:6px;background:#f1f2f6;box-shadow:inset 0 0 0 1px #e4e5eb;font-size:.9em;font-weight:500;color:#0b0b0c;line-height:1.6;white-space:nowrap}
+code,.v{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em;color:#0b0b0c}
+.steps{list-style:none;counter-reset:s;padding:0;margin:0 0 22px;color:#3a3a3f;font-size:14.5px}
+.steps li{counter-increment:s;position:relative;padding:0 0 0 36px;margin:0 0 14px;line-height:1.6}.steps li:last-child{margin:0}
+.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:#f1f2f6;display:grid;place-items:center;font-size:12px;font-weight:600;color:#3a3a3f}
+.field{display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid #e3e3e8;border-radius:12px;background:#fff;margin:0 0 24px}
+.field code{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.field button{width:auto;height:36px;margin:0;padding:0 14px;border-radius:9px;font-size:14px}
+.notes{border-top:1px solid #f0f0f3;padding-top:16px;margin:0}.notes p{margin:0 0 6px;font-size:13px;color:#86868b}.notes p:last-child{margin:0}
+.list{display:flex;flex-direction:column;gap:8px;margin:0 0 18px}.list a{display:block;padding:12px 14px;border:1px solid #e6e7ec;border-radius:12px;background:#fff;color:#0b0b0c;font-weight:500}.list a:hover{text-decoration:none;border-color:#c9cbd3}
+.foot a{color:#86868b}
 .foot{margin:22px 0 0;padding-top:16px;border-top:1px solid #f0f0f3;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#a1a1a8}
 .foot a{color:#86868b;text-decoration:none}.foot a:hover{color:#0b0b0c}
-</style>${SKYLINE}<main><div class="mark">Herkness<span>.</span></div>${body}<div class="foot"><span>Secured by Herkness</span><a href="https://herkness.com">herkness.com</a></div></main></html>`;
+</style><main><div class="mark">Herkness<span>.</span></div>${body}<div class="foot"><span>Secured by Herkness</span><a href="https://herkness.com">herkness.com</a></div></main></html>`;
 }
 
 export function loginPage(siteName: string, returnTo: string, sent = false, claim = false, loginPath = "/__al/login"): string {
   const back = returnTo && returnTo !== "/s" && returnTo !== "/" ? `${loginPath}?next=${encodeURIComponent(returnTo)}` : loginPath;
-  if (sent) return page("Check your email", `<h1>Check your email</h1><p>If this address can open <b>${escapeHtml(siteName)}</b>, a sign-in link is on its way. It works once, for 15 minutes.</p><p class="muted" style="margin:0"><a href="${back}">Use a different email</a></p>`);
+  if (sent) return page("Check your email", `<h1>Check your email</h1><p>If this address can open ${escapeHtml(siteName)}, a sign-in link is on its way. It works once, for 15 minutes.</p><p class="muted" style="margin:0"><a href="${back}">Use a different email</a></p>`);
   const title = claim ? "Keep what you published" : siteName === "herkness" ? "Sign in" : `Sign in to ${escapeHtml(siteName)}`;
   return page(`${claim ? "Claim your space" : "Sign in"} · ${siteName}`, `<h1>${title}</h1>
 <p>${claim ? "Add your email and everything you've published stays yours." : "We'll email you a link. No password needed."}</p>

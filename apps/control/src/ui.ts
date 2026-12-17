@@ -39,7 +39,7 @@ export const CSS = `
 *{box-sizing:border-box}html{-webkit-font-smoothing:antialiased}body{margin:0;font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
 a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px;padding:0 28px;background:rgba(246,245,242,.85);backdrop-filter:blur(12px)}
-.logo{font-weight:700;letter-spacing:-.055em;font-size:19px;text-decoration:none;color:#0b0b0c}.logo span{color:#3b5bfd;margin-left:.04em}
+.logo{font-weight:700;letter-spacing:-.055em;font-size:19px;text-decoration:none;color:#0b0b0c}.logo span{color:#4a87ec;margin-left:.04em}
 .right{display:flex;align-items:center;gap:10px}.who{color:var(--muted);font-size:13px}
 .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;padding:11px 20px;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.btn.small{padding:7px 14px;font-size:13px}.btn.light{background:#fff;color:var(--ink)}
@@ -101,7 +101,7 @@ export function shell(ctx: UiContext, opts: { title: string; user?: User; space?
     ? `${switcher}${user.email ? `<span class="who">${e(user.email)}</span>` : `<a class="btn small" href="/claim">Claim your space</a>`}<a class="btn small ghost" href="/s/settings">Settings</a>${user.email ? `<form method="post" action="/logout"><button class="btn small ghost">Sign out</button></form>` : ""}`
     : `<a class="btn small ghost" href="/login">Sign in</a>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(opts.title)} · Herkness</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111'/%3E%3Cpath d='M10 21l12-10' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
 <style>${CSS}</style></head><body>
 <div class="top"><a class="logo" href="${user ? "/s" : "/"}">Herkness<span>.</span></a><div class="right">${right}</div></div>
 ${opts.bare ? opts.body : `<div class="wrap">${ctx.mailWarning && user?.email ? `<div class="warnbar">Sign-in emails aren't sent yet (no mail provider configured): links go to the server log. Set RESEND_API_KEY and AL_MAIL_FROM before inviting anyone.</div>` : ""}${opts.body}</div>`}

@@ -526,18 +526,16 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
 
 /** What a person sees if they open the connector address in a browser. */
 function connectorHelpPage(connector: string): string {
-  const short = connector.replace(/^https?:\/\//, "");
-  const step = (n: number, t: string) => `<li style="display:flex;gap:12px;margin:0 0 12px"><b style="flex:none;width:22px;height:22px;border-radius:50%;background:#f1f1f4;display:grid;place-items:center;font-size:12px">${n}</b><span>${t}</span></li>`;
-  return brandPage("Add Herkness to Claude", `<h1>This is the Herkness connector</h1>
-<p>It's an address for Claude, not a page to visit. Add it once and Claude can publish what you build.</p>
-<div style="display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid #e3e3e8;border-radius:12px;background:#fff;margin:0 0 18px"><code style="flex:1;min-width:0;white-space:nowrap;font:12px ui-monospace,monospace">${escapeHtml(connector)}</code><button type="button" id="cp" data-v="${escapeHtml(connector)}" style="width:auto;height:36px;margin:0;padding:0 14px;border-radius:9px;font-size:14px">Copy</button></div>
-<ol style="list-style:none;padding:0;margin:0 0 6px;color:#3a3a3f;font-size:14px">
-${step(1, "In Claude, open <b>Settings → Connectors</b>.")}
-${step(2, "Choose <b>Add custom connector</b>, name it <b>Herkness</b> and paste the address.")}
-${step(3, "Click <b>Connect</b>. No account needed.")}
-${step(4, "In the chat where you built something, say <b>“publish this with Herkness”</b>.")}
+  const k = (t: string) => `<span class="k">${t}</span>`;
+  return brandPage("Add Herkness to Claude", `<h1>Add Herkness to Claude</h1>
+<p>This address is for Claude, not your browser. Add it once and Claude can publish what you build.</p>
+<div class="field"><code>${escapeHtml(connector)}</code><button type="button" id="cp" data-v="${escapeHtml(connector)}">Copy</button></div>
+<ol class="steps">
+<li>In Claude, open ${k("Settings")} → ${k("Connectors")}.</li>
+<li>Choose ${k("Add custom connector")}, name it Herkness and use the address above.</li>
+<li>Click ${k("Connect")}, then ${k("Connect")} again on the Herkness page. No account needed.</li>
+<li>In the chat where you built something, ask Claude to publish it with Herkness.</li>
 </ol>
-<p class="muted" style="margin:0 0 8px">For AI agents: the full guide as plain text is at <a href="/start.md">/start.md</a>.</p>
-<p class="muted" style="margin:0">On a company Claude account, only an admin can add connectors. <a href="/start#company">What to send them</a> · <a href="/start">More help</a></p>
+<div class="notes"><p>Company account? Only an admin can add connectors. <a href="/start#company">What to send them</a></p><p>Need help? <a href="/start">Setup guide</a> · For AI agents: <a href="/start.md">/start.md</a></p></div>
 <script>document.getElementById("cp").onclick=function(){var b=this;navigator.clipboard.writeText(b.dataset.v).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1500)})}</script>`);
 }

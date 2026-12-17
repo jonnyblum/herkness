@@ -7,7 +7,7 @@ import type { Store, ProjectRow } from "../../../packages/core/src/store.ts";
 import type { Accounts, Portal, User, Space } from "../../../packages/core/src/accounts.ts";
 import { signContentPath, verifyContentToken, contentCsp, SANDBOX } from "./sign.ts";
 import { serveContent } from "./serve.ts";
-import { escapeHtml as e } from "./auth.ts";
+import { escapeHtml as e, page as brandPage } from "./auth.ts";
 import { PNG } from "pngjs";
 
 /** Link previews (iMessage, Slack, LinkedIn…): the top of the artifact as rendered at publish, 1.91:1. */
@@ -92,10 +92,8 @@ main.grid .tile iframe{height:calc(100% - 42px)}.empty{padding:80px 20px;text-al
 }
 
 function page(status: number, res: ServerResponse, title: string, body: string) {
-  res.writeHead(status, { ...WRAP_HEADERS, "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" })
-    .end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)}</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px/1.5 Inter,system-ui,sans-serif;background:#f6f5f2;color:#111}main{max-width:420px;padding:32px;text-align:center}h1{font-size:20px;margin:0 0 8px}a,button{color:#111}</style>
-<main>${body}</main></html>`);
+  res.writeHead(status, { ...WRAP_HEADERS, "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src data:; form-action 'self'; frame-ancestors 'none'" })
+    .end(brandPage(title, body));
 }
 
 export function createAppsHandlers(ctx: AppsContext) {
@@ -234,8 +232,8 @@ export function createAppsHandlers(ctx: AppsContext) {
         ...accounts.portalsIn(space.id).filter(p => (p as any).space_path && p.visibility !== "public" && accounts.canView(p, "portal", p.id, viewer)).map(p => ({ name: p.name, path: (p as any).space_path as string })),
       ] : [];
       return page(200, res, space.name, `<h1>${e(space.name)}</h1>${viewer
-        ? (items.length ? `<p>${items.map(i => `<a href="/${e(i.path)}/">${e(i.name)}</a>`).join("<br>")}</p>` : "<p>Nothing here is shared with you yet.</p>") + `<form method="post" action="/__al/logout"><button>Sign out</button></form>`
-        : `<p>Sign in to see what's shared with you.</p><p><a href="/__al/login?return_to=/">Sign in</a></p>`}`);
+        ? (items.length ? `<p>Shared with you</p><div class="list">${items.map(i => `<a href="/${e(i.path)}/">${e(i.name)}</a>`).join("")}</div>` : "<p>Nothing here is shared with you yet.</p>") + `<form method="post" action="/__al/logout"><button class="btn" style="background:#fff;color:#0b0b0c;box-shadow:inset 0 0 0 1px #e3e3e8">Sign out</button></form>`
+        : `<p>Sign in to see what's shared with you.</p><a class="btn" href="/__al/login?return_to=/">Sign in</a>`}`);
     }
     const m = url.pathname.match(/^\/([a-z0-9-]{1,80})(\/.*)?$/);
     const t = m ? accounts.targetInSpace(space.id, m[1]) : undefined;

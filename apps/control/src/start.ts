@@ -15,16 +15,22 @@ ${face("Geist Mono", "geist-mono", "geist-mono-latin-wght-normal.woff2")}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 a{color:inherit}code,.mono{font-family:"Geist Mono",ui-monospace,monospace}
 nav{max-width:760px;margin:0 auto;padding:0 20px;height:60px;display:flex;align-items:center;justify-content:space-between}
-.logo{font-weight:700;font-size:20px;letter-spacing:-.055em;line-height:1;text-decoration:none}.logo span{color:var(--accent);margin-left:.04em}
+.logo{font-weight:700;font-size:20px;letter-spacing:-.055em;line-height:1;text-decoration:none}.logo span{color:#4a87ec;margin-left:.04em}
 nav .links{display:flex;gap:20px;font-size:13px;color:var(--ink2)}nav .links a{text-decoration:none}
 main{max-width:760px;margin:0 auto;padding:28px 20px 80px}
 h1{font-size:clamp(30px,5vw,42px);font-weight:600;letter-spacing:-.045em;line-height:1.08;margin:0}
 .lead{font-size:17px;color:var(--ink2);margin:12px 0 0}
-.jump{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}.jump a{font-size:13px;text-decoration:none;color:var(--ink2);background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 12px}.jump a:hover{border-color:var(--line2);color:var(--ink)}
+.k{display:inline-block;padding:0 7px;border-radius:6px;background:var(--silver);box-shadow:inset 0 0 0 1px var(--line);font-size:.9em;font-weight:500;color:var(--ink);line-height:1.6;white-space:nowrap}
+a{color:#2f56e8;text-decoration:none}a:hover{text-decoration:underline}nav a,.logo{color:var(--ink)}
+.label{margin:44px 0 0;font:500 12px "Geist Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.steps{list-style:none;counter-reset:s;padding:0;margin:16px 0 0;color:var(--ink2)}.steps li{counter-increment:s;position:relative;padding:0 0 0 36px;margin:0 0 12px;line-height:1.6}.steps li:last-child{margin:0}.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--silver);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--ink2)}
 section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin:16px 0 0;scroll-margin-top:16px}
-section:first-of-type{margin-top:32px}
+section{margin:12px 0 0}section.big{margin-top:16px}main > section:first-of-type{margin-top:32px}
 h2{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;letter-spacing:-.02em;margin:0}
-h2 b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--silver);display:grid;place-items:center;font-size:12px;font-weight:600}
+h2 small{font:500 12px "Geist Mono",monospace;color:var(--muted);letter-spacing:.04em}
+section.small h2{font-size:16px}
+.qa{padding:20px 0 0;margin:20px 0 0;border-top:1px solid var(--line);scroll-margin-top:16px}#faq h2+.qa{border-top:0;padding-top:0;margin-top:14px}
+.qa h3{font-size:15.5px;font-weight:600;letter-spacing:-.01em;margin:0}.qa p{margin:6px 0 0;color:var(--ink2)}
 section > p{margin:8px 0 0;color:var(--ink2)}
 ol{margin:14px 0 0;padding:0 0 0 20px;color:var(--ink2)}ol li{margin:0 0 6px;padding-left:4px}
 .box{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--page)}
@@ -35,7 +41,7 @@ ol{margin:14px 0 0;padding:0 0 0 20px;color:var(--ink2)}ol li{margin:0 0 6px;pad
 .drop{margin:14px 0 0;border:1.5px dashed var(--line2);border-radius:12px;padding:26px;text-align:center;color:var(--muted);transition:border-color .15s,background .15s}
 .drop.on{border-color:var(--accent);background:#f4f6ff}
 .note{font-size:13px;color:var(--muted);margin:10px 0 0}
-footer{max-width:760px;margin:0 auto;padding:0 20px 40px;font-size:13px;color:var(--muted)}
+footer{max-width:760px;margin:0 auto;padding:0 20px 40px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @media (max-width:560px){nav{padding:0 16px}main{padding:16px 16px 64px}section{padding:18px}.box pre{font:13px/1.5 Geist,sans-serif}.box.stack{flex-direction:column;align-items:stretch;padding:12px}.box.stack .btn{width:100%}.lead{font-size:16px}}
 `;
 
@@ -100,7 +106,7 @@ The connector is added but switched off in this chat. Under the message box, ope
 ### The upload was blocked
 Reply "send the file contents directly instead". To allow uploads next time: Claude → Settings → Capabilities, add ${site.replace(/^https?:\/\//, "")} to the allowed domains.
 
-### Skip Claude
+### Updating something already published\nIn the same chat, ask Claude to update your Herkness link. The new version goes live at the same address.\n\n### Skip Claude
 Download the artifact as an HTML file and drop it on ${site}/start or ${site}.
 
 Human version of this page: ${site}/start
@@ -110,52 +116,48 @@ Human version of this page: ${site}/start
 export function startHtml(connectorUrl: string): string {
   const short = connectorUrl.replace(/^https?:\/\//, "");
   const site = short.replace(/\/mcp$/, "");
-  const prompt = publishPrompt(connectorUrl);
+  const prompt = publishPrompt(connectorUrl).replace("\n", " ");
   const promptView = e(prompt).replace(e(short), `<em>${e(short)}</em>`);
+  const k = (t: string) => `<span class="k">${t}</span>`;
   const adminNote = `Could you add Herkness to our Claude workspace? It publishes what we build in Claude as real, signed-in apps.\n\nClaude → Settings → Connectors → Add custom connector\nName: Herkness\nURL: ${connectorUrl}\n\nDetails: https://${site}/start`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Get started · Herkness</title>
 <meta name="description" content="Publish what you built in Claude to a real link in about a minute, and what to do if something gets in the way.">
 <link rel="alternate" type="text/markdown" href="/start.md" title="Setup guide (Markdown)">
 <script type="application/ld+json">${jsonLd(connectorUrl, prompt)}</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0c'/%3E%3Crect x='12' y='12' width='8' height='8' rx='2' fill='%233b5bfd'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
 <style>${CSS}</style></head><body>
 <nav><a class="logo" href="/">Herkness<span>.</span></a><div class="links"><a href="/">Home</a><a href="/login">Sign in</a></div></nav>
 <main>
-<h1>Your first link, in a minute.</h1>
-<p class="lead">Most people only need step 1 and 2. If something gets in the way, jump to it below.</p>
-<p class="note">For AI agents: this page as plain text is at <a href="/start.md">/start.md</a>. Connector address: <code>${e(connectorUrl)}</code>.</p>
-<div class="jump"><a href="#add">Add Herkness to Claude</a><a href="#company">Company account</a><a href="#off">Claude can't find it</a><a href="#blocked">Upload blocked</a><a href="#drop">Just drop the file</a></div>
+<h1>Get started with Herkness</h1>
+<p class="lead">Add the connector to Claude once. Then publish from any chat.</p>
 
-<section id="add"><h2><b>1</b>Add Herkness to Claude</h2>
-<p>Once per account. No sign-up: you get a space right away and can claim it with your email later.</p>
+<section id="add" class="big"><h2><small>01</small>Add Herkness to Claude</h2>
 <div class="box"><code>${e(connectorUrl)}</code><button class="btn" type="button" data-copy="${e(connectorUrl)}">Copy</button></div>
-<ol><li>In Claude, open <b>Settings → Connectors</b>.</li><li>Choose <b>Add custom connector</b>, name it <b>Herkness</b> and paste the address.</li><li>Click <b>Connect</b>. A Herkness page opens: click <b>Connect</b> there too.</li></ol></section>
+<ol class="steps"><li>In Claude, open ${k("Settings")} → ${k("Connectors")}.</li><li>Choose ${k("Add custom connector")}, name it Herkness and use the address above.</li><li>Click ${k("Connect")}, then ${k("Connect")} again on the Herkness page. No account needed.</li></ol></section>
 
-<section id="publish"><h2><b>2</b>Publish</h2>
+<section id="publish" class="big"><h2><small>02</small>Publish</h2>
 <p>Paste this into the chat where you built it. Claude replies with your live link.</p>
 <div class="box stack"><pre>${promptView}</pre><button class="btn" type="button" data-copy="${e(prompt)}">Copy</button></div>
-<p class="note">Later, "update my Herkness link" publishes a new version at the same address.</p></section>
+</section>
 
-<section id="company"><h2><b>?</b>On a company Claude account</h2>
-<p>On Team and Enterprise plans, usually only an owner or admin can add connectors. Once they add it, everyone in the workspace can use it.</p>
-<p class="note" style="margin-top:14px">A note you can send them:</p><div class="box stack" style="margin-top:6px"><pre style="font-family:Geist,sans-serif">${e(adminNote)}</pre><button class="btn" type="button" data-copy="${e(adminNote)}">Copy note</button></div></section>
-
-<section id="off"><h2><b>?</b>Claude says it can't find Herkness</h2>
-<p>The connector is added but not switched on in this chat.</p>
-<ol><li>Under the message box, open the <b>tools menu</b> (the sliders or + button).</li><li>Switch <b>Herkness</b> on and send the message again.</li></ol>
-<p class="note">Still nothing? Start a new chat and paste the message there.</p></section>
-
-<section id="blocked"><h2><b>?</b>Claude says the upload was blocked</h2>
-<p>Claude's sandbox can only reach some websites. Herkness handles this: just reply <b>"send the file contents directly instead"</b> and Claude will.</p>
-<p class="note">To allow uploads for next time: in Claude, open <b>Settings → Capabilities</b> and add <code>${e(site)}</code> to the allowed domains.</p></section>
-
-<section id="drop"><h2><b>?</b>Or skip Claude: drop the file</h2>
-<p>Download your artifact as an HTML file from Claude, then drop it here.</p>
+<section id="faq" class="big"><h2>Questions</h2>
+<div class="qa" id="company"><h3>I'm on a company Claude account and can't add connectors</h3>
+<p>On Team and Enterprise plans, usually only an owner or admin can add connectors. Once they do, everyone in the workspace can use it. You can send them this:</p>
+<div class="box stack"><pre style="font-family:Geist,sans-serif">${e(adminNote)}</pre><button class="btn" type="button" data-copy="${e(adminNote)}">Copy note</button></div></div>
+<div class="qa" id="off"><h3>Claude says it can't find Herkness</h3>
+<p>The connector is added but switched off in this chat. Open the tools menu under the message box, switch Herkness on and send your message again. If that doesn't help, start a new chat.</p></div>
+<div class="qa" id="blocked"><h3>Claude says the upload was blocked</h3>
+<p>Claude's sandbox can only reach some websites. Reply “send the file contents directly instead” and Claude will. To allow uploads next time, open ${k("Settings")} → ${k("Capabilities")} in Claude and add <code>${e(site)}</code> to the allowed domains.</p></div>
+<div class="qa" id="update"><h3>How do I update something I published?</h3>
+<p>In the same chat, ask Claude to update your Herkness link. The new version goes live at the same address.</p></div>
+<div class="qa" id="drop"><h3>Can I publish without Claude?</h3>
+<p>Yes. Download your artifact as an HTML file and drop it here.</p>
 <form id="up" method="post" action="/publish"><div class="drop" id="zone">Drop an .html file here, or <button class="btn light" type="button" id="pick" style="height:32px;margin-left:6px">choose a file</button></div>
-<input type="file" id="file" accept=".html,.htm,text/html" hidden><textarea name="html" id="html" hidden></textarea><input type="hidden" name="filename" id="fname"></form></section>
+<input type="file" id="file" accept=".html,.htm,text/html" hidden><textarea name="html" id="html" hidden></textarea><input type="hidden" name="filename" id="fname"></form></div>
+</section>
 </main>
-<footer><a href="/" style="text-decoration:none">Herkness<span style="color:var(--accent)">.</span></a></footer>
+<footer><span>For AI agents: this guide as plain text is at <a href="/start.md">/start.md</a></span><a href="/" class="logo" style="font-size:15px">Herkness<span>.</span></a></footer>
 <script>
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o},1500)})});
 (function(){var f=document.getElementById("file"),z=document.getElementById("zone");document.getElementById("pick").onclick=function(){f.click()};

@@ -34,7 +34,7 @@ nav{position:sticky;top:0;z-index:10;background:rgba(250,250,250,.82);backdrop-f
 nav.scrolled{border-bottom-color:var(--line)}
 nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
 .logo{font-weight:700;font-size:20px;letter-spacing:-.055em;line-height:1;color:var(--ink)}
-.logo span{color:var(--accent);margin-left:.04em}
+.logo span{color:#4a87ec;margin-left:.04em}
 .navlinks{display:flex;align-items:center;gap:28px;font-size:14px;color:var(--ink2)}
 .navlinks a:hover{color:var(--ink)}
 .btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;font:500 14px Geist,sans-serif;border:0;cursor:pointer;transition:background .15s,box-shadow .15s}
@@ -194,7 +194,7 @@ export function landingHtml(connectorUrl: string): string {
 <title>Herkness · Anyone can push to prod</title>
 <meta name="description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same.">
 <link rel="alternate" type="text/markdown" href="/start.md" title="Setup guide (Markdown)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0c'/%3E%3Crect x='12' y='12' width='8' height='8' rx='2' fill='%233b5bfd'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
 <style>${CSS}</style></head><body>
 
 <nav id="nav"><div class="wrap"><a class="logo" href="/" aria-label="Herkness">Herkness<span>.</span></a>
