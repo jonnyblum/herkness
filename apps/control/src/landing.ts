@@ -132,7 +132,7 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 .kpis div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .kpis small{display:block;font-size:10.5px;color:var(--muted)}.kpis b{font-size:17px;white-space:nowrap;font-weight:600;letter-spacing:-.02em}
 .kpis em{font-style:normal;font-size:10.5px;color:#a1a1a8;margin-left:4px}
-.chart{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.chart .bars{display:block;width:100%;height:150px;margin-top:8px}.chart{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .chart .lg{display:flex;gap:14px;font-size:10.5px;color:var(--muted)}.chart .lg span{display:flex;align-items:center;gap:5px}.chart .lg i{width:8px;height:8px;border-radius:2px;display:block}
 
 /* ---------- pitch ---------- */
@@ -153,7 +153,7 @@ footer{border-top:1px solid var(--line)}footer .legal a{color:var(--muted)}foote
 
 @media (prefers-reduced-motion:reduce){.wires circle{display:none}.win{animation:none}}
 @media (max-width:1060px){.flow{grid-template-columns:1fr;gap:28px}.coltitle{display:none}.wires{display:none}.sources{display:grid;grid-template-columns:repeat(4,1fr)}.sources .win{margin:0!important}.stage{padding:28px}.feats{grid-template-columns:1fr 1fr}}
-@media (max-width:820px){.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}}
+@media (max-width:820px){.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis div:nth-child(3){display:none}.chart .bars{height:128px}.portal{min-height:0}}
 @media (max-width:1180px){.feats{grid-template-columns:1fr 1fr}}
 @media (max-width:760px){.prompt .nl{display:none}}
 @media (max-width:820px){.flow{gap:0}.sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.sources .win{border-radius:9px}.sources .win .body{display:none}.sources .win .tb{border:0;height:32px;justify-content:center;padding:0 6px;background:var(--white)}.sources .win .tb i{display:none}.sources .win .tb span{margin:0;font-size:11px}.fan{display:block;width:100%;height:44px;margin:4px 0 0}.fan path{fill:none;stroke:var(--line2);stroke-width:1.3;vector-effect:non-scaling-stroke}.fan-tip{display:block;width:12px;height:8px;margin:-2px auto 10px}.fan-tip path{fill:none;stroke:var(--line2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}}
@@ -193,7 +193,7 @@ function portalBrowser(): string {
       <div class="mhead"><div><h4>Q4 revenue review</h4><p>By Maria Kim · built in Claude<span class="upd"> · updated 4 min ago</span></p></div><span class="live"><i></i>Live</span></div>
       <div class="kpis"><div><small>MRR</small><b>$284k</b><em>+8.2%</em></div><div><small>New</small><b>$31k</b><em>+12%</em></div><div><small>Expansion</small><b>$18k</b><em>+5%</em></div><div><small>Churn</small><b>1.9%</b></div></div>
       <div class="chart"><div class="lg"><span><i style="background:var(--ink)"></i>This year</span><span><i style="background:#d4d4da"></i>Last year</span></div>
-        <svg viewBox="0 0 100 34" preserveAspectRatio="none" style="width:100%;height:150px;margin-top:8px">${bars.map((h, i) => `<rect x="${(i * w + w * .18).toFixed(2)}" y="${(34 - h * .32).toFixed(2)}" width="${(w * .3).toFixed(2)}" height="${(h * .32).toFixed(2)}" rx=".5" fill="#d4d4da"/><rect x="${(i * w + w * .52).toFixed(2)}" y="${(34 - (h + 8) * .32).toFixed(2)}" width="${(w * .3).toFixed(2)}" height="${((h + 8) * .32).toFixed(2)}" rx=".5" fill="${i === bars.length - 1 ? "#0f766e" : "#0b0b0c"}"/>`).join("")}</svg></div>
+        <svg class="bars" viewBox="0 0 100 34" preserveAspectRatio="none">${bars.map((h, i) => `<rect x="${(i * w + w * .18).toFixed(2)}" y="${(34 - h * .32).toFixed(2)}" width="${(w * .3).toFixed(2)}" height="${(h * .32).toFixed(2)}" rx=".5" fill="#d4d4da"/><rect x="${(i * w + w * .52).toFixed(2)}" y="${(34 - (h + 8) * .32).toFixed(2)}" width="${(w * .3).toFixed(2)}" height="${((h + 8) * .32).toFixed(2)}" rx=".5" fill="${i === bars.length - 1 ? "#0f766e" : "#0b0b0c"}"/>`).join("")}</svg></div>
     </div>
   </div></div>`;
 }
@@ -201,7 +201,7 @@ function portalBrowser(): string {
 /** The one message people paste into the chat where they built something. */
 export function publishPrompt(connectorUrl: string): string {
   const short = connectorUrl.replace(/^https?:\/\//, "");
-  return `Use ${short} to publish this artifact and reply with the live link.\nNot set up yet? Send me to ${short.replace(/\/mcp$/, "")}/start.`;
+  return `Use ${short} to publish this artifact and reply with the live link.\nNot set up yet? Read ${short.replace(/\/mcp$/, "")}/start and walk me through it.`;
 }
 
 export function landingHtml(connectorUrl: string, opts: { signedIn?: boolean; notice?: KeepNotice } = {}): string {
