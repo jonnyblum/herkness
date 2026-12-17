@@ -241,7 +241,7 @@ export function createAppsHandlers(ctx: AppsContext) {
         ...accounts.portalsIn(space.id).filter(p => (p as any).space_path && p.visibility !== "public" && accounts.canView(p, "portal", p.id, viewer)).map(p => ({ name: p.name, path: (p as any).space_path as string })),
       ] : [];
       return page(200, res, space.name, `<h1>${e(space.name)}</h1>${viewer
-        ? (items.length ? `<p>Shared with you</p><div class="list">${items.map(i => `<a href="/${e(i.path)}/">${e(i.name)}</a>`).join("")}</div>` : "<p>Nothing here is shared with you yet.</p>") + `<form method="post" action="/__al/logout"><button class="btn" style="background:#fff;color:#0b0b0c;box-shadow:inset 0 0 0 1px #e3e3e8">Sign out</button></form>`
+        ? (items.length ? `<p>Shared with you</p><div class="list">${items.map(i => `<a href="/${e(i.path)}/">${e(i.name)}</a>`).join("")}</div>` : "<p>Nothing here is shared with you yet.</p>") + `<form method="post" action="/__al/logout"><button class="btn ghost">Sign out</button></form>`
         : `<p>Sign in to see what's shared with you.</p><a class="btn" href="/__al/login?return_to=/">Sign in</a>`}`);
     }
     const m = url.pathname.match(/^\/([a-z0-9-]{1,80})(\/.*)?$/);

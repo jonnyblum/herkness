@@ -5,6 +5,7 @@
 // - The sign-in form answers the same way whether or not the email has access.
 // - A link can carry a claim: signing in attaches the email to an anonymous space.
 
+import { themed, THEME_BOOT } from "./theme.ts";
 import { randomBytes, createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Store } from "../../../packages/core/src/store.ts";
@@ -131,33 +132,35 @@ export function page(title: string, body: string): string {
 <style>
 @font-face{font-family:Geist;font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/fonts/geist/geist-latin-wght-normal.woff2) format("woff2")}
 @font-face{font-family:"Geist Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/fonts/geist-mono/geist-mono-latin-wght-normal.woff2) format("woff2")}
+${themed("--ink:#0b0b0c;--ink2:#3a3a3f;--text:#55555c;--muted:#86868b;--faint:#a1a1a8;--line:#e3e3e8;--line-soft:#f0f0f3;--line-hover:#c9cbd3;--chip:#f1f2f6;--chip-line:#e4e5eb;--field:#fff;--card:rgba(255,255,255,.94);--card-line:rgba(255,255,255,.7);--card-shadow:0 1px 2px rgba(10,40,90,.06),0 30px 70px -30px rgba(10,50,120,.35);--on-ink:#fff;--ink-hover:#2a2a2e;--link:#2f56e8;--logo-dot:#4a87ec;--focus:#3b5bfd;--sky:radial-gradient(1100px 760px at 38% 12%,#4c8ff0 0,transparent 62%),radial-gradient(1000px 760px at 18% 92%,#8fdcf9 0,transparent 60%),radial-gradient(900px 900px at 100% 70%,#cfe8fd 0,transparent 62%),linear-gradient(160deg,#5a9cf2 0%,#7cc4f6 55%,#b7dcfb 100%)", "--ink:#ededf0;--ink2:#b9b9c0;--text:#a9a9b1;--muted:#8d8d95;--faint:#6f6f77;--line:#2c2c33;--line-soft:#25252b;--line-hover:#45454e;--chip:#222227;--chip-line:#2f2f36;--field:#111114;--card:rgba(20,20,24,.9);--card-line:rgba(255,255,255,.08);--card-shadow:0 1px 2px rgba(0,0,0,.4),0 30px 70px -30px rgba(0,0,0,.8);--on-ink:#0d0d0f;--ink-hover:#d4d4d9;--link:#7c98ff;--logo-dot:#5b94f0;--focus:#6f8cff;--sky:radial-gradient(1100px 760px at 38% 12%,#1d3f7d 0,transparent 62%),radial-gradient(1000px 760px at 18% 92%,#123d55 0,transparent 60%),radial-gradient(900px 900px at 100% 70%,#1b2a4d 0,transparent 62%),linear-gradient(160deg,#0b1427 0%,#0e1d33 55%,#131f35 100%)")}
 *{box-sizing:border-box}html,body{height:100%}
-body{margin:0;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px;font:15px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#0b0b0c;-webkit-font-smoothing:antialiased;overflow-x:hidden;
-background:radial-gradient(1100px 760px at 38% 12%,#4c8ff0 0,transparent 62%),radial-gradient(1000px 760px at 18% 92%,#8fdcf9 0,transparent 60%),radial-gradient(900px 900px at 100% 70%,#cfe8fd 0,transparent 62%),linear-gradient(160deg,#5a9cf2 0%,#7cc4f6 55%,#b7dcfb 100%);background-attachment:fixed}
-main{position:relative;width:min(420px,100%);padding:34px 32px 28px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7);border-radius:20px;box-shadow:0 1px 2px rgba(10,40,90,.06),0 30px 70px -30px rgba(10,50,120,.35)}
-.mark{font-weight:700;font-size:19px;letter-spacing:-.055em;line-height:1;margin:0 0 26px;color:#0b0b0c}
-.mark span{color:#4a87ec;margin-left:.04em}
+body{margin:0;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px;font:15px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden;
+background:var(--sky);background-attachment:fixed}
+main{position:relative;width:min(420px,100%);padding:34px 32px 28px;background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--card-line);border-radius:20px;box-shadow:var(--card-shadow)}
+.mark{font-weight:700;font-size:19px;letter-spacing:-.055em;line-height:1;margin:0 0 26px;color:var(--ink)}
+.mark span{color:var(--logo-dot);margin-left:.04em}
 h1{font-size:25px;font-weight:600;letter-spacing:-.035em;line-height:1.15;margin:0 0 8px}
-p{margin:0 0 20px;color:#55555c}
-input[type=email]{width:100%;height:48px;font:inherit;padding:0 14px;border:1px solid #e3e3e8;border-radius:12px;outline:none;background:#fff;transition:border-color .15s,box-shadow .15s}
-input[type=email]:focus{border-color:#3b5bfd;box-shadow:0 0 0 4px rgba(59,91,253,.12)}
-button,.btn{display:flex;align-items:center;justify-content:center;width:100%;height:48px;margin-top:10px;font:inherit;font-weight:500;border:0;border-radius:12px;background:#0b0b0c;color:#fff;cursor:pointer;text-decoration:none}
-button:hover,.btn:hover{background:#2a2a2e}
-.muted{color:#86868b;font-size:13px}a{color:#2f56e8;text-decoration:none}a:hover{text-decoration:underline}
-.k{display:inline-block;padding:0 7px;border-radius:6px;background:#f1f2f6;box-shadow:inset 0 0 0 1px #e4e5eb;font-size:.9em;font-weight:500;color:#0b0b0c;line-height:1.6;white-space:nowrap}
-code,.v{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em;color:#0b0b0c}
-.steps{list-style:none;counter-reset:s;padding:0;margin:0 0 22px;color:#3a3a3f;font-size:14.5px}
+p{margin:0 0 20px;color:var(--text)}
+input[type=email]{width:100%;height:48px;font:inherit;padding:0 14px;border:1px solid var(--line);border-radius:12px;outline:none;background:var(--field);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input[type=email]:focus{border-color:var(--focus);box-shadow:0 0 0 4px rgba(59,91,253,.12)}
+button,.btn{display:flex;align-items:center;justify-content:center;width:100%;height:48px;margin-top:10px;font:inherit;font-weight:500;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);cursor:pointer;text-decoration:none}
+button:hover,.btn:hover{background:var(--ink-hover)}
+.muted{color:var(--muted);font-size:13px}a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+.k{display:inline-block;padding:0 7px;border-radius:6px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--chip-line);font-size:.9em;font-weight:500;color:var(--ink);line-height:1.6;white-space:nowrap}
+code,.v{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em;color:var(--ink)}
+.steps{list-style:none;counter-reset:s;padding:0;margin:0 0 22px;color:var(--ink2);font-size:14.5px}
 .steps li{counter-increment:s;position:relative;padding:0 0 0 36px;margin:0 0 14px;line-height:1.6}.steps li:last-child{margin:0}
-.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:#f1f2f6;display:grid;place-items:center;font-size:12px;font-weight:600;color:#3a3a3f}
-.field{display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid #e3e3e8;border-radius:12px;background:#fff;margin:0 0 24px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--ink2)}
+.field{display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);margin:0 0 24px}
 .field code{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 .field button{width:auto;height:36px;margin:0;padding:0 14px;border-radius:9px;font-size:14px}
-.notes{border-top:1px solid #f0f0f3;padding-top:16px;margin:0}.notes p{margin:0 0 6px;font-size:13px;color:#86868b}.notes p:last-child{margin:0}
-.list{display:flex;flex-direction:column;gap:8px;margin:0 0 18px}.list a{display:block;padding:12px 14px;border:1px solid #e6e7ec;border-radius:12px;background:#fff;color:#0b0b0c;font-weight:500}.list a:hover{text-decoration:none;border-color:#c9cbd3}
-.foot a{color:#86868b}
-.foot{margin:22px 0 0;padding-top:16px;border-top:1px solid #f0f0f3;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#a1a1a8}
-.foot a{color:#86868b;text-decoration:none}.foot a:hover{color:#0b0b0c}
-</style><main><div class="mark">Herkness<span>.</span></div>${body}<div class="foot"><span>Secured by Herkness</span><a href="https://herkness.com">herkness.com</a></div></main></html>`;
+.notes{border-top:1px solid var(--line-soft);padding-top:16px;margin:0}.notes p{margin:0 0 6px;font-size:13px;color:var(--muted)}.notes p:last-child{margin:0}
+.list{display:flex;flex-direction:column;gap:8px;margin:0 0 18px}.list a{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font-weight:500}.list a:hover{text-decoration:none;border-color:var(--line-hover)}
+.foot a{color:var(--muted)}
+.foot{margin:22px 0 0;padding-top:16px;border-top:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--faint)}
+.foot a{color:var(--muted);text-decoration:none}.foot a:hover{color:var(--ink)}
+.ghost{background:var(--field)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--line)}
+</style>${THEME_BOOT}<main><div class="mark">Herkness<span>.</span></div>${body}<div class="foot"><span>Secured by Herkness</span><a href="https://herkness.com">herkness.com</a></div></main></html>`;
 }
 
 export function loginPage(siteName: string, returnTo: string, sent = false, claim = false, loginPath = "/__al/login"): string {

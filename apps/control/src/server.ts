@@ -24,6 +24,7 @@ import { Accounts, VISIBILITIES, type Portal, type User, type Visibility, type R
 import { buildMcpServer, type PendingUpload, type FileIn, publishFiles } from "./mcp.ts";
 import { page as brandPage, escapeHtml } from "./auth.ts";
 import { startHtml, startMarkdown } from "./start.ts";
+import { themeChoice, themeCookie, type ThemeChoice } from "./theme.ts";
 import { termsHtml, privacyHtml } from "./legal.ts";
 import { makeMailer, type Mailer, currentUser, requestLink, completeSignIn, signOut, loginPage, normalizeEmail, safeReturn, startSession, page as smallPage } from "./auth.ts";
 import { createOAuth } from "./oauth.ts";
@@ -437,9 +438,15 @@ export function createControlServer(cfg: ControlConfig) {
     if (path === "/s/settings") {
       if (req.method === "POST") {
         if (!sameOrigin(req, controlOrigin)) { res.writeHead(403).end(); return; }
-        return back(...settingsAction(space, await readForm(req), user));
+        const form = await readForm(req);
+        if (form.get("do") === "theme") {
+          const t = form.get("theme");
+          const choice: ThemeChoice = t === "light" || t === "dark" ? t : "system";
+          return redirect(res, "/s/settings", { "set-cookie": themeCookie(choice) });
+        }
+        return back(...settingsAction(space, form, user));
       }
-      html(res, 200, settingsPage(ui, user, space, spaces, toast), extra);
+      html(res, 200, settingsPage(ui, user, space, spaces, toast, themeChoice(req.headers.cookie)), extra);
       return;
     }
 

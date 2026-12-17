@@ -2,6 +2,7 @@
 // Each case has an anchor (#add, #company, #off, #blocked, #drop) so replies can point straight at it.
 
 import { escapeHtml as e } from "./auth.ts";
+import { themed, THEME_BOOT, SITE_LIGHT, SITE_DARK } from "./theme.ts";
 import { publishPrompt } from "./landing.ts";
 
 const face = (family: string, id: string, file: string) =>
@@ -10,21 +11,21 @@ const face = (family: string, id: string, file: string) =>
 const CSS = `
 ${face("Geist", "geist", "geist-latin-wght-normal.woff2")}
 ${face("Geist Mono", "geist-mono", "geist-mono-latin-wght-normal.woff2")}
-:root{--ink:#0b0b0c;--ink2:#3a3a3f;--muted:#86868b;--line:#e8e8ed;--line2:#d9d9de;--silver:#f3f3f5;--page:#fafafa;--accent:#3b5bfd}
+${themed(SITE_LIGHT, SITE_DARK)}
 *{box-sizing:border-box}html{-webkit-font-smoothing:antialiased}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 a{color:inherit}code,.mono{font-family:"Geist Mono",ui-monospace,monospace}
 nav{max-width:760px;margin:0 auto;padding:0 20px;height:60px;display:flex;align-items:center;justify-content:space-between}
-.logo{font-weight:700;font-size:20px;letter-spacing:-.055em;line-height:1;text-decoration:none}.logo span{color:#4a87ec;margin-left:.04em}
+.logo{font-weight:700;font-size:20px;letter-spacing:-.055em;line-height:1;text-decoration:none}.logo span{color:var(--logo-dot);margin-left:.04em}
 nav .links{display:flex;gap:20px;font-size:13px;color:var(--ink2)}nav .links a{text-decoration:none}
 main{max-width:760px;margin:0 auto;padding:28px 20px 80px}
 h1{font-size:clamp(30px,5vw,42px);font-weight:600;letter-spacing:-.045em;line-height:1.08;margin:0}
 .lead{font-size:17px;color:var(--ink2);margin:12px 0 0}
 .k{display:inline-block;padding:0 7px;border-radius:6px;background:var(--silver);box-shadow:inset 0 0 0 1px var(--line);font-size:.9em;font-weight:500;color:var(--ink);line-height:1.6;white-space:nowrap}
-a{color:#2f56e8;text-decoration:none}a:hover{text-decoration:underline}nav a,.logo{color:var(--ink)}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}nav a,.logo{color:var(--ink)}
 .label{margin:44px 0 0;font:500 12px "Geist Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .steps{list-style:none;counter-reset:s;padding:0;margin:16px 0 0;color:var(--ink2)}.steps li{counter-increment:s;position:relative;padding:0 0 0 36px;margin:0 0 12px;line-height:1.6}.steps li:last-child{margin:0}.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--silver);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--ink2)}
-section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin:16px 0 0;scroll-margin-top:16px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin:16px 0 0;scroll-margin-top:16px}
 section{margin:12px 0 0}section.big{margin-top:16px}main > section:first-of-type{margin-top:32px}
 h2{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;letter-spacing:-.02em;margin:0}
 h2 small{font:500 12px "Geist Mono",monospace;color:var(--muted);letter-spacing:.04em}
@@ -36,10 +37,10 @@ ol{margin:14px 0 0;padding:0 0 0 20px;color:var(--ink2)}ol li{margin:0 0 6px;pad
 .box{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--page)}
 .box code,.box pre{flex:1;min-width:0;margin:0;font:13.5px/1.6 "Geist Mono",monospace;color:var(--ink2);white-space:pre-wrap}
 .box pre em{font-style:normal;color:var(--accent)}
-.btn{flex:none;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:9px;border:0;background:var(--ink);color:#fff;font:500 14px Geist,sans-serif;cursor:pointer;text-decoration:none}
-.btn:hover{background:#2a2a2e}.btn.light{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.btn{flex:none;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:9px;border:0;background:var(--ink);color:var(--on-ink);font:500 14px Geist,sans-serif;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--ink-hover)}.btn.light{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
 .drop{margin:14px 0 0;border:1.5px dashed var(--line2);border-radius:12px;padding:26px;text-align:center;color:var(--muted);transition:border-color .15s,background .15s}
-.drop.on{border-color:var(--accent);background:#f4f6ff}
+.drop.on{border-color:var(--accent);background:var(--drop-on)}
 .note{font-size:13px;color:var(--muted);margin:10px 0 0}
 footer .legal a{color:var(--muted)}footer{max-width:760px;margin:0 auto;padding:0 20px 40px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @media (max-width:560px){nav{padding:0 16px}main{padding:16px 16px 64px}section{padding:18px}.box pre{font:13px/1.5 Geist,sans-serif}.box.stack{flex-direction:column;align-items:stretch;padding:12px}.box.stack .btn{width:100%}.lead{font-size:16px}}
@@ -154,7 +155,7 @@ export function startHtml(connectorUrl: string): string {
 <link rel="alternate" type="text/markdown" href="/start.md" title="Setup guide (Markdown)">
 <script type="application/ld+json">${jsonLd(connectorUrl, prompt)}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
-<style>${CSS}</style></head><body>
+<style>${CSS}</style>${THEME_BOOT}</head><body>
 <nav><a class="logo" href="/">Herkness<span>.</span></a><div class="links"><a href="/">Home</a><a href="/login">Sign in</a></div></nav>
 <main>
 <h1>Get started with Herkness</h1>

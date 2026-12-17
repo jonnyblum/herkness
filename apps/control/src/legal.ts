@@ -1,6 +1,7 @@
 // /terms and /privacy: plain, general terms for Herkness (Partner Client, LLC).
 
 import { escapeHtml as e } from "./auth.ts";
+import { themed, THEME_BOOT, SITE_LIGHT, SITE_DARK } from "./theme.ts";
 
 const COMPANY = "Partner Client, LLC";
 const ENTITY = `${COMPANY}, a Delaware limited liability company doing business as “Herkness”`;
@@ -13,28 +14,29 @@ const face = (family: string, id: string, file: string) =>
 
 const CSS = `
 ${face("Geist", "geist", "geist-latin-wght-normal.woff2")}
+${themed(SITE_LIGHT, SITE_DARK)}
 *{box-sizing:border-box}html{-webkit-font-smoothing:antialiased}
-body{margin:0;background:#fafafa;color:#0b0b0c;font:15.5px/1.65 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-a{color:#2f56e8;text-decoration:none}a:hover{text-decoration:underline}
+body{margin:0;background:var(--page);color:var(--ink);font:15.5px/1.65 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 nav{max-width:760px;margin:0 auto;padding:0 20px;height:60px;display:flex;align-items:center;justify-content:space-between}
-nav a{color:#3a3a3f;font-size:13px}nav .links{display:flex;gap:20px}
-.logo{font-weight:700;font-size:20px;letter-spacing:-.055em;line-height:1;color:#0b0b0c}.logo span{color:#4a87ec;margin-left:.04em}.logo:hover{text-decoration:none}
+nav a{color:var(--ink2);font-size:13px}nav .links{display:flex;gap:20px}
+.logo{font-weight:700;font-size:20px;letter-spacing:-.055em;line-height:1;color:var(--ink)}.logo span{color:var(--logo-dot);margin-left:.04em}.logo:hover{text-decoration:none}
 main{max-width:760px;margin:0 auto;padding:28px 20px 72px}
 h1{font-size:clamp(30px,5vw,40px);font-weight:600;letter-spacing:-.04em;line-height:1.1;margin:0}
-.meta{color:#86868b;font-size:13.5px;margin:10px 0 0}
-.intro{margin:28px 0 0;color:#3a3a3f}
+.meta{color:var(--muted);font-size:13.5px;margin:10px 0 0}
+.intro{margin:28px 0 0;color:var(--ink2)}
 h2{font-size:17px;font-weight:600;letter-spacing:-.015em;margin:36px 0 0}
-p,li{color:#3a3a3f}p{margin:10px 0 0}ul{margin:10px 0 0;padding-left:20px}li{margin:4px 0}
-address{font-style:normal;margin:10px 0 0;color:#3a3a3f}
-footer{max-width:760px;margin:0 auto;padding:24px 20px 40px;border-top:1px solid #e8e8ed;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:#86868b}
-footer a{color:#86868b}
+p,li{color:var(--ink2)}p{margin:10px 0 0}ul{margin:10px 0 0;padding-left:20px}li{margin:4px 0}
+address{font-style:normal;margin:10px 0 0;color:var(--ink2)}
+footer{max-width:760px;margin:0 auto;padding:24px 20px 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+footer a{color:var(--muted)}
 `;
 
 function shell(title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${e(title)} · Herkness</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
-<style>${CSS}</style></head><body>
+<style>${CSS}</style>${THEME_BOOT}</head><body>
 <nav><a class="logo" href="/">Herkness<span>.</span></a><div class="links"><a href="/start">Get started</a><a href="/login">Sign in</a></div></nav>
 <main>${body}
 <h2>Contact</h2>
