@@ -22,6 +22,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { Store, type ProjectRow } from "../../../packages/core/src/store.ts";
 import { Accounts, VISIBILITIES, type Portal, type User, type Visibility, type Role, type Space } from "../../../packages/core/src/accounts.ts";
 import { buildMcpServer, type PendingUpload, publishFiles } from "./mcp.ts";
+import { page as brandPage, escapeHtml } from "./auth.ts";
 import { makeMailer, type Mailer, currentUser, requestLink, completeSignIn, signOut, loginPage, normalizeEmail, safeReturn, startSession, page as smallPage } from "./auth.ts";
 import { createOAuth } from "./oauth.ts";
 import { createAppsHandlers } from "./apps.ts";
@@ -178,6 +179,8 @@ export function createControlServer(cfg: ControlConfig) {
       let user: User | undefined;
       if (legacy) { if (!keyOk(legacy[1], cfg.connectorKey) || !owner) { res.writeHead(404).end(); return; } user = accounts.getUser(owner.user.id); }
       else user = oauth.bearerUser(req);
+      // Someone opened the connector address in a browser: show how to add it, instead of a bare 401.
+      if (!legacy && !user && req.method === "GET" && /text\/html/.test(String(req.headers.accept ?? ""))) { html(res, 200, connectorHelpPage(`${controlOrigin}/mcp`)); return; }
       if (!user) { res.writeHead(401, { "www-authenticate": oauth.challenge, "content-type": "application/json" }).end(JSON.stringify({ error: "unauthorized" })); return; }
       if (req.method !== "POST") { res.writeHead(405, { allow: "POST" }).end(); return; }
       const body = JSON.parse((await readBody(req)).toString("utf8") || "null");
@@ -505,4 +508,21 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const { server, domains } = createControlServer(cfg);
   server.listen(cfg.port, () => console.log(`herkness on :${cfg.port}, control ${new URL(cfg.publicBaseUrl).host}, apps ${new URL(cfg.appsBaseUrl).host}, domains ${domains.configured ? "auto-attach on" : "manual"}`));
   setInterval(() => { domains.refreshPending().catch(() => {}); }, 120_000).unref();
+}
+
+/** What a person sees if they open the connector address in a browser. */
+function connectorHelpPage(connector: string): string {
+  const short = connector.replace(/^https?:\/\//, "");
+  const step = (n: number, t: string) => `<li style="display:flex;gap:12px;margin:0 0 12px"><b style="flex:none;width:22px;height:22px;border-radius:50%;background:#f1f1f4;display:grid;place-items:center;font-size:12px">${n}</b><span>${t}</span></li>`;
+  return brandPage("Add Herkness to Claude", `<h1>This is the Herkness connector</h1>
+<p>It's an address for Claude, not a page to visit. Add it once and Claude can publish what you build.</p>
+<div style="display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid #e3e3e8;border-radius:12px;background:#fff;margin:0 0 18px"><code style="flex:1;font:14px ui-monospace,monospace">${escapeHtml(short)}</code><button type="button" id="cp" data-v="${escapeHtml(connector)}" style="width:auto;height:36px;margin:0;padding:0 14px;border-radius:9px;font-size:14px">Copy</button></div>
+<ol style="list-style:none;padding:0;margin:0 0 6px;color:#3a3a3f;font-size:14px">
+${step(1, "In Claude, open <b>Settings → Connectors</b>.")}
+${step(2, "Choose <b>Add custom connector</b>, name it <b>Herkness</b> and paste the address.")}
+${step(3, "Click <b>Connect</b>. No account needed.")}
+${step(4, "In the chat where you built something, say <b>“publish this with Herkness”</b>.")}
+</ol>
+<p class="muted" style="margin:0">On a company Claude account, only an admin can add connectors. Send them this page.</p>
+<script>document.getElementById("cp").onclick=function(){var b=this;navigator.clipboard.writeText(b.dataset.v).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1500)})}</script>`);
 }

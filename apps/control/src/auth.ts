@@ -144,7 +144,7 @@ export function page(title: string, body: string): string {
 <style>
 @font-face{font-family:Geist;font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/fonts/geist/geist-latin-wght-normal.woff2) format("woff2")}
 *{box-sizing:border-box}html,body{height:100%}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font:15px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#0b0b0c;-webkit-font-smoothing:antialiased;overflow:hidden;
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font:15px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#0b0b0c;-webkit-font-smoothing:antialiased;overflow-x:hidden;
 background:radial-gradient(900px 600px at 12% 6%,#ffe4d2 0,transparent 60%),radial-gradient(800px 620px at 88% 12%,#efe3ff 0,transparent 58%),radial-gradient(900px 700px at 85% 95%,#dfe7ff 0,transparent 55%),#fafafb}
 .sky{position:fixed;left:-2%;right:-2%;bottom:-6px;width:104%;height:34vh;opacity:.42;filter:blur(7px);pointer-events:none}
 main{position:relative;width:min(420px,100%);padding:34px 32px 28px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:1px solid rgba(0,0,0,.06);border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 30px 70px -30px rgba(40,40,90,.3)}
