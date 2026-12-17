@@ -17,6 +17,32 @@ export interface UiContext {
   spacesDomain?: string;
 }
 
+/** For a browser signed in to a space nobody has claimed yet: what's at stake and the one action. */
+export type KeepNotice = { kind: "pages" | "space"; text: string; short: string; cta: string };
+export function keepNotice(accounts: Accounts, user: User | undefined): KeepNotice | undefined {
+  if (!user || user.email) return undefined;
+  const spaces = accounts.spacesFor(user.id);
+  const infos = spaces.map(s => ({ s, i: accounts.unclaimedInfo(s.id) }));
+  const day = (t: number) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  // Pages published without an account (7 days) come first: they expire soonest.
+  const pub = infos.filter(x => x.i?.reason === "publish");
+  const pages = pub.reduce((n, x) => n + accounts.projectsIn(x.s.id).filter(p => p.live_deployment_id).length, 0);
+  if (pub.length && pages) {
+    const until = Math.min(...pub.map(x => x.i!.until));
+    const what = pages === 1 ? "1 unclaimed page" : `${pages} unclaimed pages`;
+    return { kind: "pages", text: `You have ${what}, expiring ${day(until)}.`, short: `You have ${what}, expiring ${day(until)}.`, cta: pages === 1 ? "Keep it" : "Keep them" };
+  }
+  const until = infos.map(x => x.i?.until).filter((t): t is number => Boolean(t)).sort((a, b) => a - b)[0];
+  return { kind: "space", text: "You're using an unclaimed space. {cta} with your email to keep everything. Unclaimed spaces pause after 30 days.",
+    short: until ? `Your space is unclaimed, pausing ${day(until)}.` : "Your space is unclaimed.", cta: "Claim it" };
+}
+/** The notice as HTML: a sentence with an inline link (space), or a sentence and a button (pages). */
+export function keepNoticeHtml(k: KeepNotice, button: (cta: string) => string): string {
+  const [before, after] = k.text.split("{cta}");
+  const lg = after !== undefined ? `${e(before)}<a class="il" href="/claim">${e(k.cta)}</a>${e(after)}` : e(k.text);
+  return `<span class="lg">${lg}</span><span class="sm">${e(k.short)}</span>${after !== undefined ? `<span class="smb">${button(k.cta)}</span>` : button(k.cta)}`;
+}
+
 export const VIS_LABEL: Record<Visibility, string> = { private: "Only me", people: "People", team: "Team", company: "Company", public: "Anyone with link" };
 const VIS_HINT: Record<Visibility, string> = {
   private: "Only you and space admins.", people: "People you add by email, or everyone at a domain.", team: "Members of one team.",
@@ -75,6 +101,7 @@ h1{font-size:34px;letter-spacing:-.035em;line-height:1.1;margin:8px 0 6px}h2{fon
 .ver .d{flex:1;min-width:0;font-size:13px}.ver .d b{display:block;font-size:13px}.ver .d span{color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:99px;font-weight:600;font-size:14px;box-shadow:0 18px 40px -18px rgba(0,0,0,.5)}
 .warnbar{background:#fff3dc;color:#5c3b05;border-radius:16px;padding:12px 16px;margin:0 0 18px;font-size:14px}
+.keepbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#eaf2fe;color:#1d3f7a;border-radius:14px;padding:10px 10px 10px 16px;margin:0 0 18px;font-size:14px}.keepbar .btn{flex:none;background:#1d3f7a}.keepbar .sm,.keepbar .smb{display:none}.keepbar .il{color:inherit;font-weight:600;text-underline-offset:3px}.keepbar.space{justify-content:flex-start}@media(max-width:600px){.keepbar .lg{display:none}.keepbar .sm{display:inline}.keepbar .smb{display:inline-flex}}
 .hero{min-height:calc(100vh - 64px);display:grid;place-items:center;padding:40px 24px;
 background:radial-gradient(1100px 700px at 12% 8%,#ffe3cc 0,transparent 60%),radial-gradient(900px 700px at 92% 92%,#d9e4ff 0,transparent 55%),radial-gradient(700px 500px at 80% 10%,#f3e4ff 0,transparent 60%),var(--bg)}
 .hero .box{width:min(640px,100%);text-align:center}.hero h1{font-size:clamp(38px,6vw,64px);letter-spacing:-.045em}
@@ -103,7 +130,7 @@ export function shell(ctx: UiContext, opts: { title: string; user?: User; space?
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(opts.title)} · Herkness</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
 <style>${CSS}</style></head><body>
-<div class="top"><a class="logo" href="${user ? "/s" : "/"}">Herkness<span>.</span></a><div class="right">${right}</div></div>
+<div class="top"><a class="logo" href="/">Herkness<span>.</span></a><div class="right">${right}</div></div>
 ${opts.bare ? opts.body : `<div class="wrap">${ctx.mailWarning && user?.email ? `<div class="warnbar">Sign-in emails aren't sent yet (no mail provider configured): links go to the server log. Set RESEND_API_KEY and AL_MAIL_FROM before inviting anyone.</div>` : ""}${opts.body}</div>`}
 ${opts.toast ? `<div class="toast" role="status">${e(opts.toast)}</div><script>setTimeout(function(){var t=document.querySelector(".toast");t&&t.remove()},2600)</script>` : ""}
 <script>${COPY_JS}</script></body></html>`;
@@ -171,7 +198,7 @@ export function spacePage(ctx: UiContext, user: User, space: Space & { role: Rol
   }).join("");
   const body = `
 <h1>${e(space.name)}</h1><p class="sub">${projects.length ? `${projects.length} artifact${projects.length === 1 ? "" : "s"}${portals.length ? ` · ${portals.length} portal${portals.length === 1 ? "" : "s"}` : ""}` : "Nothing here yet."}</p>
-${!user.email ? `<div class="warnbar">You're using an unclaimed space. <a href="/claim"><b>Claim it</b></a> with your email to keep everything. Unclaimed spaces pause after 30 days.</div>` : ""}
+${(() => { const k = keepNotice(ctx.accounts, user); return k ? `<div class="keepbar ${k.kind}">${keepNoticeHtml(k, c => `<a class="btn small" href="/claim">${e(c)}</a>`)}</div>` : ""; })()}
 <div class="grid">${cards}
 <a class="card new" href="/"><div><b style="color:var(--ink);font-size:16px">Publish something</b><br>Drop a file, or say “publish this to herkness” in Claude.</div></a></div>
 <h2>Portals</h2>
@@ -315,6 +342,9 @@ export function settingsPage(ctx: UiContext, user: User, space: Space & { role: 
 </div><aside>
  <div class="panel"><h3>Connect Claude</h3><p class="hint" style="margin-top:0">Claude → Settings → Connectors → Add custom connector:</p><div class="copyfield"><code>${e(ctx.connectorUrl)}</code><button class="btn small" type="button" data-copy="${e(ctx.connectorUrl)}">Copy</button></div></div>
  <div class="panel"><h3>Domains</h3>${ctx.accounts.domainsInSpace(space.id).map(d => `<p style="margin:4px 0;font-size:14px">${e(d.hostname)} <span class="pill ${d.status === "active" ? "live" : "held"}">${d.status === "active" ? "Live" : "Waiting"}</span></p>`).join("") || `<p class="hint" style="margin:0">Add a domain from any artifact or portal.</p>`}</div>
+ <div class="panel"><h3>Account</h3>${user.email
+   ? `<p class="hint" style="margin-top:0">Signed in as ${e(user.email)}.</p><form method="post" action="/logout"><button class="btn small ghost">Sign out</button></form>`
+   : `<p class="hint" style="margin-top:0">This space isn't claimed yet. Claim it with your email first, or you'll need its claim link to get back in after signing out.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn small" href="/claim">Claim it</a><form method="post" action="/logout"><button class="btn small ghost">Sign out</button></form></div>`}</div>
  ${spaces.length < 5 ? `<div class="panel"><h3>New space</h3><form method="post" action="/s/settings" class="field" style="margin-top:0"><input type="hidden" name="do" value="new_space"><input name="name" placeholder="Company name" required><button class="btn small">Create</button></form></div>` : ""}
 </aside></div>`;
   return shell(ctx, { title: "Settings", user, space, spaces, body, toast });

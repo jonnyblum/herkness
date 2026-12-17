@@ -30,7 +30,7 @@ import { createOAuth } from "./oauth.ts";
 import { createAppsHandlers } from "./apps.ts";
 import { loadSigningKey, signContentPath } from "./sign.ts";
 import { landingHtml } from "./landing.ts";
-import { linkMomentPage, spacePage, artifactPage, portalPageUi, settingsPage, type UiContext } from "./ui.ts";
+import { linkMomentPage, spacePage, artifactPage, portalPageUi, settingsPage, type UiContext, keepNotice } from "./ui.ts";
 import { stageVerifyMaybePromote, projectLayers, proposedLayers } from "./deploy.ts";
 import { railwayProvider, createDomainService, type DomainProvider } from "./domains.ts";
 import { fontRegistry } from "../../../packages/builder/src/build.ts";
@@ -305,7 +305,16 @@ export function createControlServer(cfg: ControlConfig) {
     if (path === "/terms" && req.method === "GET") { html(res, 200, termsHtml()); return; }
     if (path === "/privacy" && req.method === "GET") { html(res, 200, privacyHtml()); return; }
     if ((path === "/start" || path === "/start/") && req.method === "GET") { html(res, 200, startHtml(`${controlOrigin}/mcp`)); return; }
-    if (path === "/" && req.method === "GET") { if (signedIn && !url.searchParams.has("home")) return redirect(res, "/s"); html(res, 200, landingHtml(`${controlOrigin}/mcp`)); return; }
+    if (path === "/" && req.method === "GET") {
+      // Arrived from the "Published with Herkness" pill: ?ref=<space>/<page>. Count it.
+      const ref = url.searchParams.get("ref") ?? "";
+      const rm = ref.match(/^([a-z0-9-]{1,63})\/([a-z0-9-]{1,80})$/);
+      const refSpace = rm ? accounts.spaceBySubdomain(rm[1]) : undefined;
+      const refTarget = refSpace && rm ? accounts.targetInSpace(refSpace.id, rm[2]) : undefined;
+      if (refSpace && refTarget) accounts.recordUsage(refSpace.id, "badge_click", 1, { path: rm![2] });
+      html(res, 200, landingHtml(`${controlOrigin}/mcp`, { signedIn: Boolean(signedIn), notice: keepNotice(accounts, signedIn) }));
+      return;
+    }
     if (path === "/console" || path.startsWith("/console/")) return redirect(res, "/s");
 
     // ---- claim links ----

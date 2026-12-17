@@ -141,8 +141,13 @@ export function createAppsHandlers(ctx: AppsContext) {
     };
     // Published without an account and never claimed: the link stops working after its expiry.
     const unclaimed = accounts.unclaimedUntil(target.row.space_id);
+    // The pill on unclaimed pages: our homepage, tagged with which page sent the visitor.
+    const badgeLink = (row: { space_id: string | null; space_path?: string | null }) => {
+      const sp = row.space_id ? accounts.getSpace(row.space_id) : undefined;
+      return sp?.subdomain && row.space_path ? `${ctx.controlOrigin}/?ref=${sp.subdomain}/${row.space_path}` : `${ctx.controlOrigin}/`;
+    };
     if (unclaimed && unclaimed < Date.now())
-      return page(410, res, "Link expired", `<h1>This link has expired</h1><p>It was published without an account and wasn't claimed within 7 days. If it's yours, publish it again and claim it with your email to keep it.</p><a class="btn" href="${e(ctx.controlOrigin)}/start">Publish again</a>`);
+      return page(410, res, "Link expired", `<h1>This link has expired</h1><p>It was published without an account and wasn't claimed in time. If it's yours, publish it again and claim it with your email to keep it.</p><a class="btn" href="${e(ctx.controlOrigin)}/start">Publish again</a>`);
     if (isPreview) {
       const pub = target.kind === "project" ? (target.row.visibility === "public" ? target.row : undefined)
         : (target.row.visibility === "public" ? tilesOf(target.row).find(p => p.visibility === "public" && p.live_deployment_id) : undefined);
@@ -160,7 +165,7 @@ export function createAppsHandlers(ctx: AppsContext) {
         return page(403, res, "No access", `<h1>No access</h1><p>${e(viewer.email ?? "This account")} can't open ${e(p.name)}. Ask the person who shared it to add you.</p><form method="post" action="/__al/logout"><button>Use a different email</button></form>`);
       }
       if (!p.live_deployment_id) return page(503, res, p.name, `<h1>${e(p.name)}</h1><p>This hasn't been published yet.</p>`);
-      res.writeHead(200, { ...WRAP_HEADERS, "content-security-policy": wrapperCsp() }).end(artifactWrapper(p.name, signContentPath(key, p.live_deployment_id), p.visibility === "public" ? linkPreview(p.name, shotOf(p)) : undefined, unclaimed ? `${ctx.controlOrigin}/start` : undefined));
+      res.writeHead(200, { ...WRAP_HEADERS, "content-security-policy": wrapperCsp() }).end(artifactWrapper(p.name, signContentPath(key, p.live_deployment_id), p.visibility === "public" ? linkPreview(p.name, shotOf(p)) : undefined, unclaimed ? badgeLink(p) : undefined));
       return;
     }
 

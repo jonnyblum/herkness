@@ -6,6 +6,9 @@ import { randomUUID, randomBytes, createHash } from "node:crypto";
 import type { Store, ProjectRow } from "./store.ts";
 import { publicPath, slugify } from "./store.ts";
 
+/** Unclaimed spaces made through the connector pause after this many days (published-without-account pages: 7). */
+export const UNCLAIMED_SPACE_DAYS = 30;
+
 /** Words a space's own link names can't be: our routes on every host. */
 const RESERVED_PATHS = new Set(["__al", "v", "s", "static", "login", "logout", "auth"]);
 
@@ -109,6 +112,7 @@ export class Accounts {
     addColumn(store, "sessions", "user_id", "TEXT");
     addColumn(store, "magic_tokens", "claim_user_id", "TEXT");
     addColumn(store, "spaces", "subdomain", "TEXT");
+    addColumn(store, "unclaimed_spaces", "reason", "TEXT");
     addColumn(store, "projects", "space_path", "TEXT");
     addColumn(store, "portals", "space_path", "TEXT");
     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS spaces_subdomain ON spaces(subdomain)");
@@ -129,6 +133,14 @@ export class Accounts {
         }
       }
       db.prepare("INSERT INTO meta (key, value) VALUES ('short_paths_v1', ?)").run(new Date().toISOString());
+    }
+    // Once: spaces nobody has claimed (made through the connector before expiry existed) get the 30-day window from now.
+    if (!db.prepare("SELECT 1 FROM meta WHERE key = 'unclaimed_v1'").get()) {
+      const until = Date.now() + UNCLAIMED_SPACE_DAYS * 86400_000;
+      for (const r of db.prepare(`SELECT s.id FROM spaces s WHERE NOT EXISTS (SELECT 1 FROM unclaimed_spaces u WHERE u.space_id = s.id)
+        AND EXISTS (SELECT 1 FROM memberships m WHERE m.space_id = s.id) AND NOT EXISTS (SELECT 1 FROM memberships m JOIN users x ON x.id = m.user_id WHERE m.space_id = s.id AND x.email IS NOT NULL)`).all() as Array<{ id: string }>)
+        db.prepare("INSERT INTO unclaimed_spaces (space_id, expires_at, reason) VALUES (?, ?, 'connector')").run(r.id, until);
+      db.prepare("INSERT INTO meta (key, value) VALUES ('unclaimed_v1', ?)").run(new Date().toISOString());
     }
     // Earlier access model -> visibility.
     db.exec("UPDATE projects SET visibility = CASE access WHEN 'signin' THEN 'people' ELSE 'public' END WHERE visibility IS NULL");
@@ -495,8 +507,13 @@ export class Accounts {
 
   // ---------- claim links (the "your space" link in a publish reply) ----------
   /** Spaces made by publishing without an account (web or agent): links stop working at expiresAt unless claimed. */
-  markUnclaimed(spaceId: string, expiresAt: number): void {
-    this.db.prepare("INSERT OR REPLACE INTO unclaimed_spaces VALUES (?, ?)").run(spaceId, expiresAt);
+  markUnclaimed(spaceId: string, expiresAt: number, reason: "publish" | "connector" = "publish"): void {
+    this.db.prepare("INSERT OR REPLACE INTO unclaimed_spaces (space_id, expires_at, reason) VALUES (?, ?, ?)").run(spaceId, expiresAt, reason);
+  }
+  unclaimedInfo(spaceId: string | null | undefined): { until: number; reason: "publish" | "connector" } | undefined {
+    if (!spaceId) return undefined;
+    const r = this.db.prepare("SELECT expires_at, reason FROM unclaimed_spaces WHERE space_id = ?").get(spaceId) as { expires_at: number; reason: string | null } | undefined;
+    return r ? { until: r.expires_at, reason: r.reason === "connector" ? "connector" : "publish" } : undefined;
   }
   unclaimedUntil(spaceId: string | null | undefined): number | undefined {
     if (!spaceId) return undefined;

@@ -4,6 +4,7 @@
 // - Authorize page: one button. Signed in already -> connect that account. Otherwise -> create an
 //   anonymous space on the spot. Claiming it with an email comes later, from any publish reply.
 
+import { UNCLAIMED_SPACE_DAYS } from "../../../packages/core/src/accounts.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createHash } from "node:crypto";
 import type { Accounts, User } from "../../../packages/core/src/accounts.ts";
@@ -95,7 +96,7 @@ export function createOAuth(ctx: OAuthContext) {
         .end(page("Connect Herkness", `<h1>Connect Herkness${client?.name ? ` to ${e(client.name)}` : ""}</h1>
 <p>Publish anything you make in Claude to a real link, in one message.</p>
 <form method="post" action="/oauth/authorize">${hidden}<button type="submit">Connect</button></form>
-<p class="muted" style="margin-top:14px">${user?.email ? `Connecting as ${e(user.email)}.` : "No account needed. You can claim your space with an email any time."}</p>`));
+<p class="muted" style="margin-top:14px">${user?.email ? `Connecting as ${e(user.email)}.` : "No account needed. Claim your space with your email any time; unclaimed spaces pause after 30 days."}</p>`));
       return true;
     }
 
@@ -105,7 +106,8 @@ export function createOAuth(ctx: OAuthContext) {
       const form = new URLSearchParams((await ctx.readBody(req)).toString("utf8"));
       const { p, error } = authorizeParams(form);
       if (error) { res.writeHead(400, { "content-type": "text/html; charset=utf-8" }).end(page("Can't connect", `<h1>Can't connect</h1><p>${e(error)}</p>`)); return true; }
-      const user = ctx.currentUser(req) ?? accounts.createAnonymous().user;
+      let user = ctx.currentUser(req);
+      if (!user) { const a = accounts.createAnonymous(); user = a.user; accounts.markUnclaimed(a.space.id, Date.now() + UNCLAIMED_SPACE_DAYS * 86400_000, "connector"); }
       const code = accounts.createCode(p.client_id, user.id, p.redirect_uri, p.code_challenge, p.scope || null);
       const back = new URL(p.redirect_uri);
       back.searchParams.set("code", code);

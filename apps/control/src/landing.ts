@@ -3,6 +3,7 @@
 // branded portal on the customer's own domain, inside a real-looking browser.
 
 import { escapeHtml as e } from "./auth.ts";
+import { keepNoticeHtml, type KeepNotice } from "./ui.ts";
 import { existsSync, readFileSync } from "node:fs";
 
 // Real brand icons where we have the official file (static/brands/README.md); a neutral mark otherwise.
@@ -36,7 +37,7 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .logo{font-weight:700;font-size:20px;letter-spacing:-.055em;line-height:1;color:var(--ink)}
 .logo span{color:#4a87ec;margin-left:.04em}
 .navlinks{display:flex;align-items:center;gap:28px;font-size:14px;color:var(--ink2)}
-.navlinks a:hover{color:var(--ink)}
+.navlinks a:hover{color:var(--ink)}.navlinks a.btn.dark,.navlinks a.btn.dark:hover{color:#fff}
 .btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;font:500 14px Geist,sans-serif;border:0;cursor:pointer;transition:background .15s,box-shadow .15s}
 .btn.dark{background:var(--ink);color:#fff}.btn.dark:hover{background:#2a2a2e}
 .btn.light{background:var(--white);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}.btn.light:hover{box-shadow:inset 0 0 0 1px #b9b9c0}
@@ -90,6 +91,7 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 .wires path{fill:none;stroke:#c9c9d0;stroke-width:1.25}
 .wires circle{fill:var(--accent)}
 .fan,.fan-tip{display:none}
+.keep{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 16px;white-space:nowrap;background:#eaf2fe;color:#1d3f7a;font-size:13.5px;text-align:center}.keep span{overflow:hidden;text-overflow:ellipsis}.keep .sm,.keep .smb{display:none}.keep a.il{display:inline;height:auto;padding:0;background:none;color:inherit;font-weight:600;font-size:inherit;text-decoration:underline;text-underline-offset:3px;border-radius:0}.keep a{flex:none;display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:7px;background:#1d3f7a;color:#fff;font-weight:500;font-size:13px}
 #how{scroll-margin-top:84px}
 
 .browser{position:relative;z-index:2;background:var(--white);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -149,7 +151,7 @@ footer{border-top:1px solid var(--line)}footer .legal a{color:var(--muted)}foote
 @media (max-width:760px){.prompt .nl{display:none}}
 @media (max-width:820px){.flow{gap:0}.sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.sources .win{border-radius:9px}.sources .win .body{display:none}.sources .win .tb{border:0;height:32px;justify-content:center;padding:0 6px;background:var(--white)}.sources .win .tb i{display:none}.sources .win .tb span{margin:0;font-size:11px}.fan{display:block;width:100%;height:44px;margin:4px 0 0}.fan path{fill:none;stroke:var(--line2);stroke-width:1.3;vector-effect:non-scaling-stroke}.fan-tip{display:block;width:12px;height:8px;margin:-2px auto 10px}.fan-tip path{fill:none;stroke:var(--line2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}}
 @media (max-width:400px){.sources .win .tb span{font-size:10px;gap:4px}.sources{gap:6px}}
-@media (max-width:560px){.wrap{padding:0 16px}footer .wrap{flex-direction:column;justify-content:center;gap:4px;height:auto;padding:22px 16px}nav .wrap{height:54px}.logo{font-size:19px}.navlinks{gap:16px;font-size:13px}.navlinks .btn{display:none}.navlinks a.hide{display:none}.hero{padding:28px 0 36px}.chip{display:none}h1{font-size:40px;line-height:1.04;letter-spacing:-.04em;margin:0}.sub{font-size:clamp(14px,4.1vw,16px);line-height:1.5;margin:14px auto 0;max-width:none}.prompt{margin:26px 10px 0;border-radius:12px;box-shadow:none}.prompt .bar{padding:6px 6px 6px 12px}.prompt .bar span{font-size:12px}.prompt .bar .btn{height:28px;padding:0 12px;font-size:12.5px;border-radius:7px}.prompt pre{padding:11px 12px;font:12.5px/1.5 Geist,-apple-system,sans-serif;color:var(--ink2)}.fine{font-size:12px;margin-top:14px}.fine .drop{display:none}.feats{grid-template-columns:1fr;gap:10px;margin-top:32px}.pitch{padding-top:64px}.pitch h2{font-size:clamp(19px,6.2vw,26px);line-height:1.15}.mb{display:inline}.pitch p{font-size:15px}.end{padding:64px 0 72px}.end h3{font-size:30px}.stage{padding:14px;border-radius:16px}.addr .nav3{display:none}}
+@media (max-width:560px){.wrap{padding:0 16px}footer .wrap{flex-direction:column;justify-content:center;gap:4px;height:auto;padding:22px 16px}nav .wrap{height:54px}.logo{font-size:19px}.navlinks{gap:16px;font-size:13px}.navlinks .btn{display:none}.navlinks a.btn.space{display:inline;height:auto;padding:0;background:none;color:var(--ink2);font:inherit;border-radius:0}.navlinks a.hide{display:none}.hero{padding:28px 0 36px}.chip{display:none}h1{font-size:40px;line-height:1.04;letter-spacing:-.04em;margin:0}.sub{font-size:clamp(14px,4.1vw,16px);line-height:1.5;margin:14px auto 0;max-width:none}.prompt{margin:26px 10px 0;border-radius:12px;box-shadow:none}.prompt .bar{padding:6px 6px 6px 12px}.prompt .bar span{font-size:12px}.prompt .bar .btn{height:28px;padding:0 12px;font-size:12.5px;border-radius:7px}.keep .lg{display:none}.keep .sm{display:inline}.keep .smb{display:inline-flex}.keep{font-size:clamp(11.5px,3.3vw,13px);gap:10px;justify-content:space-between;padding:7px 10px 7px 14px}.keep a{height:26px;padding:0 10px;font-size:12.5px}.prompt pre{padding:11px 12px;font:12.5px/1.5 Geist,-apple-system,sans-serif;color:var(--ink2)}.fine{font-size:12px;margin-top:14px}.fine .drop{display:none}.feats{grid-template-columns:1fr;gap:10px;margin-top:32px}.pitch{padding-top:64px}.pitch h2{font-size:clamp(19px,6.2vw,26px);line-height:1.15}.mb{display:inline}.pitch p{font-size:15px}.end{padding:64px 0 72px}.end h3{font-size:30px}.stage{padding:14px;border-radius:16px}.addr .nav3{display:none}}
 `;
 
 const LOCK = `<svg width="10" height="11" viewBox="0 0 10 11" fill="none"><rect x=".75" y="4.75" width="8.5" height="5.5" rx="1.5" stroke="#86868b" stroke-width="1.2"/><path d="M2.75 4.75V3.5a2.25 2.25 0 014.5 0v1.25" stroke="#86868b" stroke-width="1.2"/></svg>`;
@@ -196,7 +198,7 @@ export function publishPrompt(connectorUrl: string): string {
   return `Use ${short} to publish this artifact and reply with the live link.\nNot set up yet? Send me to ${short.replace(/\/mcp$/, "")}/start.`;
 }
 
-export function landingHtml(connectorUrl: string): string {
+export function landingHtml(connectorUrl: string, opts: { signedIn?: boolean; notice?: KeepNotice } = {}): string {
   const short = connectorUrl.replace(/^https?:\/\//, "");
   const prompt = publishPrompt(connectorUrl);
   const promptView = e(prompt).replace(e(short), `<em>${e(short)}</em>`).replace("\n", ' <br class="nl">');
@@ -207,8 +209,8 @@ export function landingHtml(connectorUrl: string): string {
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
 <style>${CSS}</style></head><body>
 
-<nav id="nav"><div class="wrap"><a class="logo" href="/" aria-label="Herkness">Herkness<span>.</span></a>
-<div class="navlinks"><a class="hide" href="#how">How it works</a><a href="/login">Sign in</a><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button></div></div></nav>
+${opts.notice ? `<div class="keep">${keepNoticeHtml(opts.notice, c => `<a href="/claim">${e(c)}</a>`)}</div>` : ""}<nav id="nav"><div class="wrap"><a class="logo" href="/" aria-label="Herkness">Herkness<span>.</span></a>
+<div class="navlinks"><a class="hide" href="#how">How it works</a>${opts.signedIn ? `<a class="btn dark space" href="/s">My space</a>` : `<a href="/login">Sign in</a><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button>`}</div></div></nav>
 
 <header class="hero"><div class="wrap">
   <span class="chip"><b></b>Build anywhere. Host in one place.</span>

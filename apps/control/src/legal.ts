@@ -59,7 +59,7 @@ export function termsHtml(): string {
 <p>Herkness takes things you build with AI tools, such as Claude artifacts, and hosts them at a link, with sign-in, access controls and optional custom domains.</p>
 
 <h2>2. Accounts and unclaimed publishes</h2>
-<p>You can publish without an account. Links published that way are tied to an unclaimed space and stop working after 7 days unless you claim the space with your email. We may delete unclaimed content after that. Keep your sign-in links and claim links private: anyone who has them can act as you.</p>
+<p>You can publish without an account. What you publish that way lives in an unclaimed space: pages published directly (for example by an agent or a file drop) stop working after 7 days, and spaces created by connecting an AI assistant pause after 30 days, unless you claim the space with your email. We may delete unclaimed content after that. Keep your sign-in links and claim links private: anyone who has them can act as you.</p>
 
 <h2>3. Your content</h2>
 <p>You keep all rights to what you publish. You give us a limited license to store, copy, render, check and serve it, only as needed to run the Service for you and the people you share it with. You confirm you have the rights to publish it and that it complies with these terms and the law. You decide who can open each link; a link set to “anyone with the link” can be opened by anyone who has it.</p>
@@ -134,7 +134,7 @@ export function privacyHtml(): string {
 <p>Service providers that help us run Herkness, under contracts that limit their use of it: hosting (Railway) and email delivery. We may also share information if the law requires it, to protect people or the Service, or as part of a merger or sale of the business.</p>
 
 <h2>How long we keep it</h2>
-<p>We keep your account and content while your account is active, and delete them when you ask. Unclaimed publishes stop working after 7 days and may be deleted after that. Server logs are kept for a limited time.</p>
+<p>We keep your account and content while your account is active, and delete them when you ask. Unclaimed pages stop working after 7 days, and unclaimed spaces created through an AI assistant pause after 30 days; either may be deleted after that. Server logs are kept for a limited time.</p>
 
 <h2>Security</h2>
 <p>We use encryption in transit, sign-in links that work once, and pages that run sealed off from each other. No service is perfectly secure, so please don't publish anything you couldn't afford to have exposed.</p>

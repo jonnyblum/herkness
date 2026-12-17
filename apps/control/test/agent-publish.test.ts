@@ -36,6 +36,13 @@ test("agents publish with a POST, get the link and a claim link; unclaimed links
     const w = await http(u.host, u.pathname);
     assert.equal(w.status, 200);
     assert.match(w.body, /Published with Herkness/, "unclaimed pages carry the marker");
+    const sub = u.hostname.split(".")[0], pth = u.pathname.replace(/\//g, "");
+    assert.match(w.body, new RegExp(`href="https://herkness\\.test/\\?ref=${sub}/${pth}"`), "the pill links home, tagged with the page");
+    const home = await http("herkness.test", `/?ref=${sub}/${pth}`);
+    assert.equal(home.status, 200);
+    assert.doesNotMatch(home.body, /class="keep"/, "visitors don't see the owner banner");
+    const sp = accounts.spaceBySubdomain(sub)!;
+    assert.equal((accounts.store.db.prepare("SELECT COUNT(*) n FROM usage WHERE space_id = ? AND kind = 'badge_click'").get(sp.id) as { n: number }).n, 1);
 
     // 2. JSON in, JSON out, several files.
     const j = await http("herkness.test", "/publish", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
@@ -67,6 +74,20 @@ test("agents publish with a POST, get the link and a claim link; unclaimed links
     assert.equal(br.status, 303);
     assert.match(br.headers.location, /^\/l\//);
     assert.ok(br.headers["set-cookie"]);
+    // The person who dropped it, coming back from its pill, is offered to keep it.
+    const ck = String(br.headers["set-cookie"]).split(";")[0];
+    const lm = await http("herkness.test", br.headers.location, { headers: { cookie: ck } });
+    const mine = accounts.store.db.prepare("SELECT s.subdomain, p.space_path FROM projects p JOIN spaces s ON s.id = p.space_id WHERE p.slug = ?").get(br.headers.location.replace("/l/", "")) as { subdomain: string; space_path: string };
+    assert.equal(lm.status, 200);
+    const back2 = await http("herkness.test", `/?ref=${mine.subdomain}/${mine.space_path}`, { headers: { cookie: ck, accept: "text/html" } });
+    assert.equal(back2.status, 200);
+    assert.match(back2.body, /class="keep"><span class="lg">You have 1 unclaimed page, expiring [A-Z][a-z]{2} \d{1,2}\.<\/span>/);
+    assert.match(back2.body, /href="\/s">My space<\/a>/, "signed-in people stay on the homepage, with a link to their space");
+    const spaceView = await http("herkness.test", "/s", { headers: { cookie: ck } });
+    assert.match(spaceView.body, /class="keepbar pages"><span class="lg">You have 1 unclaimed page/);
+    assert.doesNotMatch(spaceView.body, /30 days/);
+    assert.match((await http("herkness.test", "/s/settings", { headers: { cookie: ck } })).body, /action="\/logout"><button class="btn small ghost">Sign out/);
+    assert.match(back2.body, /href="\/claim">Keep it</);
 
     // 6. Rate limit: 10 an hour per address without an account (4 used above that published).
     let last = 0;
