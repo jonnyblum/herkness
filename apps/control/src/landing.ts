@@ -26,7 +26,7 @@ const face = (family: string, id: string, file: string) =>
 const CSS = `
 ${face("Geist", "geist", "geist-latin-wght-normal.woff2")}
 ${face("Geist Mono", "geist-mono", "geist-mono-latin-wght-normal.woff2")}
-${themed("--ink:#0b0b0c;--ink2:#3a3a3f;--muted:#86868b;--faint:#a1a1a8;--line:#e8e8ed;--line2:#d9d9de;--line3:#b9b9c0;--silver:#f3f3f5;--silver2:#ececf0;--page:#fafafa;--white:#fff;--side:#fcfcfd;--bar:#f8f8fa;--tb:#fbfbfc;--chrome:#f1f1f4;--nav:rgba(250,250,250,.82);--on-ink:#fff;--ink-hover:#2a2a2e;--hover:rgba(0,0,0,.04);--accent:#3b5bfd;--accent-soft:#eef1ff;--bar-faint:#e2e2e7;--wire:#b3b3bb;--win:#fff;--win-line:#dcdce2;--tt-color:#2a2a2f;--tt-weight:550;--browser-line:#d2d2d8;--float-shadow:0 1px 2px rgba(16,24,40,.05),0 20px 40px -18px rgba(16,24,40,.32);--keep-bg:#eaf2fe;--keep-fg:#1d3f7a;--keep-btn:#1d3f7a;--lov1:#eef1ff;--lov2:#f6efff;--brand:#0f766e;--brand-mark:#0f3d3a;--spark-fill:rgba(11,11,12,.06);--logo-dot:#4a87ec;--bar-strong:#9a9aa2;--bar-hi:#0f766e", "--ink:#ededf0;--ink2:#b9b9c0;--muted:#8d8d95;--faint:#6f6f77;--line:#27272c;--line2:#36363c;--line3:#4c4c54;--silver:#1e1e22;--silver2:#27272c;--page:#0d0d0f;--white:#161619;--side:#141417;--bar:#1b1b1f;--tb:#1b1b1f;--chrome:#1b1b1f;--nav:rgba(13,13,15,.8);--on-ink:#0d0d0f;--ink-hover:#d4d4d9;--hover:rgba(255,255,255,.07);--accent:#6f8cff;--accent-soft:#1a2240;--bar-faint:#2c2c32;--wire:#7c7c86;--win:#1f1f24;--win-line:#36363d;--tt-color:#ededf0;--tt-weight:600;--browser-line:#3c3c44;--float-shadow:0 1px 2px rgba(0,0,0,.5),0 20px 40px -18px rgba(0,0,0,.85);--keep-bg:#12213a;--keep-fg:#bdd2f6;--keep-btn:#3d6fd6;--lov1:#1d2242;--lov2:#2a1f3b;--brand:#2dd4bf;--brand-mark:#0f766e;--spark-fill:rgba(237,237,240,.08);--logo-dot:#5b94f0;--bar-strong:#5d5d66;--bar-hi:#1f9e8f")}
+${themed("--ink:#0b0b0c;--ink2:#3a3a3f;--muted:#86868b;--faint:#a1a1a8;--line:#e8e8ed;--line2:#d9d9de;--line3:#b9b9c0;--silver:#f3f3f5;--silver2:#ececf0;--page:#fafafa;--white:#fff;--side:#fcfcfd;--bar:#f8f8fa;--tb:#fbfbfc;--chrome:#f1f1f4;--nav:rgba(250,250,250,.82);--on-ink:#fff;--ink-hover:#2a2a2e;--hover:rgba(0,0,0,.04);--accent:#3b5bfd;--accent-soft:#eef1ff;--bar-faint:#e2e2e7;--wire:#b3b3bb;--win:#fff;--win-line:#dcdce2;--avatar:linear-gradient(135deg,#e6e8ef,#c3c8d6);--tt-color:#2a2a2f;--tt-weight:550;--browser-line:#d2d2d8;--float-shadow:0 1px 2px rgba(16,24,40,.05),0 20px 40px -18px rgba(16,24,40,.32);--keep-bg:#eaf2fe;--keep-fg:#1d3f7a;--keep-btn:#1d3f7a;--lov1:#eef1ff;--lov2:#f6efff;--brand:#0f766e;--brand-mark:#0f3d3a;--spark-fill:rgba(11,11,12,.06);--logo-dot:#4a87ec;--bar-strong:#9a9aa2;--bar-hi:#0f766e", "--ink:#ededf0;--ink2:#b9b9c0;--muted:#8d8d95;--faint:#6f6f77;--line:#27272c;--line2:#36363c;--line3:#4c4c54;--silver:#1e1e22;--silver2:#27272c;--page:#0d0d0f;--white:#161619;--side:#141417;--bar:#1b1b1f;--tb:#1b1b1f;--chrome:#1b1b1f;--nav:rgba(13,13,15,.8);--on-ink:#0d0d0f;--ink-hover:#d4d4d9;--hover:rgba(255,255,255,.07);--accent:#6f8cff;--accent-soft:#1a2240;--bar-faint:#2c2c32;--wire:#7c7c86;--win:#1f1f24;--win-line:#36363d;--avatar:linear-gradient(135deg,#34363f,#4a4e5c);--tt-color:#ededf0;--tt-weight:600;--browser-line:#3c3c44;--float-shadow:0 1px 2px rgba(0,0,0,.5),0 20px 40px -18px rgba(0,0,0,.85);--keep-bg:#12213a;--keep-fg:#bdd2f6;--keep-btn:#3d6fd6;--lov1:#1d2242;--lov2:#2a1f3b;--brand:#2dd4bf;--brand-mark:#0f766e;--spark-fill:rgba(237,237,240,.08);--logo-dot:#5b94f0;--bar-strong:#5d5d66;--bar-hi:#1f9e8f")}
 html[data-theme=dark] .bi-chatgpt{filter:invert(1)}@media (prefers-color-scheme:dark){html:not([data-theme=light]) .bi-chatgpt{filter:invert(1)}}
 *{box-sizing:border-box}html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -109,8 +109,8 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 .addr{display:flex;align-items:center;gap:10px;height:42px;padding:0 12px;background:var(--white);border-top:1px solid var(--line)}
 .addr .nav3{display:flex;gap:12px;color:var(--faint)}
 .url{flex:1;display:flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:8px;background:var(--silver);font-size:12.5px;color:var(--ink2)}
-.url b{font-weight:600;color:var(--ink)}
-.avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#c7d0ff,#3b5bfd)}
+.url b{font-weight:550;color:var(--ink)}
+.avatar{width:24px;height:24px;border-radius:50%;background:var(--avatar)}
 
 .portal{display:block;min-height:420px}
 .pbar{display:flex;align-items:center;gap:20px;height:46px;padding:0 16px 0 20px;background:var(--white);border-bottom:1px solid var(--line)}
@@ -187,12 +187,12 @@ function portalBrowser(): string {
   return `<div class="browser" id="browser">
   <div class="chrome">
     <div class="tabs"><span class="lights"><i></i><i></i><i></i></span><div class="tab on"><span class="fav"></span>Acme · Reports</div><div class="tab" style="opacity:.55">+</div></div>
-    <div class="addr">${ARROWS}<div class="url">${LOCK}<b>reports.acme.com</b><span style="color:#a1a1a8">/q4-review</span></div><span class="avatar" title="Signed in"></span></div>
+    <div class="addr">${ARROWS}<div class="url">${LOCK}<b>acme.com</b><span style="color:#a1a1a8">/q4-review</span></div><span class="avatar" title="Signed in"></span></div>
   </div>
   <div class="portal">
     <div class="pbar"><span class="plogo"><i>A</i>Acme</span><span class="ptabs"><a class="on">Q4 revenue review</a><a>Pipeline tracker</a><a>Onboarding</a><a>Customer health</a></span><span class="pwho"><i>MK</i></span></div>
     <div class="main">
-      <div class="mhead"><div><h4>Q4 revenue review</h4><p>By Maria Kim · built in Claude<span class="upd"> · updated 4 min ago</span></p></div><span class="live"><i></i>Live</span></div>
+      <div class="mhead"><div><h4>Q4 revenue review</h4><p>Updated 4 min ago</p></div><span class="live"><i></i>Live</span></div>
       <div class="kpis"><div><small>MRR</small><b>$284k</b><em>+8.2%</em></div><div><small>New</small><b>$31k</b><em>+12%</em></div><div><small>Expansion</small><b>$18k</b><em>+5%</em></div><div><small>Churn</small><b>1.9%</b></div></div>
       <div class="chart"><div class="lg"><span><i style="background:var(--bar-strong)"></i>This year</span><span><i style="background:var(--bar-faint)"></i>Last year</span></div>
         <svg class="bars" viewBox="0 0 100 34" preserveAspectRatio="none">${bars.map((h, i) => `<rect x="${(i * w + w * .18).toFixed(2)}" y="${(34 - h * .32).toFixed(2)}" width="${(w * .3).toFixed(2)}" height="${(h * .32).toFixed(2)}" rx=".5" class="ly"/><rect x="${(i * w + w * .52).toFixed(2)}" y="${(34 - (h + 8) * .32).toFixed(2)}" width="${(w * .3).toFixed(2)}" height="${((h + 8) * .32).toFixed(2)}" rx=".5" class="${i === bars.length - 1 ? "hi" : "ty"}"/>`).join("")}</svg></div>
@@ -223,7 +223,7 @@ ${opts.notice ? `<div class="keep">${keepNoticeHtml(opts.notice, c => `<a href="
 <header class="hero"><div class="wrap">
   <span class="chip"><b></b>Build anywhere. Host in one place.</span>
   <h1>Anyone can<br>push to prod.</h1>
-  <p class="sub">Turn what you built into a <span class="nw">production-grade app in one click.</span><br>Sign-in, security, your domain, your brand.</p>
+  <p class="sub">Turn what you’re building into a <span class="nw">production-grade app in one click.</span><br>Sign-in, security, your domain, your brand.</p>
   <div class="prompt"><div class="bar"><span>Paste into the chat where you built it</span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
   <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
 </div></header>
