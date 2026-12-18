@@ -302,7 +302,7 @@ export function createControlServer(cfg: ControlConfig) {
 
     // ---- sign-in (anyone can sign up; a claim attaches the email to the current unclaimed space) ----
     const signedIn = userOn(req, controlHost);
-    if (await authRoutes(req, res, url, controlHost, () => "herkness", () => true, { productSignup: true, claimUser: signedIn, clean: true })) return;
+    if (await authRoutes(req, res, url, controlHost, () => "Herkness", () => true, { productSignup: true, claimUser: signedIn, clean: true })) return;
 
     if (req.method === "GET" && (path === "/start.md" || path === "/llms.txt" || ((path === "/start" || path === "/start/") && /^text\/(markdown|plain)/.test(String(req.headers.accept ?? ""))))) {
       const md = path === "/llms.txt"
@@ -347,7 +347,7 @@ export function createControlServer(cfg: ControlConfig) {
     if (path === "/claim") {
       if (!signedIn) return redirect(res, loginUrl());
       if (signedIn.email) return redirect(res, "/s");
-      html(res, 200, loginPage("herkness", "/s", false, true, "/login"));
+      html(res, 200, loginPage("Herkness", "/s", false, true, "/login"));
       return;
     }
 

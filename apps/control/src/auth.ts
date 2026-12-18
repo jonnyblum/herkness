@@ -88,7 +88,7 @@ export async function requestLink(opts: {
   const link = `https://${opts.host}${opts.authPath ?? "/__al/auth"}?t=${token}`;
   const verb = opts.claimUserId ? "Claim your space on" : "Sign in to";
   const text = `${verb} ${opts.siteName}:\n\n${link}\n\nThis link works once and expires in 15 minutes. If you didn't ask for it, ignore this email.`;
-  const html = `<div style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;color:#111;max-width:440px"><p>${verb} <b>${escapeHtml(opts.siteName)}</b></p><p><a href="${link}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 20px;border-radius:99px;font-weight:600">${opts.claimUserId ? "Claim it" : "Sign in"}</a></p><p style="color:#777;font-size:13px">This link works once and expires in 15 minutes. If you didn't ask for it, ignore this email.</p></div>`;
+  const html = `<div style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;color:#111;max-width:440px"><p>${verb} <b>${escapeHtml(opts.siteName)}</b></p><p><a href="${link}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${opts.claimUserId ? "Claim it" : "Sign in"}</a></p><p style="color:#777;font-size:13px">This link works once and expires in 15 minutes. If you didn't ask for it, ignore this email.</p></div>`;
   await opts.mailer.send(opts.email, `${verb} ${opts.siteName}`, text, html);
   opts.store.audit(opts.email, opts.claimUserId ? "auth.claim_link_sent" : "auth.link_sent", null, { host: opts.host });
 }
@@ -170,7 +170,7 @@ code,.v{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em;color:var
 export function loginPage(siteName: string, returnTo: string, sent = false, claim = false, loginPath = "/__al/login"): string {
   const back = returnTo && returnTo !== "/s" && returnTo !== "/" ? `${loginPath}?next=${encodeURIComponent(returnTo)}` : loginPath;
   if (sent) return page("Check your email", `<h1>Check your email</h1><p>If this address can open ${escapeHtml(siteName)}, a sign-in link is on its way. It works once, for 15 minutes.</p><p class="muted" style="margin:0"><a href="${back}">Use a different email</a></p>`);
-  const title = claim ? "Keep what you published" : siteName === "herkness" ? "Sign in" : `Sign in to ${escapeHtml(siteName)}`;
+  const title = claim ? "Keep what you published" : siteName === "Herkness" ? "Sign in" : `Sign in to ${escapeHtml(siteName)}`;
   return page(`${claim ? "Claim your space" : "Sign in"} · ${siteName}`, `<h1>${title}</h1>
 <p>${claim ? "Add your email and everything you've published stays yours." : "We'll email you a link. No password needed."}</p>
 <form method="post" action="${loginPath}"><input type="hidden" name="return_to" value="${escapeHtml(returnTo)}">${claim ? '<input type="hidden" name="claim" value="1">' : ""}

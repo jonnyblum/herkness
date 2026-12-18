@@ -199,7 +199,7 @@ export function createAppsHandlers(ctx: AppsContext) {
     if (content(req, res, url)) return;
     if (url.pathname.startsWith("/__al/")) {
       const handled = await ctx.authRoutes(req, res, url, host,
-        rt => targetForPublicPath(rt)?.row.name ?? "herkness",
+        rt => targetForPublicPath(rt)?.row.name ?? "Herkness",
         (email, rt) => { const t = targetForPublicPath(rt); return t ? canSignInFor(t)(email) : false; });
       if (!handled) res.writeHead(404).end();
       return;

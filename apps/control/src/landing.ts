@@ -51,7 +51,7 @@ h1{font-weight:600;font-size:clamp(46px,7.4vw,92px);line-height:1.02;letter-spac
 .sub{font-size:19px;color:var(--ink2);margin:22px auto 0;max-width:34em}.sub .nw{white-space:nowrap}
 .prompt{max-width:700px;margin:40px auto 0;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line);background:var(--bar)}
-.prompt .bar span{font-size:13px;color:var(--muted)}
+.prompt .bar span{font-size:13px;color:var(--muted)}.prompt .bar .ps{display:none}@media (max-width:380px){.prompt .bar .pl{display:none}.prompt .bar .ps{display:inline}}
 .prompt pre{margin:0;padding:18px;white-space:pre-wrap;font:13.5px/1.7 "Geist Mono",monospace;color:var(--ink2)}
 .prompt pre em{font-style:normal;color:var(--accent)}
 .fine{margin:18px auto 0;font-size:13px;color:var(--muted)}
@@ -232,7 +232,7 @@ ${opts.notice ? `<div class="keep">${keepNoticeHtml(opts.notice, c => `<a href="
   <span class="chip"><b></b>Build anywhere. Host in one place.</span>
   <h1>Anyone can<br>push to prod.</h1>
   <p class="sub">Turn what you’re building into a <span class="nw">production-grade app in seconds.</span><br>Sign-in, security, your domain, your brand.</p>
-  <div class="prompt"><div class="bar"><span>Paste into the chat where you built it</span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
+  <div class="prompt"><div class="bar"><span><span class="pl">Paste into the chat where you built it</span><span class="ps">Paste into your AI chat</span></span><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy</button></div><pre>${promptView}</pre></div>
   <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
 </div></header>
 

@@ -116,8 +116,8 @@ test("connect, publish, claim, share, portal, domain", async () => {
     const anonSession = cookieOf(opened);
     const spaceHtml = await http(CONTROL, "GET", "/s", { cookie: anonSession });
     assert.match(spaceHtml.body, /Ample Hydration — Performance Dashboard/);
-    assert.match(spaceHtml.body, /You(&#39;|')re using an unclaimed space\. <a class="il" href="\/claim">Claim it<\/a> with your email to keep everything\. Unclaimed spaces pause after 30 days\./);
-    assert.match(spaceHtml.body, /Your space is unclaimed, pausing [A-Z][a-z]{2} \d{1,2}\./);
+    assert.match(spaceHtml.body, /You(&#39;|')re using an unclaimed space\. <a class="il" href="\/claim">Claim it<\/a> with your email to keep everything\. Unclaimed links stop working after 30 days\./);
+    assert.match(spaceHtml.body, /Unclaimed space · expires [A-Z][a-z]{2} \d{1,2}</);
     const claimed = await signIn(CONTROL, "jonny@agency.test", "/s", { claim: "1" }, anonSession);
     assert.ok(claimed);
     const after = await http(CONTROL, "GET", "/s", { cookie: claimed });
