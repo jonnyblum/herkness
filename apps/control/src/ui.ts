@@ -197,7 +197,7 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 .ahead{margin-top:28px}.aname{margin:0 0 4px}.aname textarea{display:block;border:0;background:transparent;font:inherit;letter-spacing:inherit;line-height:1.12;color:inherit;width:100%;padding:0;outline:none;border-radius:6px;resize:none;overflow:hidden;field-sizing:content}.aname textarea:hover{background:var(--soft)}.aname textarea:focus{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
 .addr{padding-bottom:10px;border-bottom:1px solid var(--line)}.abar{display:flex;align-items:center;gap:6px}
 .pend{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:2px 0;margin-top:2px;cursor:pointer;text-align:left;font:500 13.5px/1.6 "Geist Mono",ui-monospace,monospace;color:var(--muted)}.pend span{flex:1;min-width:0;overflow-wrap:anywhere}.pend .dpill{font-family:Geist,system-ui,sans-serif}.pend:hover span{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-.abar .url{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;font:500 13.5px/1.6 "Geist Mono",ui-monospace,monospace;overflow-wrap:anywhere}.abar .pre{color:var(--muted)}
+.abar .url{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;font:500 15px/1.6 "Geist Mono",ui-monospace,monospace;overflow-wrap:anywhere}.abar .pre{color:var(--muted)}
 .abar input{box-sizing:content-box;border:0;border-bottom:1.5px dashed transparent;border-radius:0;outline:none;background:transparent;font:inherit;color:var(--ink);padding:0;margin:0;min-width:2ch}
 .abar input:hover{border-bottom-color:var(--line3,#b9b9c0)}.abar input:focus{border-bottom:1.5px solid var(--ink)}
 .abar .ic{flex:none;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:var(--text2);cursor:pointer;padding:0}.abar .ic:hover{background:var(--soft);color:var(--ink)}.abar .ic.ok{color:var(--ok)}.abar .ic svg{width:16px;height:16px}
@@ -246,7 +246,6 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 `;
 
 const COPY_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5l3-3"/><path d="M7.2 4.8l1.1-1.1a2.5 2.5 0 013.5 3.5l-1.1 1.1"/><path d="M8.8 11.2l-1.1 1.1a2.5 2.5 0 01-3.5-3.5l1.1-1.1"/></svg>`;
-const EXT_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4"/><path d="M13 3L7.5 8.5"/><path d="M11.5 9.5v3a1 1 0 01-1 1h-7a1 1 0 01-1-1v-7a1 1 0 011-1h3"/></svg>`;
 const DUP_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 00-1-1h-6a1 1 0 00-1 1v6a1 1 0 001 1h.5"/></svg>`;
 const COPY_JS = `document.addEventListener("click",function(ev){document.querySelectorAll("details.acct[open]").forEach(function(d){if(!d.contains(ev.target))d.removeAttribute("open")})});
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy-link]");if(!b)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy-link")).then(function(){var o=b.innerHTML;b.classList.add("ok");if(b.hasAttribute("data-label")){b.textContent="Copied";setTimeout(function(){b.innerHTML=o;b.classList.remove("ok");var d=b.closest("details");d&&d.removeAttribute("open")},900);return}b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.innerHTML=o;b.classList.remove("ok")},1500)})});
@@ -468,7 +467,7 @@ function domainList(ctx: UiContext, kind: "project" | "portal", row: ProjectRow 
 }
 /** What the address is on a domain: the space's domain keeps each artifact's path. */
 const onDomain = (d: { hostname: string; target_kind: string }, row: ProjectRow | Portal) =>
-  d.target_kind === "space" && (row as any).space_path ? `${d.hostname}/${(row as any).space_path}/` : `${d.hostname}/`;
+  d.target_kind === "space" && (row as any).space_path ? `${d.hostname}/${(row as any).space_path}` : d.hostname;
 
 function domainSection(ctx: UiContext, kind: "project" | "portal", row: ProjectRow | Portal, action: string, canEdit: boolean): string {
   const ds = domainList(ctx, kind, row);
@@ -524,13 +523,14 @@ ${!isLive && canEdit ? `<form method="post" action="${action}"><input type="hidd
 
   // The address bar: the link name is edited in place; Save appears once you change it.
   const editable = canEdit && p.space_path && link.includes(`/${p.space_path}/`);
-  const [pre, post] = editable ? [link.slice(0, link.lastIndexOf(`/${p.space_path}/`) + 1), "/"] : [link, ""];
+  // Shown without the trailing slash; copying and opening use the full link.
+  const [pre, post] = editable ? [link.slice(0, link.lastIndexOf(`/${p.space_path}/`) + 1), ""] : [link.replace(/\/$/, ""), ""];
   // A custom domain still being set up shows under the link, so it's clear what the address will become.
   const pend = domainList(ctx, "project", p).map((d, i) => ({ d, i })).filter(x => x.d.status !== "active")
     .map(({ d, i }) => `<button type="button" class="pend" onclick="document.getElementById('dom-${i}').showModal()" title="See setup"><span>${e(onDomain(d, p))}</span><i class="dpill${d.status === "error" ? " bad" : ""}">${d.status === "error" ? "Problem" : "Setting up"}</i></button>`).join("");
   const addr = live ? `<div class="addr"><form method="post" action="${action}" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="path">
 <div class="url"><span class="${editable ? "pre" : ""}">${e(pre.replace(/^https?:\/\//, ""))}</span>${editable ? `<input name="path" value="${e(p.space_path!)}" style="width:${Math.max(2, p.space_path!.length)}ch" pattern="[A-Za-z0-9-]{2,48}" aria-label="Link name" oninput="this.style.width=Math.max(2,this.value.length)+'ch'" spellcheck="false"><span class="pre">${post}</span>` : ""}</div>
-${editable ? `<button class="save">Save</button>` : ""}<button type="button" class="ic" data-copy-link="${e(link)}" aria-label="Copy link" title="Copy link">${COPY_ICON}</button><a class="ic" href="${e(link)}" target="_blank" rel="noopener" aria-label="View" title="View">${EXT_ICON}</a></form>${pend}</div>`
+${editable ? `<button class="save">Save</button>` : ""}<button type="button" class="ic" data-copy-link="${e(link)}" aria-label="Copy link" title="Copy link">${COPY_ICON}</button></form>${pend}</div>`
     : `<p class="notlive">Not live yet.${latestV ? ` ${e(latestV.problems?.[0] ?? latestV.changes?.[0] ?? latestV.summary ?? "")}` : ""}</p>`;
 
   const body = `<div class="ahead">
