@@ -195,7 +195,8 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 .pubpop .pp{font:500 13px/1.55 "Geist Mono",ui-monospace,monospace;color:var(--ink);background:var(--soft);border-radius:8px;padding:10px 12px}
 .pubpop .pa{display:flex;align-items:center;justify-content:space-between;margin-top:10px}.pubpop .pa a{width:auto;height:auto;padding:0;font-size:13px;color:var(--muted)}.pubpop .pa a:hover{background:none;color:var(--ink)}.pubpop .pa .btn{width:auto;height:32px;padding:0 14px;color:var(--on-ink);background:var(--ink);justify-content:center}.pubpop .pa .btn:hover{background:var(--ink-hover,#2a2a2e)}
 .ahead{margin-top:28px}.aname{margin:0 0 4px}.aname textarea{display:block;border:0;background:transparent;font:inherit;letter-spacing:inherit;line-height:1.12;color:inherit;width:100%;padding:0;outline:none;border-radius:6px;resize:none;overflow:hidden;field-sizing:content}.aname textarea:hover{background:var(--soft)}.aname textarea:focus{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
-.abar{display:flex;align-items:center;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.addr{padding-bottom:10px;border-bottom:1px solid var(--line)}.abar{display:flex;align-items:center;gap:6px}
+.pend{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:2px 0;margin-top:2px;cursor:pointer;text-align:left;font:500 13.5px/1.6 "Geist Mono",ui-monospace,monospace;color:var(--muted)}.pend span{min-width:0;overflow-wrap:anywhere}.pend .dpill{font-family:Geist,system-ui,sans-serif}.pend:hover span{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .abar .url{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;font:500 13.5px/1.6 "Geist Mono",ui-monospace,monospace;overflow-wrap:anywhere}.abar .pre{color:var(--muted)}
 .abar input{box-sizing:content-box;border:0;border-bottom:1.5px dashed transparent;border-radius:0;outline:none;background:transparent;font:inherit;color:var(--ink);padding:0;margin:0;min-width:2ch}
 .abar input:hover{border-bottom-color:var(--line3,#b9b9c0)}.abar input:focus{border-bottom:1.5px solid var(--ink)}
@@ -210,7 +211,8 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 .acc{display:flex;flex-direction:column;gap:4px}.acc select.in{width:100%}
 .acc select.flat{height:30px;width:auto;max-width:100%;align-self:flex-start;border:0;border-bottom:1.5px dashed transparent;border-radius:0;padding:0 22px 0 0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a8a93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5L8 10l3.5-3.5'/%3E%3C/svg%3E") right 2px center/14px no-repeat;appearance:none;-webkit-appearance:none;text-align:left;font-size:14px;font-weight:500;color:var(--ink);cursor:pointer}
 .acc select.flat:hover{border-bottom-color:var(--line3,#b9b9c0)}.acc select.flat:focus{border-bottom:1.5px solid var(--ink)}.acc select.flat:disabled{cursor:default;background-image:none;padding-right:0}
-.acc+.note,.acc+.mlist{margin-top:2px}
+.acch h2{margin:0;font:inherit}.acch .acc{flex-direction:row}.acch select.flat{height:24px;font-weight:500;color:var(--text2);background-position:right 0 center}.acch.solo{border-bottom:0;padding-bottom:0}
+.acch+.acc select.flat{margin:2px 0}
 .mlist.flush{padding-left:0}.mlist .x{border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;width:28px;height:28px;border-radius:7px;cursor:pointer;display:grid;place-items:center;text-decoration:none}.mlist .x:hover{background:var(--soft);color:var(--ink)}
 .drow{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;border:0;background:transparent;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.drow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.drow:hover .nm{text-decoration:underline;text-underline-offset:3px}
 .dpill{flex:none;font-style:normal;font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:5px;background:var(--soft);color:var(--text2);vertical-align:middle}.dpill.ok{background:var(--ok-bg);color:var(--ok)}.dpill.bad{background:var(--bad-bg);color:var(--bad)}
@@ -429,8 +431,6 @@ ${canEdit ? `<form method="post" action="${action}" style="margin-top:6px"><inpu
 }
 
 // ---------------- Artifact ----------------
-// Only the choices whose name doesn't already say it all get a line under them.
-const ACC_NOTE: Partial<Record<Visibility, string>> = { private: "You and space admins.", company: "Everyone in this space, and anyone with your company email." };
 const VIS_OPTION: Record<Visibility, string> = { private: "Only me", people: "Specific people", team: "A team", company: "Everyone in the company", public: "Anyone with the link" };
 
 /** Who can open it: one dropdown, and when it's specific people, their list with an add row. */
@@ -439,13 +439,17 @@ function accessSection(ctx: UiContext, kind: "project" | "portal", row: ProjectR
   const teams = ctx.accounts.teams(row.space_id!);
   const grants = ctx.accounts.grants(kind, row.id);
   const dis = canEdit ? "" : " disabled";
-  return `<h2 class="ah">Who can open it</h2>
-<form method="post" action="${action}" class="acc"><input type="hidden" name="do" value="visibility">
-<select class="in flat" name="visibility" onchange="this.form.submit()" aria-label="Who can open it"${dis}>${(["private", "people", "team", "company", "public"] as Visibility[]).map(v => `<option value="${v}"${v === vis ? " selected" : ""}>${VIS_OPTION[v]}</option>`).join("")}</select>
-${vis === "team" ? (teams.length ? `<select class="in flat" name="team" onchange="this.form.submit()" aria-label="Team"${dis}>${teams.map(t => `<option value="${e(t.id)}"${t.id === row.team_id ? " selected" : ""}>${e(t.name)}</option>`).join("")}</select>` : `<p class="note">No teams yet. <a href="/s/settings#teams">Create one</a></p>`) : ""}</form>
-<script>document.querySelectorAll("select.flat").forEach(function(s){var m=document.createElement("span");m.style.cssText="position:absolute;visibility:hidden;white-space:pre;font:"+getComputedStyle(s).font;document.body.appendChild(m);function f(){m.textContent=s.options[s.selectedIndex].text;s.style.width=(m.offsetWidth+24)+"px"}f();s.addEventListener("change",f)})</script>
-${vis === "people" ? `<ul class="mlist flush">${grants.map(g => `<li><span class="nm">${e(g)}</span>${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="revoke"><input type="hidden" name="pattern" value="${e(g)}"><button class="x" aria-label="Remove ${e(g)}" title="Remove">×</button></form>` : ""}</li>`).join("")}
-${canEdit ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="grant"><input class="addin" name="pattern" placeholder="+ Add person" required aria-label="Email or @domain" onfocus="this.placeholder='name@company.com or @company.com'" onblur="if(!this.value)this.placeholder='+ Add person'"><button class="btn small">Add</button></form></li>` : ""}</ul>` : `${ACC_NOTE[vis] ? `<p class="note">${ACC_NOTE[vis]}</p>` : ""}`}`;
+  // The choice sits on the header row. Only choices that need more (who, which team) open a section below.
+  const more = vis === "people" || vis === "team" || vis === "company";
+  const below = vis === "team"
+    ? (teams.length ? `<form method="post" action="${action}" class="acc"><input type="hidden" name="do" value="visibility"><input type="hidden" name="visibility" value="team"><select class="in flat" name="team" onchange="this.form.submit()" aria-label="Team"${dis}>${teams.map(t => `<option value="${e(t.id)}"${t.id === row.team_id ? " selected" : ""}>${e(t.name)}</option>`).join("")}</select></form>` : `<p class="note">No teams yet. <a href="/s/settings#teams">Create one</a></p>`)
+    : vis === "company" ? `<p class="note">Everyone in this space, and anyone with your company email.</p>`
+    : vis === "people" ? `<ul class="mlist flush">${grants.map(g => `<li><span class="nm">${e(g)}</span>${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="revoke"><input type="hidden" name="pattern" value="${e(g)}"><button class="x" aria-label="Remove ${e(g)}" title="Remove">×</button></form>` : ""}</li>`).join("")}
+${canEdit ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="grant"><input class="addin" name="pattern" placeholder="+ Add person" required aria-label="Email or @domain" onfocus="this.placeholder='name@company.com or @company.com'" onblur="if(!this.value)this.placeholder='+ Add person'"><button class="btn small">Add</button></form></li>` : ""}</ul>` : "";
+  return `<div class="ah acch${more ? "" : " solo"}"><h2>Who can open it</h2><form method="post" action="${action}" class="acc"><input type="hidden" name="do" value="visibility">
+<select class="in flat" name="visibility" onchange="this.form.submit()" aria-label="Who can open it"${dis}>${(["private", "people", "team", "company", "public"] as Visibility[]).map(v => `<option value="${v}"${v === vis ? " selected" : ""}>${VIS_OPTION[v]}</option>`).join("")}</select></form></div>
+${below}
+<script>document.querySelectorAll("select.flat").forEach(function(s){var m=document.createElement("span");m.style.cssText="position:absolute;visibility:hidden;white-space:pre;font:"+getComputedStyle(s).font;document.body.appendChild(m);function f(){m.textContent=s.options[s.selectedIndex].text;s.style.width=(m.offsetWidth+24)+"px"}f();s.addEventListener("change",f)})</script>`;
 }
 
 // The host a DNS provider asks for: "@" at the root, otherwise the part before the root domain.
@@ -511,9 +515,12 @@ ${!isLive && canEdit ? `<form method="post" action="${action}"><input type="hidd
   // The address bar: the link name is edited in place; Save appears once you change it.
   const editable = canEdit && p.space_path && link.includes(`/${p.space_path}/`);
   const [pre, post] = editable ? [link.slice(0, link.lastIndexOf(`/${p.space_path}/`) + 1), "/"] : [link, ""];
-  const addr = live ? `<form method="post" action="${action}" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="path">
-<div class="url"><span class="pre">${e(pre.replace(/^https?:\/\//, ""))}</span>${editable ? `<input name="path" value="${e(p.space_path!)}" style="width:${Math.max(2, p.space_path!.length)}ch" pattern="[A-Za-z0-9-]{2,48}" aria-label="Link name" oninput="this.style.width=Math.max(2,this.value.length)+'ch'" spellcheck="false"><span class="pre">${post}</span>` : ""}</div>
-${editable ? `<button class="save">Save</button>` : ""}<button type="button" class="ic" data-copy-link="${e(link)}" aria-label="Copy link" title="Copy link">${COPY_ICON}</button><a class="ic" href="${e(link)}" target="_blank" rel="noopener" aria-label="View" title="View">${EXT_ICON}</a></form>`
+  // A custom domain still being set up shows under the link, so it's clear what the address will become.
+  const pend = ctx.accounts.domainsFor("project", p.id).map((d, i) => ({ d, i })).filter(x => x.d.status !== "active")
+    .map(({ d, i }) => `<button type="button" class="pend" onclick="document.getElementById('dom-${i}').showModal()" title="See setup"><span>${e(d.hostname)}/</span><i class="dpill${d.status === "error" ? " bad" : ""}">${d.status === "error" ? "Problem" : "Setting up"}</i></button>`).join("");
+  const addr = live ? `<div class="addr"><form method="post" action="${action}" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="path">
+<div class="url"><span class="${editable ? "pre" : ""}">${e(pre.replace(/^https?:\/\//, ""))}</span>${editable ? `<input name="path" value="${e(p.space_path!)}" style="width:${Math.max(2, p.space_path!.length)}ch" pattern="[A-Za-z0-9-]{2,48}" aria-label="Link name" oninput="this.style.width=Math.max(2,this.value.length)+'ch'" spellcheck="false"><span class="pre">${post}</span>` : ""}</div>
+${editable ? `<button class="save">Save</button>` : ""}<button type="button" class="ic" data-copy-link="${e(link)}" aria-label="Copy link" title="Copy link">${COPY_ICON}</button><a class="ic" href="${e(link)}" target="_blank" rel="noopener" aria-label="View" title="View">${EXT_ICON}</a></form>${pend}</div>`
     : `<p class="notlive">Not live yet.${latestV ? ` ${e(latestV.problems?.[0] ?? latestV.changes?.[0] ?? latestV.summary ?? "")}` : ""}</p>`;
 
   const body = `<div class="ahead">
