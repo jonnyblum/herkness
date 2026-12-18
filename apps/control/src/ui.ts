@@ -195,30 +195,37 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 .pubpop .pp{font:500 13px/1.55 "Geist Mono",ui-monospace,monospace;color:var(--ink);background:var(--soft);border-radius:8px;padding:10px 12px}
 .pubpop .pa{display:flex;align-items:center;justify-content:space-between;margin-top:10px}.pubpop .pa a{width:auto;height:auto;padding:0;font-size:13px;color:var(--muted)}.pubpop .pa a:hover{background:none;color:var(--ink)}.pubpop .pa .btn{width:auto;height:32px;padding:0 14px;color:var(--on-ink);background:var(--ink);justify-content:center}.pubpop .pa .btn:hover{background:var(--ink-hover,#2a2a2e)}
 .ahead{margin-top:28px}.aname{margin:0 0 4px}.aname textarea{display:block;border:0;background:transparent;font:inherit;letter-spacing:inherit;line-height:1.12;color:inherit;width:100%;padding:0;outline:none;border-radius:6px;resize:none;overflow:hidden;field-sizing:content}.aname textarea:hover{background:var(--soft)}.aname textarea:focus{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
-.abar{display:flex;align-items:center;gap:8px;margin-top:18px;height:46px;padding:0 6px 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);max-width:calc(100% - 344px)}
-.abar .url{flex:1;min-width:0;display:flex;align-items:center;font:500 14px "Geist Mono",ui-monospace,monospace;white-space:nowrap;overflow:hidden}.abar .pre{color:var(--muted)}
-.abar input{box-sizing:content-box;border:0;outline:none;background:transparent;font:inherit;color:var(--ink);padding:3px 2px;margin:0 -2px;border-radius:5px;min-width:2ch}.abar input:hover{background:var(--soft)}.abar input:focus{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line3,#b9b9c0)}
-.abar .save{display:none}.abar.dirty .save{display:inline-flex}.abar .btn{flex:none}
+.abar{display:flex;align-items:center;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.abar .url{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;font:500 13.5px/1.6 "Geist Mono",ui-monospace,monospace;overflow-wrap:anywhere}.abar .pre{color:var(--muted)}
+.abar input{box-sizing:content-box;border:0;border-bottom:1.5px dashed transparent;border-radius:0;outline:none;background:transparent;font:inherit;color:var(--ink);padding:0;margin:0;min-width:2ch}
+.abar input:hover{border-bottom-color:var(--line3,#b9b9c0)}.abar input:focus{border-bottom:1.5px solid var(--ink)}
+.abar .ic{flex:none;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:var(--text2);cursor:pointer;padding:0}.abar .ic:hover{background:var(--soft);color:var(--ink)}.abar .ic.ok{color:var(--ok)}.abar .ic svg{width:16px;height:16px}
+.abar .save{display:none;flex:none;border:0;background:transparent;font:500 13px inherit;font-family:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0 4px}.abar.dirty .save{display:block}
 .notlive{margin:18px 0 0;color:var(--warn);font-size:14px}
-.apage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:44px;align-items:start;margin-top:24px}
+.apage{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:44px;align-items:start;margin-top:24px}
 .apage .stage{border-radius:12px;box-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.03);overflow:hidden;background:var(--surface)}.apage .stage iframe{height:74vh}
+.apage .stage.zoom{height:74vh;position:relative}.apage .stage.zoom iframe{position:absolute;top:0;left:0;width:calc(100% / var(--z,1));height:calc(74vh / var(--z,1));transform:scale(var(--z,1));transform-origin:0 0}
 .aside{min-width:0}.ah{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;margin:28px 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}.aside>.ah:first-child{margin-top:0}
 .seeall{font-size:13px;font-weight:500;color:var(--muted);text-decoration:none}.seeall:hover{color:var(--ink)}
-.acc{display:flex;flex-direction:column;gap:8px}.acc select.in{width:100%}
+.acc{display:flex;flex-direction:column;gap:4px}.acc select.in{width:100%}
+.acc select.flat{height:30px;width:auto;max-width:100%;align-self:flex-start;border:0;border-bottom:1.5px dashed transparent;border-radius:0;padding:0 22px 0 0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a8a93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5L8 10l3.5-3.5'/%3E%3C/svg%3E") right 2px center/14px no-repeat;appearance:none;-webkit-appearance:none;text-align:left;font-size:14px;font-weight:500;color:var(--ink);cursor:pointer}
+.acc select.flat:hover{border-bottom-color:var(--line3,#b9b9c0)}.acc select.flat:focus{border-bottom:1.5px solid var(--ink)}.acc select.flat:disabled{cursor:default;background-image:none;padding-right:0}
+.acc+.note,.acc+.mlist{margin-top:2px}
 .mlist.flush{padding-left:0}.mlist .x{border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;width:28px;height:28px;border-radius:7px;cursor:pointer;display:grid;place-items:center;text-decoration:none}.mlist .x:hover{background:var(--soft);color:var(--ink)}
 .drow{display:flex;align-items:center;gap:10px;min-height:44px}.drow .nm{flex:1}.drow .st{font-size:12.5px;color:var(--muted)}.drow .st.ok{color:var(--ok)}
 .dns{display:flex;align-items:center;gap:6px;padding:0 0 12px;font-size:12.5px;color:var(--muted)}.dns span{flex:1;min-width:0;overflow-wrap:anywhere}.dns code{font:12px "Geist Mono",monospace;color:var(--ink)}
 .vers{list-style:none;margin:0;padding:0}.ver{display:flex;align-items:center;gap:12px;padding:8px 0}
 .ver .vt{flex:none;width:40px;height:40px;border-radius:7px;background:var(--soft) center top/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line)}
-.ver .vd{flex:1;min-width:0}.ver .vd b{display:block;font-size:13.5px;font-weight:500}.ver .vd span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ver .vd{flex:1;min-width:0}.ver .vd b{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500}.cur{font-style:normal;font-size:11px;font-weight:500;color:var(--ok);background:var(--ok-bg);padding:1px 7px;border-radius:5px}
+.ver.old form{opacity:0;transition:opacity .12s}.ver.old:hover form,.ver.old:focus-within form{opacity:1}@media(hover:none){.ver.old form{opacity:1}}.ver .vd span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adv{margin-top:28px;border-top:1px solid var(--line);padding-top:12px}.adv>summary{cursor:pointer;font-size:14px;font-weight:600;list-style:none;display:flex;justify-content:space-between}.adv>summary::-webkit-details-marker{display:none}.adv>summary::after{content:"+";color:var(--muted);font-weight:400}.adv[open]>summary::after{content:"–"}
 .advb{margin-top:16px;font-size:13px;color:var(--muted)}.advb b{display:block;color:var(--ink);font-size:13.5px;font-weight:500;margin-bottom:4px}.advb p{margin:3px 0}.advb .hint{margin:0}.danger{color:var(--bad)!important}
 .drawer{position:fixed;inset:0 0 0 auto;margin:0;height:100vh;max-height:none;width:min(380px,100vw);border:0;padding:20px 22px;background:var(--surface);color:var(--ink);box-shadow:-20px 0 60px -20px var(--shadow);overflow:auto}
 .drawer::backdrop{background:rgba(0,0,0,.25)}.drawer .dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .drawer .x{border:0;background:transparent;font-size:22px;color:var(--muted);width:32px;height:32px;display:grid;place-items:center;border-radius:8px;cursor:pointer}.drawer .x:hover{background:var(--soft);color:var(--ink)}
 .seeall{border:0;background:transparent;padding:0;cursor:pointer;font-family:inherit}
-@media(max-width:900px){.abar{max-width:none}.apage{grid-template-columns:1fr;gap:28px}.apage .stage iframe{height:60vh}}
-@media(max-width:640px){.abar{height:auto;flex-wrap:wrap;padding:8px}.abar .url{flex-basis:100%;padding:4px 6px}}
+@media(max-width:900px){.apage{grid-template-columns:1fr;gap:28px}.apage .stage iframe{height:60vh}.apage .stage.zoom{height:60vh}.apage .stage.zoom iframe{width:100%;height:60vh;transform:none}}
+
 .nores{display:none;color:var(--muted);font-size:14px;margin:48px 0 0}
 .back{display:inline-flex;margin-top:24px;color:var(--muted);font-size:14px;text-decoration:none}.back:hover{color:var(--ink)}
 @media(max-width:640px){.acct>summary{max-width:170px}.acct .menu{position:fixed;left:12px;right:12px;top:60px;width:auto}.rail{grid-auto-columns:80%;gap:16px}.arr{display:none}.search{width:100%}.head{gap:16px}.top{padding:0 16px;height:56px}.top .who{display:none}.right{gap:6px}.right .btn.small{padding:7px 12px}.wrap{padding:4px 16px 64px}h1{font-size:30px;margin-top:20px}.lib-label{margin:36px 0 14px}.lib{gap:28px}.item.add .plus{width:38px;height:38px;font-size:20px}}
@@ -226,6 +233,7 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 `;
 
 const COPY_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5l3-3"/><path d="M7.2 4.8l1.1-1.1a2.5 2.5 0 013.5 3.5l-1.1 1.1"/><path d="M8.8 11.2l-1.1 1.1a2.5 2.5 0 01-3.5-3.5l1.1-1.1"/></svg>`;
+const EXT_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4"/><path d="M13 3L7.5 8.5"/><path d="M11.5 9.5v3a1 1 0 01-1 1h-7a1 1 0 01-1-1v-7a1 1 0 011-1h3"/></svg>`;
 const COPY_JS = `document.addEventListener("click",function(ev){document.querySelectorAll("details.acct[open]").forEach(function(d){if(!d.contains(ev.target))d.removeAttribute("open")})});
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy-link]");if(!b)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy-link")).then(function(){var o=b.innerHTML;b.classList.add("ok");if(b.hasAttribute("data-label")){b.textContent="Copied";setTimeout(function(){b.innerHTML=o;b.classList.remove("ok");var d=b.closest("details");d&&d.removeAttribute("open")},900);return}b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.innerHTML=o;b.classList.remove("ok")},1500)})});
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o},1400)})});
@@ -419,8 +427,9 @@ function accessSection(ctx: UiContext, kind: "project" | "portal", row: ProjectR
   const dis = canEdit ? "" : " disabled";
   return `<h2 class="ah">Who can open it</h2>
 <form method="post" action="${action}" class="acc"><input type="hidden" name="do" value="visibility">
-<select class="in" name="visibility" onchange="this.form.submit()" aria-label="Who can open it"${dis}>${(["private", "people", "team", "company", "public"] as Visibility[]).map(v => `<option value="${v}"${v === vis ? " selected" : ""}>${VIS_OPTION[v]}</option>`).join("")}</select>
-${vis === "team" ? (teams.length ? `<select class="in" name="team" onchange="this.form.submit()" aria-label="Team"${dis}>${teams.map(t => `<option value="${e(t.id)}"${t.id === row.team_id ? " selected" : ""}>${e(t.name)}</option>`).join("")}</select>` : `<p class="note">No teams yet. <a href="/s/settings#teams">Create one</a></p>`) : ""}</form>
+<select class="in flat" name="visibility" onchange="this.form.submit()" aria-label="Who can open it"${dis}>${(["private", "people", "team", "company", "public"] as Visibility[]).map(v => `<option value="${v}"${v === vis ? " selected" : ""}>${VIS_OPTION[v]}</option>`).join("")}</select>
+${vis === "team" ? (teams.length ? `<select class="in flat" name="team" onchange="this.form.submit()" aria-label="Team"${dis}>${teams.map(t => `<option value="${e(t.id)}"${t.id === row.team_id ? " selected" : ""}>${e(t.name)}</option>`).join("")}</select>` : `<p class="note">No teams yet. <a href="/s/settings#teams">Create one</a></p>`) : ""}</form>
+<script>document.querySelectorAll("select.flat").forEach(function(s){var m=document.createElement("span");m.style.cssText="position:absolute;visibility:hidden;white-space:pre;font:"+getComputedStyle(s).font;document.body.appendChild(m);function f(){m.textContent=s.options[s.selectedIndex].text;s.style.width=(m.offsetWidth+24)+"px"}f();s.addEventListener("change",f)})</script>
 ${vis === "people" ? `<ul class="mlist flush">${grants.map(g => `<li><span class="nm">${e(g)}</span>${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="revoke"><input type="hidden" name="pattern" value="${e(g)}"><button class="x" aria-label="Remove ${e(g)}" title="Remove">×</button></form>` : ""}</li>`).join("")}
 ${canEdit ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="grant"><input class="addin" name="pattern" placeholder="+ Add person" required aria-label="Email or @domain" onfocus="this.placeholder='name@company.com or @company.com'" onblur="if(!this.value)this.placeholder='+ Add person'"><button class="btn small">Add</button></form></li>` : ""}</ul>` : `<p class="note">${VIS_HINT[vis]}</p>`}`;
 }
@@ -449,13 +458,17 @@ export function artifactPage(ctx: UiContext, user: User, space: Space & { role: 
   const showDep = live ?? latest;
 
   // Versions, newest first: one row each with a small square preview.
+  // Numbered oldest = 1. Shown: anything waiting to be published first, then the current one, then earlier ones.
+  const num = new Map([...deps].reverse().map((d, i) => [d.id, i + 1] as const));
+  const rank = (d: typeof deps[number]) => d.id === p.live_deployment_id ? 1 : d.status === "retired" ? 2 : 0;
+  const ordered = [...deps].sort((a, b) => rank(a) - rank(b) || (b.created_at < a.created_at ? -1 : b.created_at > a.created_at ? 1 : 0));
   const verRow = (d: typeof deps[number]) => {
     const v = d.verify_json ? JSON.parse(d.verify_json) : undefined;
-    const isLive = d.id === p.live_deployment_id;
-    const label = isLive ? "Live" : d.status === "retired" ? "Earlier" : v?.status === "fail" ? "Didn't pass" : v?.status === "changed" ? "Waiting for you" : "Ready";
-    const why = v?.status && !isLive && d.status !== "retired" ? (v.problems?.[0] ?? v.changes?.[0] ?? "") : "";
-    return `<li class="ver"><div class="vt" ${thumb(d.id)}></div><div class="vd"><b>${label}</b><span title="${e(why)}">${ago(d.created_at)}${why ? ` · ${e(why)}` : ""}</span></div>
-${!isLive && canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="promote"><input type="hidden" name="deployment" value="${e(d.id)}"><button class="btn small ${d.status === "retired" ? "ghost" : ""}">${d.status === "retired" ? "Restore" : "Publish"}</button></form>` : ""}</li>`;
+    const isLive = d.id === p.live_deployment_id, earlier = d.status === "retired";
+    const state = isLive || earlier ? "" : v?.status === "fail" ? "Didn't pass" : v?.status === "changed" ? "Waiting for you" : "Ready to publish";
+    const why = state ? (v?.problems?.[0] ?? v?.changes?.[0] ?? "") : "";
+    return `<li class="ver${earlier ? " old" : ""}"><div class="vt" ${thumb(d.id)}></div><div class="vd"><b>Version ${num.get(d.id)}${isLive ? ` <i class="cur">Current</i>` : ""}</b><span title="${e(why)}">${ago(d.created_at)}${state ? ` · ${state}` : ""}${why ? ` · ${e(why)}` : ""}</span></div>
+${!isLive && canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="promote"><input type="hidden" name="deployment" value="${e(d.id)}"><button class="btn small ${earlier ? "ghost" : ""}">${earlier ? "Restore" : "Publish"}</button></form>` : ""}</li>`;
   };
 
   // The address bar: the link name is edited in place; Save appears once you change it.
@@ -463,19 +476,20 @@ ${!isLive && canEdit ? `<form method="post" action="${action}"><input type="hidd
   const [pre, post] = editable ? [link.slice(0, link.lastIndexOf(`/${p.space_path}/`) + 1), "/"] : [link, ""];
   const addr = live ? `<form method="post" action="${action}" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="path">
 <div class="url"><span class="pre">${e(pre.replace(/^https?:\/\//, ""))}</span>${editable ? `<input name="path" value="${e(p.space_path!)}" style="width:${Math.max(2, p.space_path!.length)}ch" pattern="[A-Za-z0-9-]{2,48}" aria-label="Link name" oninput="this.style.width=Math.max(2,this.value.length)+'ch'" spellcheck="false"><span class="pre">${post}</span>` : ""}</div>
-${editable ? `<button class="btn small save">Save</button>` : ""}<button type="button" class="btn small" data-copy-link="${e(link)}" data-label="Copy link">Copy link</button><a class="btn small ghost" href="${e(link)}" target="_blank" rel="noopener">View</a></form>`
+${editable ? `<button class="save">Save</button>` : ""}<button type="button" class="ic" data-copy-link="${e(link)}" aria-label="Copy link" title="Copy link">${COPY_ICON}</button><a class="ic" href="${e(link)}" target="_blank" rel="noopener" aria-label="View" title="View">${EXT_ICON}</a></form>`
     : `<p class="notlive">Not live yet.${latestV ? ` ${e(latestV.problems?.[0] ?? latestV.changes?.[0] ?? latestV.summary ?? "")}` : ""}</p>`;
 
   const body = `<div class="ahead">
 ${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="rename"><h1 class="aname"><textarea name="name" rows="1" aria-label="Name" spellcheck="false" onchange="this.form.submit()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${e(p.name)}</textarea></h1></form>` : `<h1 class="aname">${e(p.name)}</h1>`}
 <p class="sub">Updated ${ago(p.last_imported_at)}${p.upstream_url ? ` · <a href="${e(p.upstream_url)}" target="_blank" rel="noopener">Original</a>` : ""}</p></div>
-${addr}
 <div class="apage">
- <div class="stage">${showDep ? `<iframe title="${e(p.name)}" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" src="${e(ctx.previewSrc(showDep.id))}"></iframe>` : ""}</div>
+ <div class="stage zoom" id="stage">${showDep ? `<iframe title="${e(p.name)}" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" src="${e(ctx.previewSrc(showDep.id))}"></iframe>` : ""}</div>
+ <script>(function(){var s=document.getElementById("stage");function f(){s.style.setProperty("--z",String(Math.min(1,s.clientWidth/1280)))}f();addEventListener("resize",f)})()</script>
  <aside class="aside">
+  ${addr}
   ${accessSection(ctx, "project", p, action, canEdit)}
   <h2 class="ah">Versions${deps.length > 3 ? `<button type="button" class="seeall" onclick="document.getElementById('versions').showModal()">See all</button>` : ""}</h2>
-  <ul class="vers">${deps.slice(0, 3).map(verRow).join("") || `<li class="note">None yet.</li>`}</ul>
+  <ul class="vers">${ordered.slice(0, 3).map(verRow).join("") || `<li class="note">None yet.</li>`}</ul>
   ${domainSection(ctx, "project", p, action, canEdit)}
   <details class="adv"><summary>Advanced</summary>
    ${latestV ? `<div class="advb"><b>Check</b><p>${e(latestV.summary)}</p>${[...(latestV.problems ?? []), ...(latestV.changes ?? [])].map((x: string) => `<p>• ${e(x)}</p>`).join("")}${latestV.diff ? `<p><a href="/thumb/${e(latest.id)}.png?diff=1" target="_blank">See differences</a></p>` : ""}</div>` : ""}
@@ -485,7 +499,7 @@ ${addr}
   </details>
  </aside>
 </div>
-${deps.length > 3 ? `<dialog class="drawer" id="versions" onclick="if(event.target===this)this.close()"><div class="dh"><h2 class="ah" style="margin:0;border:0;padding:0">All versions</h2><form method="dialog"><button class="x" aria-label="Close">×</button></form></div><ul class="vers">${deps.map(verRow).join("")}</ul></dialog>` : ""}
+${deps.length > 3 ? `<dialog class="drawer" id="versions" onclick="if(event.target===this)this.close()"><div class="dh"><h2 class="ah" style="margin:0;border:0;padding:0">All versions</h2><form method="dialog"><button class="x" aria-label="Close">×</button></form></div><ul class="vers">${ordered.map(verRow).join("")}</ul></dialog>` : ""}
 <script>document.querySelectorAll(".aname textarea").forEach(function(t){t.style.height=t.scrollHeight+"px"})</script>`;
   return shell(ctx, { title: p.name, user, space, spaces, body, toast });
 }
