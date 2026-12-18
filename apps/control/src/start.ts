@@ -168,6 +168,7 @@ export function startHtml(connectorUrl: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Get started · Herkness</title>
 <link rel="canonical" href="https://${site}/start">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Herkness"><meta property="og:title" content="Get started · Herkness"><meta property="og:description" content="Publish what you built with AI to a real link in about a minute."><meta property="og:url" content="https://${site}/start"><meta property="og:image" content="https://herkness.com/og.jpg"><meta property="og:image:width" content="2400"><meta property="og:image:height" content="1260"><meta property="og:image:alt" content="Push to prod"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://herkness.com/og.jpg">
 <meta name="description" content="Publish what you built in Claude to a real link in about a minute, and what to do if something gets in the way.">
 <link rel="alternate" type="text/markdown" href="/start.md" title="Setup guide (Markdown)">
 <script type="application/ld+json">${jsonLd(connectorUrl, prompt)}</script>

@@ -28,7 +28,7 @@ import { themeChoice, themeCookie, type ThemeChoice } from "./theme.ts";
 import { termsHtml, privacyHtml } from "./legal.ts";
 const ICONS: Record<string, [string, string]> = {
   "/favicon.ico": ["image/x-icon", "favicon.ico"], "/favicon.svg": ["image/svg+xml", "favicon.svg"],
-  "/apple-touch-icon.png": ["image/png", "apple-touch-icon.png"], "/icon-192.png": ["image/png", "icon-192.png"],
+  "/apple-touch-icon.png": ["image/png", "apple-touch-icon.png"], "/icon-192.png": ["image/png", "icon-192.png"], "/og.jpg": ["image/jpeg", "og.jpg"],
 };
 import { GUIDES, guide, guideHtml, guideMarkdown, guidesIndexHtml, guidesMarkdown, sitemapXml, INDEXABLE, ROBOTS_CONTROL } from "./guides.ts";
 import { makeMailer, type Mailer, currentUser, requestLink, completeSignIn, signOut, loginPage, normalizeEmail, safeReturn, startSession, page as smallPage } from "./auth.ts";

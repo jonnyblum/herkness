@@ -549,7 +549,7 @@ function shell(o: { title: string; description: string; path: string; head?: str
 <title>${e(o.title)}</title>
 <meta name="description" content="${e(o.description)}">
 <link rel="canonical" href="${url}">
-<meta property="og:type" content="article"><meta property="og:site_name" content="Herkness"><meta property="og:title" content="${e(o.title)}"><meta property="og:description" content="${e(o.description)}"><meta property="og:url" content="${url}"><meta name="twitter:card" content="summary">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Herkness"><meta property="og:title" content="${e(o.title)}"><meta property="og:description" content="${e(o.description)}"><meta property="og:url" content="${url}"><meta property="og:image" content="https://herkness.com/og.jpg"><meta property="og:image:width" content="2400"><meta property="og:image:height" content="1260"><meta property="og:image:alt" content="Push to prod"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://herkness.com/og.jpg">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">${o.head ?? ""}
 <style>${CSS}</style>${THEME_BOOT}</head><body>
 <nav><a class="logo" href="/">Herkness<span>.</span></a><div class="links"><a href="/guides">Guides</a><a href="/start">Get started</a></div></nav>
@@ -642,7 +642,7 @@ Setup guide: ${SITE}/start.md
 // ---------- Crawlers ----------
 
 /** Pages search engines may index on herkness.com; everything else on the control host is noindex. */
-export const INDEXABLE = new Set(["/", "/start", "/start.md", "/guides", "/guides.md", "/terms", "/privacy", "/llms.txt", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png", ...GUIDES.flatMap(g => [`/guides/${g.slug}`, `/guides/${g.slug}.md`])]);
+export const INDEXABLE = new Set(["/", "/start", "/start.md", "/guides", "/guides.md", "/terms", "/privacy", "/llms.txt", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png", "/og.jpg", ...GUIDES.flatMap(g => [`/guides/${g.slug}`, `/guides/${g.slug}.md`])]);
 
 export function sitemapXml(): string {
   const urls = ["/", "/start", "/guides", ...GUIDES.map(g => `/guides/${g.slug}`), "/terms", "/privacy"];
