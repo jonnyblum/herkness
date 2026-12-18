@@ -128,7 +128,7 @@ export function escapeHtml(s: unknown): string {
 /** Small standalone page (sign-in, errors) in the product's visual language. */
 export function page(title: string, body: string): string {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffffff'/%3E%3Cpath fill='%230b0b0c' d='M6.0 24.537783853584475V7.462216146415525H9.655549907397443V15.557486465582778L8.034596379245226 14.40790541196137H17.75568485156655L16.134731323414332 15.557486465582778V7.462216146415525H19.79028123081178V24.537783853584475H16.134731323414332V16.346313152968385L17.75568485156655 17.481464736532995H8.034596379245226L9.655549907397443 16.346313152968385V24.537783853584475Z'/%3E%3Cpath fill='%234a87ec' d='M22.084693209356345 24.537783853584475V20.85334858384953H26.0V24.537783853584475Z'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:Geist;font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/fonts/geist/geist-latin-wght-normal.woff2) format("woff2")}
 @font-face{font-family:"Geist Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/fonts/geist-mono/geist-mono-latin-wght-normal.woff2) format("woff2")}

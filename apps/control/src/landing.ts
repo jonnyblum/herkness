@@ -211,9 +211,9 @@ export function landingHtml(connectorUrl: string, opts: { signedIn?: boolean; no
   const prompt = publishPrompt(connectorUrl);
   const promptView = e(prompt).replace(e(short), `<em>${e(short)}</em>`).replace("\n", ' <br class="nl">');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Herkness · Publish AI-built apps on your own domain</title>
+<title>Herkness · Host AI-built apps instantly</title>
 <link rel="canonical" href="${connectorUrl.replace(/\/mcp$/, "")}/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Herkness"><meta property="og:title" content="Herkness · Publish AI-built apps on your own domain"><meta property="og:url" content="${connectorUrl.replace(/\/mcp$/, "")}/"><meta property="og:description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same."><meta name="twitter:card" content="summary">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Herkness"><meta property="og:title" content="Herkness · Host AI-built apps instantly"><meta property="og:url" content="${connectorUrl.replace(/\/mcp$/, "")}/"><meta property="og:description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same."><meta name="twitter:card" content="summary">
 <script type="application/ld+json">${JSON.stringify([
   { "@context": "https://schema.org", "@type": "Organization", name: "Herkness", url: "https://herkness.com", logo: "https://herkness.com/icon-192.png" },
   { "@context": "https://schema.org", "@type": "WebSite", name: "Herkness", url: "https://herkness.com" },
