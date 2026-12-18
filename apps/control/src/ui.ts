@@ -195,10 +195,12 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 .pubpop .pp{font:500 13px/1.55 "Geist Mono",ui-monospace,monospace;color:var(--ink);background:var(--soft);border-radius:8px;padding:10px 12px}
 .pubpop .pa{display:flex;align-items:center;justify-content:space-between;margin-top:10px}.pubpop .pa a{width:auto;height:auto;padding:0;font-size:13px;color:var(--muted)}.pubpop .pa a:hover{background:none;color:var(--ink)}.pubpop .pa .btn{width:auto;height:32px;padding:0 14px;color:var(--on-ink);background:var(--ink);justify-content:center}.pubpop .pa .btn:hover{background:var(--ink-hover,#2a2a2e)}
 .ahead{margin-top:28px}.aname{margin:0 0 4px}.aname textarea{display:block;border:0;background:transparent;font:inherit;letter-spacing:inherit;line-height:1.12;color:inherit;width:100%;padding:0;outline:none;border-radius:6px;resize:none;overflow:hidden;field-sizing:content}.aname textarea:hover{background:var(--soft)}.aname textarea:focus{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
-.addr{padding-bottom:10px;border-bottom:1px solid var(--line)}.abar{display:flex;align-items:center;gap:6px}
+.abar{display:flex;align-items:center;gap:6px;width:100%}
+.links li{min-height:44px}.links .lt{flex:1;min-width:0;border:0;background:transparent;padding:0;text-align:left;cursor:pointer;font-size:14.5px;line-height:1.6;font-weight:500;letter-spacing:.01em;color:var(--ink);overflow-wrap:anywhere}.links .lt.wait{color:var(--muted)}.links .lt:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.links .ic{flex:none;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:var(--text2);cursor:pointer;padding:0}.links .ic:hover{background:var(--soft);color:var(--ink)}.links .ic.ok{color:var(--ok)}.links .ic svg{width:16px;height:16px}.links .notlive{margin:0}
 .pend{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:2px 0;margin-top:2px;cursor:pointer;text-align:left;font:500 13.5px/1.6 "Geist Mono",ui-monospace,monospace;color:var(--muted)}.pend span{flex:1;min-width:0;overflow-wrap:anywhere}.pend .dpill{font-family:Geist,system-ui,sans-serif}.pend:hover span{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-.abar .url{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;font:500 15px/1.6 "Geist Mono",ui-monospace,monospace;overflow-wrap:anywhere}.abar .pre{color:var(--muted)}
-.abar input{box-sizing:content-box;border:0;border-bottom:1.5px dashed transparent;border-radius:0;outline:none;background:transparent;font:inherit;color:var(--ink);padding:0;margin:0;min-width:2ch}
+.abar .url{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;font-size:14.5px;line-height:1.6;font-weight:500;letter-spacing:.01em;overflow-wrap:anywhere}.abar .pre{color:var(--muted)}
+.abar input{letter-spacing:inherit;box-sizing:content-box;border:0;border-bottom:1.5px dashed transparent;border-radius:0;outline:none;background:transparent;font:inherit;color:var(--ink);padding:0;margin:0;min-width:2ch}
 .abar input:hover{border-bottom-color:var(--line3,#b9b9c0)}.abar input:focus{border-bottom:1.5px solid var(--ink)}
 .abar .ic{flex:none;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:var(--text2);cursor:pointer;padding:0}.abar .ic:hover{background:var(--soft);color:var(--ink)}.abar .ic.ok{color:var(--ok)}.abar .ic svg{width:16px;height:16px}
 .abar .save{display:none;flex:none;border:0;background:transparent;font:500 13px inherit;font-family:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0 4px}.abar.dirty .save{display:block}
@@ -469,7 +471,9 @@ function domainList(ctx: UiContext, kind: "project" | "portal", row: ProjectRow 
 const onDomain = (d: { hostname: string; target_kind: string }, row: ProjectRow | Portal) =>
   d.target_kind === "space" && (row as any).space_path ? `${d.hostname}/${(row as any).space_path}` : d.hostname;
 
-function domainSection(ctx: UiContext, kind: "project" | "portal", row: ProjectRow | Portal, action: string, canEdit: boolean): string {
+/** Custom domains with their setup pop-ups. With `herk` (the herkness.com row), it's the artifact page's Links list:
+ *  a live custom domain first, then the herkness.com link (which keeps working), then any domain still being set up. */
+function domainSection(ctx: UiContext, kind: "project" | "portal", row: ProjectRow | Portal, action: string, canEdit: boolean, herk?: string): string {
   const ds = domainList(ctx, kind, row);
   const st = (s: string) => s === "active" ? `<i class="dpill ok">Live</i>` : s === "error" ? `<i class="dpill bad">Problem</i>` : `<i class="dpill">Setting up</i>`;
   const cp = (v: string) => `<button class="cp" type="button" data-copy-link="${e(v)}" title="Copy" aria-label="Copy">${DUP_ICON}</button>`;
@@ -490,8 +494,14 @@ ${d.status === "error" && detail.message ? `<p class="note bad">${e(detail.messa
 ${body}
 ${canEdit ? `<div class="mf">${d.status === "active" ? "<span></span>" : `<form method="post" action="${action}"><input type="hidden" name="do" value="check_domain"><input type="hidden" name="hostname" value="${e(d.hostname)}"><button class="btn small">Check now</button></form>`}<form method="post" action="${action}"><input type="hidden" name="do" value="remove_domain"><input type="hidden" name="hostname" value="${e(d.hostname)}"><button class="btn small ghost danger">Remove</button></form></div>` : ""}</dialog>`;
   }).join("");
-  return `<h2 class="ah">Custom domain</h2><ul class="mlist flush">${ds.map((d, i) => `<li><button type="button" class="drow" onclick="document.getElementById('dom-${i}').showModal()"><span class="nm">${e(d.hostname)}</span>${st(d.status)}</button></li>`).join("")}
-${canEdit && !ds.some(d => d.target_kind === "space") ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="add_domain"><input class="addin" name="hostname" placeholder="+ Add domain" required aria-label="Domain" onfocus="this.placeholder='reports.yourcompany.com'" onblur="if(!this.value)this.placeholder='+ Add domain'"><button class="btn small">Add</button></form></li>` : ""}</ul>${dialogs}
+  const open = (i: number) => `document.getElementById('dom-${i}').showModal()`;
+  const linkRow = (d: typeof ds[number], i: number) => `<li class="lrow"><button type="button" class="lt${d.status === "active" ? "" : " wait"}" onclick="${open(i)}" title="${d.status === "active" ? "Domain settings" : "See setup"}">${e(onDomain(d, row))}</button>${d.status === "active" ? `<button type="button" class="ic" data-copy-link="https://${e(onDomain(d, row))}" aria-label="Copy link" title="Copy link">${COPY_ICON}</button>` : st(d.status)}</li>`;
+  const add = canEdit && !ds.some(d => d.target_kind === "space") ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="add_domain"><input class="addin" name="hostname" placeholder="+ Add domain" required aria-label="Domain" onfocus="this.placeholder='reports.yourcompany.com'" onblur="if(!this.value)this.placeholder='+ Add domain'"><button class="btn small">Add</button></form></li>` : "";
+  const list = herk !== undefined
+    ? `<h2 class="ah">Links</h2><ul class="mlist flush links">${ds.map((d, i) => d.status === "active" ? linkRow(d, i) : "").join("")}${herk}${ds.map((d, i) => d.status !== "active" ? linkRow(d, i) : "").join("")}${add}</ul>`
+    : `<h2 class="ah">Custom domain</h2><ul class="mlist flush">${ds.map((d, i) => `<li><button type="button" class="drow" onclick="${open(i)}"><span class="nm">${e(d.hostname)}</span>${st(d.status)}</button></li>`).join("")}
+${add}</ul>`;
+  return `${list}${dialogs}
 <script>(function(){var h=new URLSearchParams(location.search).get("domain");if(!h)return;var d=document.querySelector('dialog.modal[data-host="'+h.replace(/"/g,"")+'"]');d&&d.showModal()})()</script>`;
 }
 
@@ -522,16 +532,15 @@ ${!isLive && canEdit ? `<form method="post" action="${action}"><input type="hidd
   };
 
   // The address bar: the link name is edited in place; Save appears once you change it.
-  const editable = canEdit && p.space_path && link.includes(`/${p.space_path}/`);
+  // The space's herkness.com link keeps working once a custom domain is live, so it's always listed.
+  const herkLink = ctx.spacesDomain && space.subdomain && p.space_path ? `https://${space.subdomain}.${ctx.spacesDomain}/${p.space_path}/` : link;
+  const editable = canEdit && p.space_path && herkLink.includes(`/${p.space_path}/`);
   // Shown without the trailing slash; copying and opening use the full link.
-  const [pre, post] = editable ? [link.slice(0, link.lastIndexOf(`/${p.space_path}/`) + 1), ""] : [link.replace(/\/$/, ""), ""];
-  // A custom domain still being set up shows under the link, so it's clear what the address will become.
-  const pend = domainList(ctx, "project", p).map((d, i) => ({ d, i })).filter(x => x.d.status !== "active")
-    .map(({ d, i }) => `<button type="button" class="pend" onclick="document.getElementById('dom-${i}').showModal()" title="See setup"><span>${e(onDomain(d, p))}</span><i class="dpill${d.status === "error" ? " bad" : ""}">${d.status === "error" ? "Problem" : "Setting up"}</i></button>`).join("");
-  const addr = live ? `<div class="addr"><form method="post" action="${action}" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="path">
-<div class="url"><span class="${editable ? "pre" : ""}">${e(pre.replace(/^https?:\/\//, ""))}</span>${editable ? `<input name="path" value="${e(p.space_path!)}" style="width:${Math.max(2, p.space_path!.length)}ch" pattern="[A-Za-z0-9-]{2,48}" aria-label="Link name" oninput="this.style.width=Math.max(2,this.value.length)+'ch'" spellcheck="false"><span class="pre">${post}</span>` : ""}</div>
-${editable ? `<button class="save">Save</button>` : ""}<button type="button" class="ic" data-copy-link="${e(link)}" aria-label="Copy link" title="Copy link">${COPY_ICON}</button></form>${pend}</div>`
-    : `<p class="notlive">Not live yet.${latestV ? ` ${e(latestV.problems?.[0] ?? latestV.changes?.[0] ?? latestV.summary ?? "")}` : ""}</p>`;
+  const pre = editable ? herkLink.slice(0, herkLink.lastIndexOf(`/${p.space_path}/`) + 1) : herkLink.replace(/\/$/, "");
+  const herk = live ? `<li class="lrow"><form method="post" action="${action}" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="path">
+<div class="url"><span class="${editable ? "pre" : ""}">${e(pre.replace(/^https?:\/\//, ""))}</span>${editable ? `<input name="path" value="${e(p.space_path!)}" style="width:${Math.max(2, p.space_path!.length)}ch" pattern="[A-Za-z0-9-]{2,48}" aria-label="Link name" spellcheck="false"><script>(function(i){var m=document.createElement("span");m.style.cssText="position:absolute;visibility:hidden;white-space:pre";i.parentNode.appendChild(m);function f(){m.style.font=getComputedStyle(i).font;m.style.letterSpacing=getComputedStyle(i).letterSpacing;m.textContent=i.value||"xx";i.style.width=(m.offsetWidth+2)+"px"}f();i.addEventListener("input",f);document.fonts&&document.fonts.ready.then(f)})(document.currentScript.previousElementSibling)</script>` : ""}</div>
+${editable ? `<button class="save">Save</button>` : ""}<button type="button" class="ic" data-copy-link="${e(herkLink)}" aria-label="Copy link" title="Copy link">${COPY_ICON}</button></form></li>`
+    : `<li class="lrow"><p class="notlive">Not live yet.${latestV ? ` ${e(latestV.problems?.[0] ?? latestV.changes?.[0] ?? latestV.summary ?? "")}` : ""}</p></li>`;
 
   const body = `<div class="ahead">
 ${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="rename"><h1 class="aname"><textarea name="name" rows="1" aria-label="Name" spellcheck="false" onchange="this.form.submit()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${e(p.name)}</textarea></h1></form>` : `<h1 class="aname">${e(p.name)}</h1>`}
@@ -540,11 +549,10 @@ ${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="d
  <div class="stage zoom" id="stage">${showDep ? `<iframe title="${e(p.name)}" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" src="${e(ctx.previewSrc(showDep.id))}"></iframe>` : ""}</div>
  <script>(function(){var s=document.getElementById("stage");function f(){s.style.setProperty("--z",String(Math.min(1,s.clientWidth/1280)))}f();addEventListener("resize",f)})()</script>
  <aside class="aside">
-  ${addr}
+  ${domainSection(ctx, "project", p, action, ["owner", "admin"].includes(space.role), herk)}
   ${accessSection(ctx, "project", p, action, canEdit)}
   <h2 class="ah">Versions${deps.length > 3 ? `<button type="button" class="seeall" onclick="document.getElementById('versions').showModal()">See all</button>` : ""}</h2>
   <ul class="vers">${ordered.slice(0, 3).map(verRow).join("") || `<li class="note">None yet.</li>`}</ul>
-  ${domainSection(ctx, "project", p, action, ["owner", "admin"].includes(space.role))}
   <details class="adv"><summary>Advanced</summary>
    ${latestV ? `<div class="advb"><b>Check</b><p>${e(latestV.summary)}</p>${[...(latestV.problems ?? []), ...(latestV.changes ?? [])].map((x: string) => `<p>• ${e(x)}</p>`).join("")}${latestV.diff ? `<p><a href="/thumb/${e(latest.id)}.png?diff=1" target="_blank">See differences</a></p>` : ""}</div>` : ""}
    ${analysis ? `<div class="advb"><b>What's inside</b><p>${e(analysis.summary)}</p>${analysis.findings.map((f: any) => `<p>• ${e(f.text)}</p>`).join("")}${analysis.context ? `<p>• Data: ${e(analysis.context)}</p>` : ""}</div>` : ""}
