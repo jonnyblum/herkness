@@ -662,6 +662,16 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const { server, domains } = createControlServer(cfg);
   server.listen(cfg.port, () => console.log(`herkness on :${cfg.port}, control ${new URL(cfg.publicBaseUrl).host}, apps ${new URL(cfg.appsBaseUrl).host}, domains ${domains.configured ? "auto-attach on" : "manual"}`));
   setInterval(() => { domains.refreshPending().catch(() => {}); }, 120_000).unref();
+  // Railway stops the old container on every deploy. Exit cleanly (code 0) instead of dying on the
+  // signal, which the platform reports as a crash: stop taking connections, let requests finish.
+  const shutdown = (signal: string) => {
+    console.log(`${signal}: shutting down`);
+    server.close(() => process.exit(0));
+    server.closeIdleConnections();
+    setTimeout(() => process.exit(0), 8_000).unref();
+  };
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+  process.once("SIGINT", () => shutdown("SIGINT"));
 }
 
 
