@@ -194,6 +194,31 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 .pubpop{width:min(340px,calc(100vw - 24px));padding:14px}.pubpop p{margin:0 0 8px;font-size:13px;color:var(--muted)}
 .pubpop .pp{font:500 13px/1.55 "Geist Mono",ui-monospace,monospace;color:var(--ink);background:var(--soft);border-radius:8px;padding:10px 12px}
 .pubpop .pa{display:flex;align-items:center;justify-content:space-between;margin-top:10px}.pubpop .pa a{width:auto;height:auto;padding:0;font-size:13px;color:var(--muted)}.pubpop .pa a:hover{background:none;color:var(--ink)}.pubpop .pa .btn{width:auto;height:32px;padding:0 14px;color:var(--on-ink);background:var(--ink);justify-content:center}.pubpop .pa .btn:hover{background:var(--ink-hover,#2a2a2e)}
+.ahead{margin-top:28px}.aname{margin:0 0 4px}.aname textarea{display:block;border:0;background:transparent;font:inherit;letter-spacing:inherit;line-height:1.12;color:inherit;width:100%;padding:0;outline:none;border-radius:6px;resize:none;overflow:hidden;field-sizing:content}.aname textarea:hover{background:var(--soft)}.aname textarea:focus{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
+.abar{display:flex;align-items:center;gap:8px;margin-top:18px;height:46px;padding:0 6px 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);max-width:calc(100% - 344px)}
+.abar .url{flex:1;min-width:0;display:flex;align-items:center;font:500 14px "Geist Mono",ui-monospace,monospace;white-space:nowrap;overflow:hidden}.abar .pre{color:var(--muted)}
+.abar input{box-sizing:content-box;border:0;outline:none;background:transparent;font:inherit;color:var(--ink);padding:3px 2px;margin:0 -2px;border-radius:5px;min-width:2ch}.abar input:hover{background:var(--soft)}.abar input:focus{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line3,#b9b9c0)}
+.abar .save{display:none}.abar.dirty .save{display:inline-flex}.abar .btn{flex:none}
+.notlive{margin:18px 0 0;color:var(--warn);font-size:14px}
+.apage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:44px;align-items:start;margin-top:24px}
+.apage .stage{border-radius:12px;box-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.03);overflow:hidden;background:var(--surface)}.apage .stage iframe{height:74vh}
+.aside{min-width:0}.ah{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;margin:28px 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}.aside>.ah:first-child{margin-top:0}
+.seeall{font-size:13px;font-weight:500;color:var(--muted);text-decoration:none}.seeall:hover{color:var(--ink)}
+.acc{display:flex;flex-direction:column;gap:8px}.acc select.in{width:100%}
+.mlist.flush{padding-left:0}.mlist .x{border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;width:28px;height:28px;border-radius:7px;cursor:pointer;display:grid;place-items:center;text-decoration:none}.mlist .x:hover{background:var(--soft);color:var(--ink)}
+.drow{display:flex;align-items:center;gap:10px;min-height:44px}.drow .nm{flex:1}.drow .st{font-size:12.5px;color:var(--muted)}.drow .st.ok{color:var(--ok)}
+.dns{display:flex;align-items:center;gap:6px;padding:0 0 12px;font-size:12.5px;color:var(--muted)}.dns span{flex:1;min-width:0;overflow-wrap:anywhere}.dns code{font:12px "Geist Mono",monospace;color:var(--ink)}
+.vers{list-style:none;margin:0;padding:0}.ver{display:flex;align-items:center;gap:12px;padding:8px 0}
+.ver .vt{flex:none;width:40px;height:40px;border-radius:7px;background:var(--soft) center top/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line)}
+.ver .vd{flex:1;min-width:0}.ver .vd b{display:block;font-size:13.5px;font-weight:500}.ver .vd span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adv{margin-top:28px;border-top:1px solid var(--line);padding-top:12px}.adv>summary{cursor:pointer;font-size:14px;font-weight:600;list-style:none;display:flex;justify-content:space-between}.adv>summary::-webkit-details-marker{display:none}.adv>summary::after{content:"+";color:var(--muted);font-weight:400}.adv[open]>summary::after{content:"–"}
+.advb{margin-top:16px;font-size:13px;color:var(--muted)}.advb b{display:block;color:var(--ink);font-size:13.5px;font-weight:500;margin-bottom:4px}.advb p{margin:3px 0}.advb .hint{margin:0}.danger{color:var(--bad)!important}
+.drawer{position:fixed;inset:0 0 0 auto;margin:0;height:100vh;max-height:none;width:min(380px,100vw);border:0;padding:20px 22px;background:var(--surface);color:var(--ink);box-shadow:-20px 0 60px -20px var(--shadow);overflow:auto}
+.drawer::backdrop{background:rgba(0,0,0,.25)}.drawer .dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.drawer .x{border:0;background:transparent;font-size:22px;color:var(--muted);width:32px;height:32px;display:grid;place-items:center;border-radius:8px;cursor:pointer}.drawer .x:hover{background:var(--soft);color:var(--ink)}
+.seeall{border:0;background:transparent;padding:0;cursor:pointer;font-family:inherit}
+@media(max-width:900px){.abar{max-width:none}.apage{grid-template-columns:1fr;gap:28px}.apage .stage iframe{height:60vh}}
+@media(max-width:640px){.abar{height:auto;flex-wrap:wrap;padding:8px}.abar .url{flex-basis:100%;padding:4px 6px}}
 .nores{display:none;color:var(--muted);font-size:14px;margin:48px 0 0}
 .back{display:inline-flex;margin-top:24px;color:var(--muted);font-size:14px;text-decoration:none}.back:hover{color:var(--ink)}
 @media(max-width:640px){.acct>summary{max-width:170px}.acct .menu{position:fixed;left:12px;right:12px;top:60px;width:auto}.rail{grid-auto-columns:80%;gap:16px}.arr{display:none}.search{width:100%}.head{gap:16px}.top{padding:0 16px;height:56px}.top .who{display:none}.right{gap:6px}.right .btn.small{padding:7px 12px}.wrap{padding:4px 16px 64px}h1{font-size:30px;margin-top:20px}.lib-label{margin:36px 0 14px}.lib{gap:28px}.item.add .plus{width:38px;height:38px;font-size:20px}}
@@ -226,7 +251,7 @@ ${user.email ? "" : `<a class="hi" href="/claim">${KEY}<span class="nm">Claim yo
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(opts.title)} · Herkness</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffffff'/%3E%3Cpath fill='%230b0b0c' d='M6.0 24.537783853584475V7.462216146415525H9.655549907397443V15.557486465582778L8.034596379245226 14.40790541196137H17.75568485156655L16.134731323414332 15.557486465582778V7.462216146415525H19.79028123081178V24.537783853584475H16.134731323414332V16.346313152968385L17.75568485156655 17.481464736532995H8.034596379245226L9.655549907397443 16.346313152968385V24.537783853584475Z'/%3E%3Cpath fill='%234a87ec' d='M22.084693209356345 24.537783853584475V20.85334858384953H26.0V24.537783853584475Z'/%3E%3C/svg%3E">
 <style>${CSS}</style>${THEME_BOOT}</head><body>
-<div class="top"><a class="logo" href="/">Herkness<span>.</span></a><div class="right">${right}</div></div>
+<div class="top"><a class="logo" href="${user ? "/s" : "/"}">Herkness<span>.</span></a><div class="right">${right}</div></div>
 ${opts.bare ? opts.body : `<div class="wrap">${ctx.mailWarning && user?.email ? `<div class="warnbar">Sign-in emails aren't sent yet (no mail provider configured): links go to the server log. Set RESEND_API_KEY and AL_MAIL_FROM before inviting anyone.</div>` : ""}${opts.body}</div>`}
 ${opts.toast ? `<div class="toast" role="status">${e(opts.toast)}</div><script>setTimeout(function(){var t=document.querySelector(".toast");t&&t.remove()},2600)</script>` : ""}
 <script>${COPY_JS}</script></body></html>`;
@@ -384,6 +409,33 @@ ${canEdit ? `<form method="post" action="${action}" style="margin-top:6px"><inpu
 }
 
 // ---------------- Artifact ----------------
+const VIS_OPTION: Record<Visibility, string> = { private: "Only me", people: "Specific people", team: "A team", company: "Everyone in the company", public: "Anyone with the link" };
+
+/** Who can open it: one dropdown, and when it's specific people, their list with an add row. */
+function accessSection(ctx: UiContext, kind: "project" | "portal", row: ProjectRow | Portal, action: string, canEdit: boolean): string {
+  const vis = (row.visibility ?? "public") as Visibility;
+  const teams = ctx.accounts.teams(row.space_id!);
+  const grants = ctx.accounts.grants(kind, row.id);
+  const dis = canEdit ? "" : " disabled";
+  return `<h2 class="ah">Who can open it</h2>
+<form method="post" action="${action}" class="acc"><input type="hidden" name="do" value="visibility">
+<select class="in" name="visibility" onchange="this.form.submit()" aria-label="Who can open it"${dis}>${(["private", "people", "team", "company", "public"] as Visibility[]).map(v => `<option value="${v}"${v === vis ? " selected" : ""}>${VIS_OPTION[v]}</option>`).join("")}</select>
+${vis === "team" ? (teams.length ? `<select class="in" name="team" onchange="this.form.submit()" aria-label="Team"${dis}>${teams.map(t => `<option value="${e(t.id)}"${t.id === row.team_id ? " selected" : ""}>${e(t.name)}</option>`).join("")}</select>` : `<p class="note">No teams yet. <a href="/s/settings#teams">Create one</a></p>`) : ""}</form>
+${vis === "people" ? `<ul class="mlist flush">${grants.map(g => `<li><span class="nm">${e(g)}</span>${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="revoke"><input type="hidden" name="pattern" value="${e(g)}"><button class="x" aria-label="Remove ${e(g)}" title="Remove">×</button></form>` : ""}</li>`).join("")}
+${canEdit ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="grant"><input class="addin" name="pattern" placeholder="+ Add person" required aria-label="Email or @domain" onfocus="this.placeholder='name@company.com or @company.com'" onblur="if(!this.value)this.placeholder='+ Add person'"><button class="btn small">Add</button></form></li>` : ""}</ul>` : `<p class="note">${VIS_HINT[vis]}</p>`}`;
+}
+
+function domainSection(ctx: UiContext, kind: "project" | "portal", row: ProjectRow | Portal, action: string, canEdit: boolean): string {
+  const ds = ctx.accounts.domainsFor(kind, row.id);
+  return `<h2 class="ah">Custom domain</h2><ul class="mlist flush">${ds.map(d => {
+    const detail = d.detail_json ? JSON.parse(d.detail_json) : {};
+    const rec: { type: string; name: string; value: string } = (detail.records ?? [{ type: "CNAME", name: d.hostname, value: ctx.dnsTarget }])[0];
+    return `<li class="col"><div class="drow"><span class="nm">${e(d.hostname)}</span><span class="st ${d.status === "active" ? "ok" : ""}">${d.status === "active" ? "Live" : d.status === "error" ? "Problem" : "Waiting for DNS"}</span>${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="remove_domain"><input type="hidden" name="hostname" value="${e(d.hostname)}"><button class="x" aria-label="Remove ${e(d.hostname)}" title="Remove">×</button></form>` : ""}</div>
+${d.status === "active" ? "" : `<div class="dns"><span>${e(rec.type)} · ${e(rec.name)} → <code>${e(rec.value)}</code></span><button class="cp" type="button" data-copy-link="${e(rec.value)}" title="Copy">${COPY_ICON}</button></div>${detail.message ? `<p class="note">${e(detail.message)}</p>` : ""}`}</li>`;
+  }).join("")}
+${canEdit ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="add_domain"><input class="addin" name="hostname" placeholder="+ Add domain" required aria-label="Domain" onfocus="this.placeholder='reports.yourcompany.com'" onblur="if(!this.value)this.placeholder='+ Add domain'"><button class="btn small">Add</button></form></li>` : ""}</ul>`;
+}
+
 export function artifactPage(ctx: UiContext, user: User, space: Space & { role: Role }, spaces: Array<Space & { role: Role }>, p: ProjectRow, toast?: string): string {
   const canEdit = ["owner", "admin", "editor"].includes(space.role);
   const action = `/s/a/${p.slug}`;
@@ -396,34 +448,45 @@ export function artifactPage(ctx: UiContext, user: User, space: Space & { role: 
   const analysis = sv?.analysis_json ? JSON.parse(sv.analysis_json) : undefined;
   const showDep = live ?? latest;
 
-  const verRows = deps.slice(0, 12).map(d => {
+  // Versions, newest first: one row each with a small square preview.
+  const verRow = (d: typeof deps[number]) => {
     const v = d.verify_json ? JSON.parse(d.verify_json) : undefined;
     const isLive = d.id === p.live_deployment_id;
-    const label = isLive ? "Live now" : d.status === "retired" ? "Earlier version" : v?.status === "fail" ? "Didn't pass" : v?.status === "changed" ? "Waiting for you" : "Ready";
-    return `<div class="ver"><div class="t" ${thumb(d.id)}></div><div class="d"><b>${label}</b><span>${ago(d.created_at)}${v?.status && !isLive && d.status !== "retired" ? ` · ${e((v.problems?.[0] ?? v.changes?.[0] ?? "").slice(0, 90))}` : ""}</span></div>
-${!isLive && canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="promote"><input type="hidden" name="deployment" value="${e(d.id)}"><button class="btn small ${d.status === "retired" ? "ghost" : ""}">${d.status === "retired" ? "Restore" : "Publish"}</button></form>` : ""}</div>`;
-  }).join("");
+    const label = isLive ? "Live" : d.status === "retired" ? "Earlier" : v?.status === "fail" ? "Didn't pass" : v?.status === "changed" ? "Waiting for you" : "Ready";
+    const why = v?.status && !isLive && d.status !== "retired" ? (v.problems?.[0] ?? v.changes?.[0] ?? "") : "";
+    return `<li class="ver"><div class="vt" ${thumb(d.id)}></div><div class="vd"><b>${label}</b><span title="${e(why)}">${ago(d.created_at)}${why ? ` · ${e(why)}` : ""}</span></div>
+${!isLive && canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="promote"><input type="hidden" name="deployment" value="${e(d.id)}"><button class="btn small ${d.status === "retired" ? "ghost" : ""}">${d.status === "retired" ? "Restore" : "Publish"}</button></form>` : ""}</li>`;
+  };
 
-  const body = `
-<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
- <div><p class="sub" style="margin:0"><a href="/s" style="text-decoration:none">← ${e(space.name)}</a></p>
- ${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="rename"><h1><input name="name" value="${e(p.name)}" aria-label="Name" style="border:0;background:transparent;font:inherit;letter-spacing:inherit;width:min(720px,80vw);padding:0" onchange="this.form.submit()"></h1></form>` : `<h1>${e(p.name)}</h1>`}
- <p class="sub">Updated ${ago(p.last_imported_at)}${p.upstream_url ? ` · <a href="${e(p.upstream_url)}" target="_blank" rel="noopener">original</a>` : ""}</p></div>
-</div>
-${live ? `<div class="linkbar"><code>${e(link)}</code><button class="btn small" data-copy="${e(link)}">Copy link</button><a class="btn small ghost" href="${e(link)}" target="_blank" rel="noopener">Open</a></div>${canEdit && p.space_path && link.includes(`/${p.space_path}/`) ? `<form method="post" action="${action}" class="hint" style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="hidden" name="do" value="path">Link name <input name="path" value="${e(p.space_path)}" aria-label="Link name" pattern="[A-Za-z0-9-]{2,48}" style="width:180px"><button class="btn small ghost">Save</button></form>` : ""}` : `<div class="warnbar">Not live yet.${latestV ? ` ${e(latestV.problems?.[0] ?? latestV.changes?.[0] ?? latestV.summary ?? "")}` : ""}</div>`}
-<div class="two" style="margin-top:22px">
- <div><div class="stage">${showDep ? `<iframe title="${e(p.name)}" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" src="${e(ctx.previewSrc(showDep.id))}"></iframe>` : ""}</div>
- ${latestV ? `<div class="panel" style="margin-top:16px"><h3>Check</h3><p style="margin:0;font-size:14px">${e(latestV.summary)}</p>${[...(latestV.problems ?? []), ...(latestV.changes ?? [])].map((x: string) => `<p class="hint">• ${e(x)}</p>`).join("")}<p class="hint">Compared with ${e(latestV.reference)}.${latestV.diff ? ` <a href="/thumb/${e(latest.id)}.png?diff=1" target="_blank">See differences</a>` : ""}</p></div>` : ""}
- ${analysis ? `<div class="panel"><h3>What's inside</h3><p style="margin:0 0 6px;font-size:14px">${e(analysis.summary)}</p>${analysis.findings.map((f: any) => `<p class="hint">• ${e(f.text)}</p>`).join("")}${analysis.context ? `<p class="hint">• Data: ${e(analysis.context)}</p>` : ""}</div>` : ""}
- </div>
- <aside>
-  ${visibilityPanel(ctx, "project", p, action, canEdit)}
-  <div class="panel"><h3>Versions</h3><div class="versions">${verRows || `<p class="hint">None yet.</p>`}</div></div>
-  ${domainPanel(ctx, "project", p, action, canEdit)}
-  ${canEdit ? `<details class="panel"><summary style="cursor:pointer;font-weight:600;font-size:14px">Advanced</summary>${layersForm(ctx, p, action)}
-  <form method="post" action="${action}" onsubmit="return confirm('Delete ${e(p.name).replace(/'/g, "")} and its link?')" style="margin-top:14px"><input type="hidden" name="do" value="delete"><button class="btn small ghost" style="color:var(--bad)">Delete</button></form></details>` : ""}
+  // The address bar: the link name is edited in place; Save appears once you change it.
+  const editable = canEdit && p.space_path && link.includes(`/${p.space_path}/`);
+  const [pre, post] = editable ? [link.slice(0, link.lastIndexOf(`/${p.space_path}/`) + 1), "/"] : [link, ""];
+  const addr = live ? `<form method="post" action="${action}" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="path">
+<div class="url"><span class="pre">${e(pre.replace(/^https?:\/\//, ""))}</span>${editable ? `<input name="path" value="${e(p.space_path!)}" style="width:${Math.max(2, p.space_path!.length)}ch" pattern="[A-Za-z0-9-]{2,48}" aria-label="Link name" oninput="this.style.width=Math.max(2,this.value.length)+'ch'" spellcheck="false"><span class="pre">${post}</span>` : ""}</div>
+${editable ? `<button class="btn small save">Save</button>` : ""}<button type="button" class="btn small" data-copy-link="${e(link)}" data-label="Copy link">Copy link</button><a class="btn small ghost" href="${e(link)}" target="_blank" rel="noopener">View</a></form>`
+    : `<p class="notlive">Not live yet.${latestV ? ` ${e(latestV.problems?.[0] ?? latestV.changes?.[0] ?? latestV.summary ?? "")}` : ""}</p>`;
+
+  const body = `<div class="ahead">
+${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="rename"><h1 class="aname"><textarea name="name" rows="1" aria-label="Name" spellcheck="false" onchange="this.form.submit()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${e(p.name)}</textarea></h1></form>` : `<h1 class="aname">${e(p.name)}</h1>`}
+<p class="sub">Updated ${ago(p.last_imported_at)}${p.upstream_url ? ` · <a href="${e(p.upstream_url)}" target="_blank" rel="noopener">Original</a>` : ""}</p></div>
+${addr}
+<div class="apage">
+ <div class="stage">${showDep ? `<iframe title="${e(p.name)}" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" src="${e(ctx.previewSrc(showDep.id))}"></iframe>` : ""}</div>
+ <aside class="aside">
+  ${accessSection(ctx, "project", p, action, canEdit)}
+  <h2 class="ah">Versions${deps.length > 3 ? `<button type="button" class="seeall" onclick="document.getElementById('versions').showModal()">See all</button>` : ""}</h2>
+  <ul class="vers">${deps.slice(0, 3).map(verRow).join("") || `<li class="note">None yet.</li>`}</ul>
+  ${domainSection(ctx, "project", p, action, canEdit)}
+  <details class="adv"><summary>Advanced</summary>
+   ${latestV ? `<div class="advb"><b>Check</b><p>${e(latestV.summary)}</p>${[...(latestV.problems ?? []), ...(latestV.changes ?? [])].map((x: string) => `<p>• ${e(x)}</p>`).join("")}${latestV.diff ? `<p><a href="/thumb/${e(latest.id)}.png?diff=1" target="_blank">See differences</a></p>` : ""}</div>` : ""}
+   ${analysis ? `<div class="advb"><b>What's inside</b><p>${e(analysis.summary)}</p>${analysis.findings.map((f: any) => `<p>• ${e(f.text)}</p>`).join("")}${analysis.context ? `<p>• Data: ${e(analysis.context)}</p>` : ""}</div>` : ""}
+   ${canEdit ? `<div class="advb">${layersForm(ctx, p, action)}</div>
+   <form method="post" action="${action}" onsubmit="return confirm('Delete ${e(p.name).replace(/'/g, "")} and its link?')" class="advb"><input type="hidden" name="do" value="delete"><button class="btn small ghost danger">Delete</button></form>` : ""}
+  </details>
  </aside>
-</div>`;
+</div>
+${deps.length > 3 ? `<dialog class="drawer" id="versions" onclick="if(event.target===this)this.close()"><div class="dh"><h2 class="ah" style="margin:0;border:0;padding:0">All versions</h2><form method="dialog"><button class="x" aria-label="Close">×</button></form></div><ul class="vers">${deps.map(verRow).join("")}</ul></dialog>` : ""}
+<script>document.querySelectorAll(".aname textarea").forEach(function(t){t.style.height=t.scrollHeight+"px"})</script>`;
   return shell(ctx, { title: p.name, user, space, spaces, body, toast });
 }
 
@@ -434,7 +497,7 @@ function layersForm(ctx: UiContext, p: ProjectRow, action: string): string {
   return `<form method="post" action="${action}" style="margin-top:12px"><input type="hidden" name="do" value="layers">
 <p class="hint" style="margin-top:0">Added around the artifact when it's hosted. Its code is never changed.</p>
 <label style="display:flex;gap:8px;font-size:14px;margin:8px 0"><input type="checkbox" name="fonts_auto" ${layers === undefined || fonts.length ? "checked" : ""}> Serve the fonts it asks for${fonts.length ? ` (${e(fonts.join(", "))})` : ""}</label>
-<label style="font-size:14px">Hide in the hosted copy (CSS selectors)<textarea name="hide" rows="2" style="width:100%;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:8px" placeholder=".admin">${e(hide.join("\n"))}</textarea></label>
+<label style="font-size:14px">Hide in the hosted copy (CSS selectors)<textarea name="hide" rows="2" style="width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface);color:var(--ink);font:13px 'Geist Mono',monospace" placeholder=".admin">${e(hide.join("\n"))}</textarea></label>
 <button class="btn small" style="margin-top:8px">Save and rebuild</button></form>`;
 }
 
