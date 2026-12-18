@@ -225,7 +225,7 @@ export function landingHtml(connectorUrl: string, opts: { signedIn?: boolean; no
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>${CSS}</style>${THEME_BOOT}</head><body>
 
-${opts.notice ? `<div class="keep">${keepNoticeHtml(opts.notice, c => `<a href="/claim">${e(c)}</a>`)}</div>` : ""}<nav id="nav"><div class="wrap"><a class="logo" href="/" aria-label="Herkness">Herkness<span>.</span></a>
+${opts.notice ? `<div class="keep">${keepNoticeHtml(opts.notice, c => `<a href="${opts.notice!.href}">${e(c)}</a>`)}</div>` : ""}<nav id="nav"><div class="wrap"><a class="logo" href="/" aria-label="Herkness">Herkness<span>.</span></a>
 <div class="navlinks"><a class="hide" href="#how">How it works</a>${opts.signedIn ? `<a class="btn dark space" href="/s">My space</a>` : `<a href="/login">Sign in</a><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button>`}</div></div></nav>
 
 <header class="hero"><div class="wrap">

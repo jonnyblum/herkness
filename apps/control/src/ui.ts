@@ -19,7 +19,7 @@ export interface UiContext {
 }
 
 /** For a browser signed in to a space nobody has claimed yet: what's at stake and the one action. */
-export type KeepNotice = { kind: "pages" | "space"; text: string; short: string; cta: string };
+export type KeepNotice = { kind: "pages" | "space"; text: string; short: string; cta: string; href: string };
 export function keepNotice(accounts: Accounts, user: User | undefined): KeepNotice | undefined {
   if (!user || user.email) return undefined;
   const spaces = accounts.spacesFor(user.id);
@@ -31,16 +31,16 @@ export function keepNotice(accounts: Accounts, user: User | undefined): KeepNoti
   if (pub.length && pages) {
     const until = Math.min(...pub.map(x => x.i!.until));
     const what = pages === 1 ? "1 unclaimed page" : `${pages} unclaimed pages`;
-    return { kind: "pages", text: `You have ${what}, expiring ${day(until)}.`, short: `You have ${what}, expiring ${day(until)}.`, cta: pages === 1 ? "Keep it" : "Keep them" };
+    return { kind: "pages", text: `You have ${what}, expiring ${day(until)}.`, short: `You have ${what}, expiring ${day(until)}.`, cta: "View", href: "/s" };
   }
   const until = infos.map(x => x.i?.until).filter((t): t is number => Boolean(t)).sort((a, b) => a - b)[0];
   return { kind: "space", text: "You're using an unclaimed space. {cta} with your email to keep everything. Unclaimed spaces pause after 30 days.",
-    short: until ? `Your space is unclaimed, pausing ${day(until)}.` : "Your space is unclaimed.", cta: "Claim it" };
+    short: until ? `Your space is unclaimed, pausing ${day(until)}.` : "Your space is unclaimed.", cta: "Claim it", href: "/claim" };
 }
 /** The notice as HTML: a sentence with an inline link (space), or a sentence and a button (pages). */
 export function keepNoticeHtml(k: KeepNotice, button: (cta: string) => string): string {
   const [before, after] = k.text.split("{cta}");
-  const lg = after !== undefined ? `${e(before)}<a class="il" href="/claim">${e(k.cta)}</a>${e(after)}` : e(k.text);
+  const lg = after !== undefined ? `${e(before)}<a class="il" href="${k.href}">${e(k.cta)}</a>${e(after)}` : e(k.text);
   return `<span class="lg">${lg}</span><span class="sm">${e(k.short)}</span>${after !== undefined ? `<span class="smb">${button(k.cta)}</span>` : button(k.cta)}`;
 }
 
@@ -63,17 +63,17 @@ export function ago(iso: string | null | undefined): string {
 export const CSS = `
 @font-face{font-family:Geist;font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/fonts/geist/geist-latin-wght-normal.woff2) format("woff2")}
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/inter-latin-wght-normal.woff2) format("woff2")}
-${themed("--bg:#f6f5f2;--ink:#111;--muted:#77756f;--line:#ebe9e4;--card:#fff;--soft:#f1efea;--accent:#111;--ok:#1f7a3f;--warn:#a1620b;--bad:#b3261e;--surface:#fff;--on-ink:#fff;--top:rgba(246,245,242,.85);--logo-dot:#4a87ec;--pill-text:#555;--ok-bg:#e9f5ec;--warn-bg:#fff3dc;--bad-bg:#fde7e5;--pill-on-card:rgba(255,255,255,.92);--dash:#d9d6cf;--text2:#444;--steps-bg:rgba(255,255,255,.7);--warn-fg:#5c3b05;--keep-bg:#eaf2fe;--keep-fg:#1d3f7a;--keep-btn:#1d3f7a;--h1:#ffe3cc;--h2:#d9e4ff;--h3:#f3e4ff;--shadow:rgba(0,0,0,.25)", "--bg:#0d0d0f;--ink:#ededf0;--muted:#8d8d95;--line:#27272c;--card:#161619;--soft:#1f1f23;--accent:#ededf0;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--surface:#161619;--on-ink:#0d0d0f;--top:rgba(13,13,15,.85);--logo-dot:#5b94f0;--pill-text:#b9b9c0;--ok-bg:rgba(74,222,128,.12);--warn-bg:rgba(251,191,36,.12);--bad-bg:rgba(248,113,113,.12);--pill-on-card:rgba(22,22,25,.92);--dash:#36363c;--text2:#b9b9c0;--steps-bg:rgba(22,22,25,.7);--warn-fg:#fcd34d;--keep-bg:#12213a;--keep-fg:#bdd2f6;--keep-btn:#3d6fd6;--h1:#2a1d12;--h2:#121a33;--h3:#1f1430;--shadow:rgba(0,0,0,.6)")}
-*{box-sizing:border-box}html{-webkit-font-smoothing:antialiased}body{margin:0;font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+${themed("--bg:#f7f8fa;--ink:#0b0b0c;--muted:#86868b;--line:#e6e7ec;--card:#fff;--soft:#f1f2f5;--accent:#111;--ok:#1f7a3f;--warn:#a1620b;--bad:#b3261e;--surface:#fff;--on-ink:#fff;--top:rgba(247,248,250,.72);--glass:rgba(255,255,255,.62);--glass-line:rgba(15,23,42,.07);--glass-hi:rgba(255,255,255,.9);--glow:rgba(91,148,240,.10);--logo-dot:#4a87ec;--pill-text:#555;--ok-bg:#e9f5ec;--warn-bg:#fff3dc;--bad-bg:#fde7e5;--pill-on-card:rgba(255,255,255,.92);--dash:#d5d7de;--text2:#444;--steps-bg:rgba(255,255,255,.7);--warn-fg:#5c3b05;--keep-bg:#eaf2fe;--keep-fg:#1d3f7a;--keep-btn:#1d3f7a;--h1:#ffe3cc;--h2:#d9e4ff;--h3:#f3e4ff;--shadow:rgba(0,0,0,.25)", "--bg:#0d0d0f;--ink:#ededf0;--muted:#8d8d95;--line:#27272c;--card:#161619;--soft:#1f1f23;--accent:#ededf0;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--surface:#161619;--on-ink:#0d0d0f;--top:rgba(13,13,15,.7);--glass:rgba(255,255,255,.045);--glass-line:rgba(255,255,255,.08);--glass-hi:rgba(255,255,255,.06);--glow:rgba(91,148,240,.12);--logo-dot:#5b94f0;--pill-text:#b9b9c0;--ok-bg:rgba(74,222,128,.12);--warn-bg:rgba(251,191,36,.12);--bad-bg:rgba(248,113,113,.12);--pill-on-card:rgba(22,22,25,.92);--dash:#36363c;--text2:#b9b9c0;--steps-bg:rgba(22,22,25,.7);--warn-fg:#fcd34d;--keep-bg:#12213a;--keep-fg:#bdd2f6;--keep-btn:#3d6fd6;--h1:#2a1d12;--h2:#121a33;--h3:#1f1430;--shadow:rgba(0,0,0,.6)")}
+*{box-sizing:border-box}html{-webkit-font-smoothing:antialiased}body{margin:0;font:15px/1.5 Geist,Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(1200px 520px at 50% -180px,var(--glow),transparent 70%) no-repeat,var(--bg);min-height:100vh}
 a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px;padding:0 28px;background:var(--top);backdrop-filter:blur(12px)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px;padding:0 28px;background:var(--top);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--glass-line)}
 .logo{font-family:Geist,Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.055em;font-size:19px;text-decoration:none;color:var(--ink)}.logo span{color:var(--logo-dot);margin-left:.04em}
 .right{display:flex;align-items:center;gap:10px}.who{color:var(--muted);font-size:13px}
-.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:99px;background:var(--ink);color:var(--on-ink);font-weight:600;padding:11px 20px;cursor:pointer;text-decoration:none;white-space:nowrap}
-.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.btn.small{padding:7px 14px;font-size:13px}.btn.light{background:var(--surface);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:8px;background:var(--ink);color:var(--on-ink);font-weight:500;padding:10px 16px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.btn.small{height:34px;padding:0 12px;font-size:13.5px}.btn.light{background:var(--surface);color:var(--ink)}
 .btn:disabled{opacity:.4;cursor:default}
 .wrap{max-width:1180px;margin:0 auto;padding:12px 28px 80px}
-h1{font-size:34px;letter-spacing:-.035em;line-height:1.1;margin:8px 0 6px}h2{font-size:18px;letter-spacing:-.02em;margin:40px 0 14px}
+h1{font-size:36px;font-weight:600;letter-spacing:-.045em;line-height:1.1;margin:28px 0 6px}h2{font-size:18px;letter-spacing:-.02em;margin:40px 0 14px}
 .sub{color:var(--muted);margin:0 0 22px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
 .card{position:relative;background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:transform .15s ease,box-shadow .15s ease;text-decoration:none;display:block}
@@ -85,13 +85,13 @@ h1{font-size:34px;letter-spacing:-.035em;line-height:1.1;margin:8px 0 6px}h2{fon
 .pill.public{background:var(--ok-bg);color:var(--ok)}.pill.held{background:var(--warn-bg);color:var(--warn)}.pill.fail{background:var(--bad-bg);color:var(--bad)}.pill.live{background:var(--ok-bg);color:var(--ok)}
 .card .pill{position:absolute;top:12px;left:12px;background:var(--pill-on-card)}
 .new{display:grid;place-items:center;text-align:center;aspect-ratio:auto;min-height:100%;padding:28px;border:1.5px dashed var(--dash);background:transparent;box-shadow:none;color:var(--muted)}
-.linkbar{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:99px;padding:6px 6px 6px 20px;box-shadow:0 1px 2px rgba(0,0,0,.05);max-width:760px}
+.linkbar{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:10px;padding:6px 6px 6px 20px;box-shadow:0 1px 2px rgba(0,0,0,.05);max-width:760px}
 .linkbar code{flex:1;font:500 14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stage{background:var(--surface);border-radius:26px;overflow:hidden;box-shadow:0 30px 80px -40px rgba(0,0,0,.35)}
 .stage iframe{display:block;width:100%;height:72vh;border:0;background:var(--surface)fff}
 .two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}@media(max-width:960px){.two{grid-template-columns:1fr}}
 .panel{background:var(--surface);border-radius:22px;padding:20px;margin-bottom:16px}.panel h3{margin:0 0 12px;font-size:14px;letter-spacing:-.01em}
-.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{border:0;border-radius:99px;padding:8px 13px;background:var(--soft);cursor:pointer;font-size:13px;font-weight:600;color:var(--pill-text)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{border:0;border-radius:7px;padding:7px 12px;background:var(--soft);cursor:pointer;font-size:13px;font-weight:600;color:var(--pill-text)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
 .hint{color:var(--muted);font-size:13px;margin:8px 0 0}
 .field{display:flex;gap:8px;margin-top:10px}.field input,.field select{flex:1;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);outline:none}
@@ -103,7 +103,7 @@ h1{font-size:34px;letter-spacing:-.035em;line-height:1.1;margin:8px 0 6px}h2{fon
 .ver .d{flex:1;min-width:0;font-size:13px}.ver .d b{display:block;font-size:13px}.ver .d span{color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);padding:12px 20px;border-radius:99px;font-weight:600;font-size:14px;box-shadow:0 18px 40px -18px rgba(0,0,0,.5)}
 .warnbar{background:var(--warn-bg);color:var(--warn-fg);border-radius:16px;padding:12px 16px;margin:0 0 18px;font-size:14px}
-.keepbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--keep-bg);color:var(--keep-fg);border-radius:14px;padding:10px 10px 10px 16px;margin:0 0 18px;font-size:14px}.keepbar .btn{flex:none;background:var(--keep-btn);color:var(--on-ink)}.keepbar .sm,.keepbar .smb{display:none}.keepbar .il{color:inherit;font-weight:600;text-underline-offset:3px}.keepbar.space{justify-content:flex-start}@media(max-width:600px){.keepbar .lg{display:none}.keepbar .sm{display:inline}.keepbar .smb{display:inline-flex}}
+.keepbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--keep-bg);color:var(--keep-fg);border-radius:10px;padding:8px 8px 8px 16px;margin:0 0 18px;font-size:14px}.keepbar .btn{flex:none;background:var(--keep-btn);color:var(--on-ink)}.keepbar .sm,.keepbar .smb{display:none}.keepbar .il{color:inherit;font-weight:600;text-underline-offset:3px}.keepbar.space{justify-content:flex-start}@media(max-width:600px){.keepbar .lg{display:none}.keepbar .sm{display:inline}.keepbar .smb{display:inline-flex}}
 .hero{min-height:calc(100vh - 64px);display:grid;place-items:center;padding:40px 24px;
 background:radial-gradient(1100px 700px at 12% 8%,var(--h1) 0,transparent 60%),radial-gradient(900px 700px at 92% 92%,var(--h2) 0,transparent 55%),radial-gradient(700px 500px at 80% 10%,var(--h3) 0,transparent 60%),var(--bg)}
 .hero .box{width:min(640px,100%);text-align:center}.hero h1{font-size:clamp(38px,6vw,64px);letter-spacing:-.045em}
@@ -117,18 +117,107 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 .tilepick{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
 .tilepick label{display:block;background:var(--surface);border-radius:16px;overflow:hidden;cursor:pointer;box-shadow:inset 0 0 0 2px transparent}
 .tilepick input{position:absolute;opacity:0}.tilepick input:checked+div{box-shadow:inset 0 0 0 2px var(--ink)}
+.lib-label{font:500 12px "Geist Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:48px 0 18px}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:36px 28px}
+.item{position:relative;min-width:0}
+.item .cover{position:absolute;inset:0;z-index:1;border-radius:10px}
+.item .frame{aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:var(--surface) center top/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .15s ease}
+.item:hover .frame{box-shadow:inset 0 0 0 1px var(--line3,#b9b9c0)}
+.item .info{display:flex;align-items:center;gap:8px;margin-top:12px}.item .tx{flex:1;min-width:0}
+.acts{position:relative;z-index:2;display:flex;align-items:center;gap:2px;opacity:0;transition:opacity .12s}.item:hover .acts,.item:focus-within .acts,.acts.on,.acts:has(details[open]){opacity:1}@media(hover:none){.acts{opacity:1}}
+.more>summary{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;color:var(--muted);cursor:pointer;list-style:none}.more>summary::-webkit-details-marker{display:none}.more>summary:hover,.more[open]>summary{background:var(--soft);color:var(--ink)}.more svg{width:16px;height:16px}
+.pop{position:fixed;z-index:50;min-width:168px;padding:5px;border-radius:10px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 16px 40px -14px var(--shadow)}
+.pop a,.pop button{display:flex;align-items:center;width:100%;height:32px;padding:0 10px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:13.5px;color:var(--ink);text-decoration:none;cursor:pointer;text-align:left;white-space:nowrap}.pop a:hover,.pop button:hover{background:var(--soft)}.pop button.ok{color:var(--ok)}
+.item .t{margin:0 1px;font-size:15px;font-weight:550;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 1px 0;color:var(--muted);font-size:13px}
+.item .row span{display:inline-flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .row svg{width:13px;height:13px;flex:none}
+.item .held{color:var(--warn)}.item .held::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.cp{position:relative;z-index:2;flex:none;display:grid;place-items:center;width:28px;height:28px;margin:0;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+.cp:hover{background:var(--soft);color:var(--ink)}.cp.ok{color:var(--ok)}.cp svg{width:15px;height:15px}
+.item.add .frame{display:grid;place-items:center;background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.item.add .plus{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--surface);box-shadow:0 0 0 1px var(--line);color:var(--ink);font-size:22px;font-weight:300;line-height:1;transition:transform .2s}
+.item.add:hover .plus{transform:scale(1.06)}
+.item.add .row{white-space:normal}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}.head h1{margin-bottom:6px}.head .sub{margin:0}
+.search{display:flex;align-items:center;gap:10px;width:min(340px,100%);height:38px;padding:0 12px;border-radius:8px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px var(--glass-line);color:var(--muted);margin-bottom:2px}
+.search:focus-within{box-shadow:inset 0 0 0 1px var(--ink)}.search svg{width:15px;height:15px;flex:none}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}.search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:14px;color:var(--ink)}.search input::placeholder{color:var(--muted)}
+.toolbar{margin-top:32px}.shelf-t{margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em}
+.shelf-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:40px 0 18px}.shelf-h .lib-label{margin:0}.lib-label .n{color:var(--ink);margin-left:6px}
+.shelf-c{display:flex;align-items:center;gap:6px;transition:opacity .15s}@media(hover:hover){[data-shelf]:not(.full) .shelf-c{opacity:0}[data-shelf]:hover .shelf-c,[data-shelf]:focus-within .shelf-c{opacity:1}}
+.arr{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;box-shadow:inset 0 0 0 1px var(--glass-line)}.arr:hover{color:var(--ink);background:var(--soft)}.arr:disabled{opacity:.35;cursor:default;background:transparent}.arr svg{width:14px;height:14px}
+.all{font-size:13.5px;font-weight:500;color:var(--ink);text-decoration:none;margin-left:8px}.all:hover{text-decoration:underline}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 84px) / 3.5);gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 2px 10px;margin:-6px -2px -10px}
+.rail::-webkit-scrollbar{display:none}.rail>.item{scroll-snap-align:start}
+.settings{max-width:720px;margin:0 auto}
+.sh{font-size:16px;font-weight:600;letter-spacing:-.01em;margin:44px 0 0;padding:0 0 12px;border-bottom:1px solid var(--line)}
+.sform{padding:18px 0 4px 14px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}.fld>span{font-size:13px;font-weight:500;color:var(--text2)}
+.sact{display:flex;justify-content:flex-end;margin-top:12px}.sact small,.note{color:var(--muted);font-size:12.5px;line-height:1.5}.note{display:block;margin:8px 0 0}
+.in{height:36px;width:100%;min-width:0;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:14px;outline:none}
+.in:focus{border-color:var(--ink)}.in:disabled{opacity:.6}select.in{width:auto;padding-right:28px}
+.in.flat{border-color:transparent;background:transparent;height:32px;color:var(--muted);font-size:13.5px;text-align:right;cursor:pointer}.in.flat:hover{background:var(--soft)}
+.addr-in{display:flex;align-items:stretch;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}.addr-in:focus-within{border-color:var(--ink)}
+.addr-in .in{border:0;border-radius:0;height:34px}.addr-in em{font-style:normal;color:var(--muted);display:flex;align-items:center;padding:0 10px;background:var(--soft);border-left:1px solid var(--line);white-space:nowrap;font-size:13.5px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px 0 4px 14px}
+.srow .l{min-width:0}.srow .l b{display:block;font-size:14px;font-weight:500}.srow .l p{margin:2px 0 0;color:var(--muted);font-size:13px}.srow .r{flex:none;font-size:14px}
+.dl{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.dl i{font-style:normal;font-size:12px;color:var(--muted);margin-left:6px}.dl i.ok{color:var(--ok)}
+.mlist{list-style:none;margin:0;padding:0 0 0 14px}.mlist li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;border-bottom:1px solid var(--line)}.mlist li:last-child{border-bottom:0}.mlist li.col{display:block}
+.mlist .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.mlist details summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer;list-style:none}.mlist details summary::-webkit-details-marker{display:none}
+.role{color:var(--muted);font-size:13.5px}.you{font-style:normal;color:var(--muted);font-size:12.5px;margin-left:6px}
+.addrow form{display:flex;align-items:center;gap:8px;width:100%}
+.addin{flex:1;min-width:0;height:34px;margin-left:-10px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);font-size:14px;outline:none;cursor:pointer}
+.addin::placeholder{color:var(--muted)}.addin:hover{background:var(--soft)}.addin:focus{cursor:text;background:var(--surface);border-color:var(--line)}
+.addrow select,.addrow .btn{display:none}.addin:not(:placeholder-shown)~select,.addin:not(:placeholder-shown)~.btn{display:inline-flex}
+.inv{display:flex;gap:8px;margin-top:14px}.inv .in[type=email],.inv .in[name=name]{flex:1}.inv select.in{flex:none}
+.checks{display:flex;flex-direction:column;gap:8px;padding:4px 0 14px}.checks label{display:flex;gap:8px;align-items:center;font-size:13.5px}
+.muted{color:var(--muted);margin:0}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}.sact{flex-direction:column;align-items:flex-start}.srow{flex-wrap:wrap}}
+.toolbar+.keepbar{margin-top:24px}
+.acct{position:relative}.acct>summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;height:36px;padding:0 8px 0 4px;border-radius:8px;font-size:14px;color:var(--ink);white-space:nowrap;max-width:240px}
+.acct>summary::-webkit-details-marker{display:none}.acct>summary:hover,.acct[open]>summary{background:var(--soft)}.acct>summary b{font-weight:500;overflow:hidden;text-overflow:ellipsis}.acct>summary svg{width:14px;height:14px;flex:none;color:var(--muted)}
+.av{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:7px;background:var(--ink);color:var(--on-ink);font-size:12px;font-weight:600}.av.sm{width:20px;height:20px;border-radius:5px;font-size:10.5px;background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.acct .menu{position:absolute;right:0;top:44px;width:272px;padding:6px;border-radius:12px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 18px 48px -16px var(--shadow);z-index:20}
+.menu .mh{padding:8px 10px 6px;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu a,.menu button,.menu .ns>summary{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 10px;border:0;border-radius:7px;background:transparent;font:inherit;font-size:14px;color:var(--ink);text-decoration:none;cursor:pointer;text-align:left;list-style:none;white-space:nowrap}
+.menu .ns>summary::-webkit-details-marker{display:none}
+.menu a:hover,.menu button:hover,.menu .ns>summary:hover{background:var(--soft)}.menu svg{width:16px;height:16px;flex:none;margin:0 2px;color:var(--text2)}
+.menu .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.menu a>svg:last-child:not(:first-child){color:var(--ink)}
+.menu .hi,.menu .hi svg{color:var(--link,#2f56e8)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.menu .ns form{display:flex;gap:6px;padding:4px 4px 6px}.menu .ns input{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font-size:13.5px;outline:none}.menu .ns input:focus{border-color:var(--ink)}.menu .ns .btn{height:32px}
+.sub-h{margin:24px 0 10px;font-size:13px;font-weight:600;color:var(--text2)}
+.nores{display:none;color:var(--muted);font-size:14px;margin:48px 0 0}
+.back{display:inline-flex;margin-top:24px;color:var(--muted);font-size:14px;text-decoration:none}.back:hover{color:var(--ink)}
+@media(max-width:640px){.acct>summary{max-width:170px}.acct .menu{position:fixed;left:12px;right:12px;top:60px;width:auto}.rail{grid-auto-columns:80%;gap:16px}.arr{display:none}.search{width:100%}.head{gap:16px}.top{padding:0 16px;height:56px}.top .who{display:none}.right{gap:6px}.right .btn.small{padding:7px 12px}.wrap{padding:4px 16px 64px}h1{font-size:30px;margin-top:20px}.lib-label{margin:36px 0 14px}.lib{gap:28px}.item.add .frame{aspect-ratio:auto;height:104px}.item.add .plus{width:38px;height:38px;font-size:20px}}
 .tilepick .thumb{aspect-ratio:16/10}.tilepick .n{padding:8px 10px;font-size:13px;font-weight:600}
 `;
 
-const COPY_JS = `document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o},1400)})});
+const COPY_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5l3-3"/><path d="M7.2 4.8l1.1-1.1a2.5 2.5 0 013.5 3.5l-1.1 1.1"/><path d="M8.8 11.2l-1.1 1.1a2.5 2.5 0 01-3.5-3.5l1.1-1.1"/></svg>`;
+const COPY_JS = `document.addEventListener("click",function(ev){document.querySelectorAll("details.acct[open]").forEach(function(d){if(!d.contains(ev.target))d.removeAttribute("open")})});
+document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy-link]");if(!b)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy-link")).then(function(){var o=b.innerHTML;b.classList.add("ok");if(b.hasAttribute("data-label")){b.textContent="Copied";setTimeout(function(){b.innerHTML=o;b.classList.remove("ok");var d=b.closest("details");d&&d.removeAttribute("open")},900);return}b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.innerHTML=o;b.classList.remove("ok")},1500)})});
+document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o},1400)})});
 document.addEventListener("click",function(ev){var b=ev.target.closest(".seg [data-vis]");if(!b)return;var f=b.closest("form");f.querySelector("[name=visibility]").value=b.getAttribute("data-vis");f.submit()});`;
 
 export function shell(ctx: UiContext, opts: { title: string; user?: User; space?: Space & { role?: Role }; spaces?: Array<Space & { role: Role }>; body: string; toast?: string; bare?: boolean }): string {
   const { user, space, spaces } = opts;
-  const switcher = spaces && spaces.length > 1 ? `<form method="get" action="/s"><select name="space" onchange="this.form.submit()" style="border:0;background:transparent;font-weight:600">${spaces.map(s => `<option value="${e(s.id)}"${s.id === space?.id ? " selected" : ""}>${e(s.name)}</option>`).join("")}</select></form>` : (space ? `<span class="who">${e(space.name)}</span>` : "");
-  const right = user
-    ? `${switcher}${user.email ? `<span class="who">${e(user.email)}</span>` : `<a class="btn small" href="/claim">Claim your space</a>`}<a class="btn small ghost" href="/s/settings">Settings</a>${user.email ? `<form method="post" action="/logout"><button class="btn small ghost">Sign out</button></form>` : ""}`
-    : `<a class="btn small ghost" href="/login">Sign in</a>`;
+  const ic = (d: string) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const CHECK = ic('<path d="M3.5 8.5l3 3 6-7"/>');
+  const GEAR = ic('<path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/>');
+  const PLUS = ic('<path d="M8 3.5v9M3.5 8h9"/>');
+  const OUT = ic('<path d="M9.5 3H4.5A1.5 1.5 0 003 4.5v7A1.5 1.5 0 004.5 13h5"/><path d="M11 5.5L13.5 8 11 10.5M13.5 8H7"/>');
+  const KEY = ic('<circle cx="5.5" cy="10.5" r="2.5"/><path d="M7.3 8.7L13 3M11 5l1.5 1.5"/>');
+  // One menu for the account: who you are, your spaces, settings, and signing out.
+  const menu = user && space ? `<details class="acct"><summary><span class="av">${e((space.name.trim()[0] ?? "S").toUpperCase())}</span><b>${e(space.name)}</b>${ic('<path d="M4.5 6.5L8 10l3.5-3.5"/>')}</summary><div class="menu">
+<div class="mh">${user.email ? e(user.email) : "Unclaimed space"}</div>
+${(spaces ?? [space as Space & { role: Role }]).map(s => `<a href="/s?space=${e(s.id)}"><span class="av sm">${e((s.name.trim()[0] ?? "S").toUpperCase())}</span><span class="nm">${e(s.name)}</span>${s.id === space.id ? CHECK : ""}</a>`).join("")}
+${(spaces?.length ?? 1) < 5 ? `<details class="ns"><summary>${PLUS}<span class="nm">New space</span></summary><form method="post" action="/s/settings"><input type="hidden" name="do" value="new_space"><input name="name" placeholder="Space name" required aria-label="Space name"><button class="btn small">Create</button></form></details>` : ""}
+<hr><a href="/s/settings">${GEAR}<span class="nm">Settings</span></a>
+${user.email ? "" : `<a class="hi" href="/claim">${KEY}<span class="nm">Claim your space</span></a>`}
+<hr><form method="post" action="/logout"><button type="submit">${OUT}<span class="nm">Sign out</span></button></form></div></details>` : "";
+  const right = user ? menu || `<a class="btn small ghost" href="/s/settings">Settings</a>` : `<a class="btn small ghost" href="/login">Sign in</a>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(opts.title)} · Herkness</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffffff'/%3E%3Cpath fill='%230b0b0c' d='M6.0 24.537783853584475V7.462216146415525H9.655549907397443V15.557486465582778L8.034596379245226 14.40790541196137H17.75568485156655L16.134731323414332 15.557486465582778V7.462216146415525H19.79028123081178V24.537783853584475H16.134731323414332V16.346313152968385L17.75568485156655 17.481464736532995H8.034596379245226L9.655549907397443 16.346313152968385V24.537783853584475Z'/%3E%3Cpath fill='%234a87ec' d='M22.084693209356345 24.537783853584475V20.85334858384953H26.0V24.537783853584475Z'/%3E%3C/svg%3E">
 <style>${CSS}</style>${THEME_BOOT}</head><body>
@@ -183,28 +272,72 @@ ${dep ? `<div class="linkbar"><code>${e(link)}</code><button class="btn small" d
 }
 
 // ---------------- Space ----------------
-export function spacePage(ctx: UiContext, user: User, space: Space & { role: Role }, spaces: Array<Space & { role: Role }>, toast?: string): string {
+const SEARCH_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>`;
+const ARROW = (d: "l" | "r") => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d === "l" ? "M10 3.5L5.5 8l4.5 4.5" : "M6 3.5L10.5 8 6 12.5"}"/></svg>`;
+// Live search across the page's items, and the shelf arrows.
+const LIB_JS = `(function(){var q=document.getElementById("q");if(q)q.addEventListener("input",function(){var v=q.value.trim().toLowerCase(),any=false;
+document.querySelectorAll("[data-shelf]").forEach(function(sh){var n=0;sh.querySelectorAll(".item").forEach(function(it){var t=it.getAttribute("data-q");var show=v?(t!==null&&t.indexOf(v)>-1):true;it.style.display=show?"":"none";if(show&&t!==null)n++});sh.style.display=v&&!n?"none":"";if(n)any=true});
+var nr=document.getElementById("nores");if(nr)nr.style.display=v&&!any?"block":"none";upd()});
+function upd(){document.querySelectorAll("[data-shelf]").forEach(function(sh){var r=sh.querySelector(".rail");if(!r)return;var a=sh.querySelectorAll(".arr");if(!a.length)return;var over=r.scrollWidth>r.clientWidth+4;a[0].style.display=a[1].style.display=over?"":"none";a[0].disabled=r.scrollLeft<4;a[1].disabled=r.scrollLeft+r.clientWidth>=r.scrollWidth-4})}
+document.querySelectorAll("[data-shelf] .rail").forEach(function(r){r.addEventListener("scroll",upd,{passive:true})});
+document.addEventListener("click",function(ev){var b=ev.target.closest(".arr");if(!b)return;var r=b.closest("[data-shelf]").querySelector(".rail");r.scrollBy({left:(+b.getAttribute("data-dir"))*r.clientWidth*.8,behavior:"smooth"})});
+addEventListener("resize",upd);upd();
+document.addEventListener("toggle",function(ev){var d=ev.target;if(!d.matches||!d.matches("details.more")||!d.open)return;document.querySelectorAll("details.more[open]").forEach(function(o){if(o!==d)o.removeAttribute("open")});var r=d.querySelector("summary").getBoundingClientRect(),p=d.querySelector(".pop");p.style.top=(r.bottom+6)+"px";p.style.left=Math.max(8,r.right-p.offsetWidth)+"px"},true);
+document.addEventListener("click",function(ev){document.querySelectorAll("details.more[open]").forEach(function(d){if(!d.contains(ev.target))d.removeAttribute("open")})});
+function closeAll(){document.querySelectorAll("details.more[open]").forEach(function(d){d.removeAttribute("open")})}addEventListener("scroll",closeAll,{passive:true});document.querySelectorAll(".rail").forEach(function(r){r.addEventListener("scroll",closeAll,{passive:true})})})();`;
+
+export function spacePage(ctx: UiContext, user: User, space: Space & { role: Role }, spaces: Array<Space & { role: Role }>, toast?: string, view?: string): string {
   const projects = ctx.accounts.projectsIn(space.id);
   const portals = ctx.accounts.portalsIn(space.id);
   const canEdit = ["owner", "admin", "editor"].includes(space.role);
+  const LOCK = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3.5" y="7" width="9" height="6.5" rx="1.6"/><path d="M5.5 7V5.2a2.5 2.5 0 015 0V7"/></svg>`;
+  // Who can open it, only when it isn't public: public is the default and needs no label.
+  const who = (v: string | null) => { const vis = (v ?? "public") as Visibility; return vis === "public" ? "" : `${LOCK}${e(VIS_LABEL[vis])} · `; };
+  const copy = (link: string, name: string) => `<button class="cp" type="button" data-copy-link="${e(link)}" aria-label="Copy link to ${e(name)}" title="Copy link">${COPY_ICON}</button>`;
+  const DOTS = `<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></svg>`;
+  // Hover reveals copy-link and ⋯ (Open link, Copy link, Settings); always shown on touch screens.
+  const item = (href: string, name: string, dep: string | null | undefined, status: string, link: string | undefined, q: string) =>
+    `<div class="item" data-q="${e(q.toLowerCase())}"><a class="cover" href="${href}" aria-label="${e(name)}"></a><div class="frame" ${thumb(dep)}></div>
+<div class="info"><div class="tx"><div class="t">${e(name)}</div><div class="row"><span>${status}</span></div></div><div class="acts">${link ? copy(link, name) : ""}<details class="more"><summary aria-label="More for ${e(name)}" title="More">${DOTS}</summary><div class="pop">${link ? `<a href="${e(link)}" target="_blank" rel="noopener">Open link</a><button type="button" data-copy-link="${e(link)}" data-label="Copy link">Copy link</button>` : ""}<a href="${href}">Settings</a></div></details></div></div></div>`;
+  const add = (href: string, title: string, text: string) =>
+    `<div class="item add"><a class="cover" href="${href}" aria-label="${e(title)}"></a><div class="frame"><span class="plus">+</span></div><div class="info"><div class="tx"><div class="t">${e(title)}</div><div class="row"><span>${e(text)}</span></div></div></div></div>`;
   const cards = projects.map(p => {
-    const held = !p.live_deployment_id;
-    return `<a class="card" href="/s/a/${e(p.slug)}"><div class="thumb" ${thumb(p.live_deployment_id ?? ctx.store.listDeployments(p.id)[0]?.id)}></div>${held ? `<span class="pill held">Not live</span>` : visPill(p.visibility)}
-<div class="meta"><b>${e(p.name)}</b><span>Updated ${ago(p.last_imported_at)}</span></div></a>`;
+    const live = Boolean(p.live_deployment_id);
+    const link = ctx.linkFor("project", p);
+    const status = live ? `${who(p.visibility)}Updated ${ago(p.last_imported_at)}` : `<b class="held" style="font-weight:500;display:inline-flex;align-items:center;gap:6px">Not live</b> · Updated ${ago(p.last_imported_at)}`;
+    return item(`/s/a/${e(p.slug)}`, p.name, p.live_deployment_id ?? ctx.store.listDeployments(p.id)[0]?.id, status, live ? link : undefined, `${p.name} ${p.slug} ${link}`);
   }).join("");
   const portalCards = portals.map(pt => {
-    const first = JSON.parse(pt.layout_json).tiles[0]?.project;
-    const fp = first ? ctx.store.getProject(first) : undefined;
-    return `<a class="card" href="/s/p/${e(pt.slug)}"><div class="thumb" ${thumb(fp?.live_deployment_id)}></div>${visPill(pt.visibility)}
-<div class="meta"><b>${e(pt.name)}</b><span>${JSON.parse(pt.layout_json).tiles.length} artifacts · portal</span></div></a>`;
+    const tiles = JSON.parse(pt.layout_json).tiles as Array<{ project: string }>;
+    const fp = tiles[0] ? ctx.store.getProject(tiles[0].project) : undefined;
+    const link = ctx.linkFor("portal", pt);
+    return item(`/s/p/${e(pt.slug)}`, pt.name, fp?.live_deployment_id, `${who(pt.visibility)}${tiles.length} artifact${tiles.length === 1 ? "" : "s"}`, link, `${pt.name} ${pt.slug} ${link}`);
   }).join("");
-  const body = `
-<h1>${e(space.name)}</h1><p class="sub">${projects.length ? `${projects.length} artifact${projects.length === 1 ? "" : "s"}${portals.length ? ` · ${portals.length} portal${portals.length === 1 ? "" : "s"}` : ""}` : "Nothing here yet."}</p>
-${(() => { const k = keepNotice(ctx.accounts, user); return k ? `<div class="keepbar ${k.kind}">${keepNoticeHtml(k, c => `<a class="btn small" href="/claim">${e(c)}</a>`)}</div>` : ""; })()}
-<div class="grid">${cards}
-<a class="card new" href="/"><div><b style="color:var(--ink);font-size:16px">Publish something</b><br>Drop a file, or say “publish this to Herkness” in Claude.</div></a></div>
-<h2>Portals</h2>
-<div class="grid">${portalCards}${canEdit && projects.length ? `<a class="card new" href="/s/p/new"><div><b style="color:var(--ink);font-size:16px">New portal</b><br>Stack artifacts into one page with one link.</div></a>` : portals.length ? "" : `<p class="sub">Publish two or more artifacts, then stack them into a portal.</p>`}</div>`;
+  const mcp = ctx.connectorUrl.replace(/^https?:\/\//, "");
+  const addArtifact = `<div class="item add"><a class="cover" href="/start" aria-label="Publish something"></a><div class="frame"><span class="plus">+</span></div><div class="info"><div class="tx"><div class="t">Publish something</div><div class="row"><span>Connect your AI: ${e(mcp)}</span></div></div><div class="acts on">${copy(ctx.connectorUrl, "the connector")}</div></div></div>`;
+  const addPortal = canEdit && projects.length ? add("/s/p/new", "New portal", "Stack artifacts into one page with one link.") : "";
+  const search = (ph: string) => `<label class="search">${SEARCH_ICON}<input id="q" type="search" placeholder="${ph}" autocomplete="off" aria-label="${ph}"></label>`;
+  const label = (t: string) => `<h2 class="shelf-t">${t}</h2>`;
+  const shelf = (t: string, n: number, items: string, all: string, empty: string) => `<section data-shelf>
+<div class="shelf-h">${label(t)}${n ? `<div class="shelf-c"><button class="arr" type="button" data-dir="-1" aria-label="Scroll left">${ARROW("l")}</button><button class="arr" type="button" data-dir="1" aria-label="Scroll right">${ARROW("r")}</button><a class="all" href="${all}">View all</a></div>` : ""}</div>
+${items ? `<div class="rail">${items}</div>` : `<p class="empty">${empty}</p>`}</section>`;
+
+  // View all: one type, as a full grid, in place of both rows.
+  if (view === "artifacts" || view === "portals") {
+    const isA = view === "artifacts";
+    const body = `<div class="toolbar">${search(isA ? "Search artifacts" : "Search portals")}</div>
+<section data-shelf class="full"><div class="shelf-h">${label(isA ? "Artifacts" : "Portals")}<div class="shelf-c"><a class="all" href="/s">Show less</a></div></div><div class="lib">${isA ? cards + addArtifact : portalCards + addPortal}</div></section><p class="nores" id="nores">Nothing matches that.</p><script>${LIB_JS}</script>`;
+    return shell(ctx, { title: isA ? "Artifacts" : "Portals", user, space, spaces, body, toast });
+  }
+
+  // On My space itself, the unclaimed-pages banner's button claims them (its "View" would point here).
+  const k = keepNotice(ctx.accounts, user);
+  const kk = k && k.kind === "pages" ? { ...k, cta: "Claim", href: "/claim" } : k;
+  const body = `<div class="toolbar">${search("Search by name or link")}</div>
+${kk ? `<div class="keepbar ${kk.kind}">${keepNoticeHtml(kk, c => `<a class="btn small" href="${kk.href}">${e(c)}</a>`)}</div>` : ""}
+${shelf("Artifacts", projects.length, cards + addArtifact, "/s?view=artifacts", "")}
+${shelf("Portals", portals.length, portalCards + addPortal, "/s?view=portals", "Publish two or more artifacts, then stack them into a portal.")}
+<p class="nores" id="nores">Nothing matches that.</p><script>${LIB_JS}</script>`;
   return shell(ctx, { title: space.name, user, space, spaces, body, toast });
 }
 
@@ -326,29 +459,29 @@ export function settingsPage(ctx: UiContext, user: User, space: Space & { role: 
   const admin = space.role === "owner" || space.role === "admin";
   const members = ctx.accounts.members(space.id);
   const teams = ctx.accounts.teams(space.id);
-  const body = `
-<p class="sub" style="margin:0"><a href="/s" style="text-decoration:none">← ${e(space.name)}</a></p>
-<h1>Settings</h1><p class="sub">${e(space.name)} · ${space.kind === "company" ? "Company space" : "Personal space"} · Free plan</p>
-<div class="two"><div>
- <div class="panel"><h3>Space</h3><form method="post" action="/s/settings"><input type="hidden" name="do" value="space">
-  <div class="field" style="margin-top:0"><input name="name" value="${e(space.name)}" ${admin ? "" : "disabled"} aria-label="Space name"></div>
-  ${ctx.spacesDomain ? `<div class="field"><input name="subdomain" value="${e(space.subdomain ?? "")}" ${admin ? "" : "disabled"} aria-label="Address" style="text-align:right"><span style="align-self:center;color:var(--muted)">.${e(ctx.spacesDomain)}</span></div><p class="hint">Your links live here. Changing it changes every link in this space.</p>` : ""}
-  <div class="field"><select name="kind" ${admin ? "" : "disabled"}><option value="personal"${space.kind === "personal" ? " selected" : ""}>Personal</option><option value="company"${space.kind === "company" ? " selected" : ""}>Company</option></select>
-  <input name="email_domain" value="${e(space.email_domain ?? "")}" placeholder="company.com (for “Company” access)" ${admin ? "" : "disabled"}></div>
-  ${admin ? `<button class="btn small" style="margin-top:10px">Save</button>` : ""}</form></div>
- <div class="panel"><h3>People</h3><table class="plain">${members.map(m => `<tr><td>${e(m.email ?? "Unclaimed account")}${m.user_id === user.id ? " (you)" : ""}</td><td>${admin && m.user_id !== user.id ? `<form method="post" action="/s/settings" style="display:inline-flex;gap:6px"><input type="hidden" name="do" value="role"><input type="hidden" name="user" value="${e(m.user_id)}"><select name="role" onchange="this.form.submit()">${(["owner", "admin", "editor", "viewer"] as Role[]).map(r => `<option${r === m.role ? " selected" : ""}>${r}</option>`).join("")}<option value="remove">remove</option></select></form>` : e(m.role)}</td></tr>`).join("")}</table>
- ${admin ? `<form method="post" action="/s/settings" class="field"><input type="hidden" name="do" value="invite"><input name="email" type="email" placeholder="colleague@company.com" required><select name="role" style="flex:0 0 120px"><option>viewer</option><option>editor</option><option>admin</option></select><button class="btn small">Add</button></form><p class="hint">They sign in with a link we email them. Viewers can open what's shared with the space; editors can publish and change settings.</p>` : ""}</div>
- <div class="panel"><h3>Teams</h3>${teams.map(t => `<details style="margin:6px 0"><summary style="cursor:pointer"><b>${e(t.name)}</b> <span class="hint">${t.members} member${t.members === 1 ? "" : "s"}</span></summary>
- ${admin ? `<form method="post" action="/s/settings" style="margin:8px 0 0"><input type="hidden" name="do" value="team_members"><input type="hidden" name="team" value="${e(t.id)}">${members.map(m => `<label style="display:flex;gap:8px;font-size:14px;margin:4px 0"><input type="checkbox" name="member" value="${e(m.user_id)}" ${ctx.accounts.teamMemberIds(t.id).includes(m.user_id) ? "checked" : ""}> ${e(m.email ?? "Unclaimed")}</label>`).join("")}<button class="btn small" style="margin-top:6px">Save</button></form>` : ""}</details>`).join("") || `<p class="hint" style="margin-top:0">No teams yet.</p>`}
- ${admin ? `<form method="post" action="/s/settings" class="field"><input type="hidden" name="do" value="team"><input name="name" placeholder="e.g. Marketing" required><button class="btn small">Create team</button></form>` : ""}</div>
-</div><aside>
- <div class="panel"><h3>Connect Claude</h3><p class="hint" style="margin-top:0">Claude → Settings → Connectors → Add custom connector:</p><div class="copyfield"><code>${e(ctx.connectorUrl)}</code><button class="btn small" type="button" data-copy="${e(ctx.connectorUrl)}">Copy</button></div></div>
- <div class="panel"><h3>Domains</h3>${ctx.accounts.domainsInSpace(space.id).map(d => `<p style="margin:4px 0;font-size:14px">${e(d.hostname)} <span class="pill ${d.status === "active" ? "live" : "held"}">${d.status === "active" ? "Live" : "Waiting"}</span></p>`).join("") || `<p class="hint" style="margin:0">Add a domain from any artifact or portal.</p>`}</div>
- <div class="panel"><h3>Appearance</h3><form method="post" action="/s/settings"><input type="hidden" name="do" value="theme"><div class="seg">${(["system", "light", "dark"] as const).map(t => `<button name="theme" value="${t}" aria-pressed="${theme === t}">${t === "system" ? "Match device" : t === "light" ? "Light" : "Dark"}</button>`).join("")}</div></form><p class="hint">Match device follows your phone or computer's light or dark setting.</p></div>
- <div class="panel"><h3>Account</h3>${user.email
-   ? `<p class="hint" style="margin-top:0">Signed in as ${e(user.email)}.</p><form method="post" action="/logout"><button class="btn small ghost">Sign out</button></form>`
-   : `<p class="hint" style="margin-top:0">This space isn't claimed yet. Claim it with your email first, or you'll need its claim link to get back in after signing out.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn small" href="/claim">Claim it</a><form method="post" action="/logout"><button class="btn small ghost">Sign out</button></form></div>`}</div>
- ${spaces.length < 5 ? `<div class="panel"><h3>New space</h3><form method="post" action="/s/settings" class="field" style="margin-top:0"><input type="hidden" name="do" value="new_space"><input name="name" placeholder="Company name" required><button class="btn small">Create</button></form></div>` : ""}
-</aside></div>`;
+  const domains = ctx.accounts.domainsInSpace(space.id);
+  const dis = admin ? "" : " disabled";
+  const row = (title: string, desc: string, right: string) => `<div class="srow"><div class="l"><b>${title}</b>${desc ? `<p>${desc}</p>` : ""}</div><div class="r">${right}</div></div>`;
+  const roleSelect = (m: { user_id: string; role: Role }) => `<form method="post" action="/s/settings"><input type="hidden" name="do" value="role"><input type="hidden" name="user" value="${e(m.user_id)}"><select class="in flat" name="role" onchange="this.form.submit()" aria-label="Role">${(["owner", "admin", "editor", "viewer"] as Role[]).map(r => `<option value="${r}"${r === m.role ? " selected" : ""}>${r[0].toUpperCase() + r.slice(1)}</option>`).join("")}<option value="remove">Remove</option></select></form>`;
+  const spaceSec = `<h2 class="sh">Space</h2>
+<form method="post" action="/s/settings" class="sform"><input type="hidden" name="do" value="space">
+<div class="grid2"><label class="fld"><span>Name</span><input class="in" name="name" value="${e(space.name)}"${dis}></label>
+${ctx.spacesDomain ? `<label class="fld"><span>Address</span><div class="addr-in"><input class="in" name="subdomain" value="${e(space.subdomain ?? "")}"${dis}><em>.${e(ctx.spacesDomain)}</em></div></label>` : ""}</div>
+${admin ? `<div class="sact"><button class="btn small">Save</button></div>` : ""}</form>
+${row("Custom domains", domains.length ? "" : "Add one from any artifact or portal.", domains.length ? `<div class="dl">${domains.map(d => `<span>${e(d.hostname)} <i class="${d.status === "active" ? "ok" : "wait"}">${d.status === "active" ? "Live" : "Waiting for DNS"}</i></span>`).join("")}</div>` : `<span class="muted">None</span>`)}`;
+  // The last row of a list adds to it: it reads "+ Add …" until you type, then its controls appear.
+  const addRow = (action: string, name: string, type: string, label: string, ph: string, extra: string, btn: string) =>
+    `<li class="addrow"><form method="post" action="/s/settings"><input type="hidden" name="do" value="${action}"><input class="addin" name="${name}" type="${type}" placeholder="${label}" required aria-label="${ph}" onfocus="this.placeholder='${ph}'" onblur="if(!this.value)this.placeholder='${label}'">${extra}<button class="btn small">${btn}</button></form></li>`;
+  const peopleSec = `<h2 class="sh">People</h2>
+<ul class="mlist">${members.map(m => `<li><span class="nm">${e(m.email ?? "Unclaimed account")}${m.user_id === user.id ? ` <em class="you">You</em>` : ""}</span>${admin && m.user_id !== user.id ? roleSelect(m) : `<span class="role">${e(m.role[0].toUpperCase() + m.role.slice(1))}</span>`}</li>`).join("")}
+${admin ? addRow("invite", "email", "email", "+ Add person", "Email address", `<select class="in flat" name="role" aria-label="Role"><option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option></select>`, "Invite") : ""}</ul>`;
+  const teamsSec = `<h2 class="sh">Teams</h2>
+<ul class="mlist">${teams.map(t => `<li class="col"><details><summary><span class="nm">${e(t.name)}</span><span class="role">${t.members} member${t.members === 1 ? "" : "s"}</span></summary>
+${admin ? `<form method="post" action="/s/settings" class="checks"><input type="hidden" name="do" value="team_members"><input type="hidden" name="team" value="${e(t.id)}">${members.map(m => `<label><input type="checkbox" name="member" value="${e(m.user_id)}" ${ctx.accounts.teamMemberIds(t.id).includes(m.user_id) ? "checked" : ""}> ${e(m.email ?? "Unclaimed")}</label>`).join("")}<div><button class="btn small">Save</button></div></form>` : ""}</details></li>`).join("")}
+${admin ? addRow("team", "name", "text", "+ Add team", "Team name", "", "Create") : ""}</ul>`;
+  const appearanceSec = `<h2 class="sh">Appearance</h2>
+${row("Theme", "", `<form method="post" action="/s/settings"><input type="hidden" name="do" value="theme"><select class="in" name="theme" onchange="this.form.submit()" aria-label="Theme">${(["system", "light", "dark"] as const).map(t => `<option value="${t}"${theme === t ? " selected" : ""}>${t === "system" ? "Match device" : t === "light" ? "Light" : "Dark"}</option>`).join("")}</select></form>`)}`;
+  const body = `<div class="settings"><h1>Settings</h1>
+${spaceSec}${peopleSec}${teamsSec}${appearanceSec}</div>`;
   return shell(ctx, { title: "Settings", user, space, spaces, body, toast });
 }

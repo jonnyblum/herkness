@@ -86,8 +86,8 @@ test("agents publish with a POST, get the link and a claim link; unclaimed links
     const spaceView = await http("herkness.test", "/s", { headers: { cookie: ck } });
     assert.match(spaceView.body, /class="keepbar pages"><span class="lg">You have 1 unclaimed page/);
     assert.doesNotMatch(spaceView.body, /30 days/);
-    assert.match((await http("herkness.test", "/s/settings", { headers: { cookie: ck } })).body, /action="\/logout"><button class="btn small ghost">Sign out/);
-    assert.match(back2.body, /href="\/claim">Keep it</);
+    assert.match((await http("herkness.test", "/s/settings", { headers: { cookie: ck } })).body, /action="\/logout"><button type="submit">[^<]*<svg[\s\S]*?Sign out/);
+    assert.match(back2.body, /href="\/s">View</);
 
     // 6. Rate limit: 10 an hour per address without an account (4 used above that published).
     let last = 0;

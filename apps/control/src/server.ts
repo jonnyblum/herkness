@@ -415,7 +415,7 @@ export function createControlServer(cfg: ControlConfig) {
     const toast = url.searchParams.get("m") ?? undefined;
     const back = (to: string, msg?: string) => redirect(res, msg ? `${to}${to.includes("?") ? "&" : "?"}m=${encodeURIComponent(msg)}` : to);
 
-    if (path === "/s" || path === "/s/") { html(res, 200, spacePage(ui, user, space, spaces, toast), extra); return; }
+    if (path === "/s" || path === "/s/") { html(res, 200, spacePage(ui, user, space, spaces, toast, url.searchParams.get("view") ?? undefined), extra); return; }
 
     // ---- artifact ----
     const am = path.match(/^\/s\/a\/([a-z0-9-]+)$/);
@@ -568,7 +568,7 @@ export function createControlServer(cfg: ControlConfig) {
           if (!admin) return [at, "Only admins can change this"];
           const d = (f.get("email_domain") ?? "").trim().toLowerCase().replace(/^@/, "");
           if (d && !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) return [at, "Enter a domain like company.com"];
-          accounts.updateSpace(space.id, { name: (f.get("name") ?? "").trim() || space.name, kind: f.get("kind") === "company" ? "company" : "personal", email_domain: d || null }, user.id);
+          accounts.updateSpace(space.id, { name: (f.get("name") ?? "").trim() || space.name, email_domain: f.has("email_domain") ? d || null : undefined }, user.id);
           const sub = (f.get("subdomain") ?? "").trim().toLowerCase();
           if (sub && sub !== space.subdomain) { const err = accounts.setSubdomain(space.id, sub, user.id); if (err) return [at, err]; }
           return [at, "Saved"];
