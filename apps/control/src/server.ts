@@ -26,6 +26,10 @@ import { page as brandPage, escapeHtml } from "./auth.ts";
 import { startHtml, startMarkdown } from "./start.ts";
 import { themeChoice, themeCookie, type ThemeChoice } from "./theme.ts";
 import { termsHtml, privacyHtml } from "./legal.ts";
+const ICONS: Record<string, [string, string]> = {
+  "/favicon.ico": ["image/x-icon", "favicon.ico"], "/favicon.svg": ["image/svg+xml", "favicon.svg"],
+  "/apple-touch-icon.png": ["image/png", "apple-touch-icon.png"], "/icon-192.png": ["image/png", "icon-192.png"],
+};
 import { GUIDES, guide, guideHtml, guideMarkdown, guidesIndexHtml, guidesMarkdown, sitemapXml, INDEXABLE, ROBOTS_CONTROL } from "./guides.ts";
 import { makeMailer, type Mailer, currentUser, requestLink, completeSignIn, signOut, loginPage, normalizeEmail, safeReturn, startSession, page as smallPage } from "./auth.ts";
 import { createOAuth } from "./oauth.ts";
@@ -240,6 +244,8 @@ export function createControlServer(cfg: ControlConfig) {
   async function controlRoutes(req: IncomingMessage, res: ServerResponse, url: URL) {
     const path = url.pathname;
     if (path === "/healthz") { res.writeHead(200, { "content-type": "text/plain" }).end("ok"); return; }
+    const icon = ICONS[path];
+    if (icon && req.method === "GET") { res.writeHead(200, { "content-type": icon[0], "cache-control": "public, max-age=86400" }).end(readFileSync(new URL(`../static/icons/${icon[1]}`, import.meta.url))); return; }
     if (path === "/static/inter-latin-wght-normal.woff2") { res.writeHead(200, { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" }).end(interFont); return; }
     const sf = path.match(/^\/static\/fonts\/([a-z0-9-]+)\/([a-z0-9-]+\.woff2)$/);
     if (sf) {

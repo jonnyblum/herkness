@@ -538,7 +538,6 @@ footer a{color:var(--muted)}
 @media (max-width:560px){nav{padding:0 16px}main{padding:16px 16px 56px}.lead{font-size:16px}.answer{padding:16px}.cta{padding:18px}article h2{font-size:19px;margin-top:34px}.code pre{font-size:12.5px}}
 `;
 
-const ICON = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E`;
 
 const COPY_JS = `<script>document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b||b.dataset.busy)return;navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.innerHTML;b.dataset.busy="1";b.classList.add("ok");if(b.classList.contains("btn")){var w=b.getBoundingClientRect().width;b.style.width=w+"px";b.style.justifyContent="center";b.textContent="Copied ✓"}else b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.innerHTML=o;b.classList.remove("ok");b.style.width="";delete b.dataset.busy},1600)})});</script>`;
 
@@ -551,7 +550,7 @@ function shell(o: { title: string; description: string; path: string; head?: str
 <meta name="description" content="${e(o.description)}">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="article"><meta property="og:site_name" content="Herkness"><meta property="og:title" content="${e(o.title)}"><meta property="og:description" content="${e(o.description)}"><meta property="og:url" content="${url}"><meta name="twitter:card" content="summary">
-<link rel="icon" href="${ICON}">${o.head ?? ""}
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">${o.head ?? ""}
 <style>${CSS}</style>${THEME_BOOT}</head><body>
 <nav><a class="logo" href="/">Herkness<span>.</span></a><div class="links"><a href="/guides">Guides</a><a href="/start">Get started</a></div></nav>
 <main>${o.body}</main>
@@ -643,7 +642,7 @@ Setup guide: ${SITE}/start.md
 // ---------- Crawlers ----------
 
 /** Pages search engines may index on herkness.com; everything else on the control host is noindex. */
-export const INDEXABLE = new Set(["/", "/start", "/start.md", "/guides", "/guides.md", "/terms", "/privacy", "/llms.txt", ...GUIDES.flatMap(g => [`/guides/${g.slug}`, `/guides/${g.slug}.md`])]);
+export const INDEXABLE = new Set(["/", "/start", "/start.md", "/guides", "/guides.md", "/terms", "/privacy", "/llms.txt", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png", ...GUIDES.flatMap(g => [`/guides/${g.slug}`, `/guides/${g.slug}.md`])]);
 
 export function sitemapXml(): string {
   const urls = ["/", "/start", "/guides", ...GUIDES.map(g => `/guides/${g.slug}`), "/terms", "/privacy"];

@@ -211,11 +211,18 @@ export function landingHtml(connectorUrl: string, opts: { signedIn?: boolean; no
   const prompt = publishPrompt(connectorUrl);
   const promptView = e(prompt).replace(e(short), `<em>${e(short)}</em>`).replace("\n", ' <br class="nl">');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Herkness · Anyone can push to prod</title>
+<title>Herkness · Publish AI-built apps on your own domain</title>
 <link rel="canonical" href="${connectorUrl.replace(/\/mcp$/, "")}/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Herkness"><meta property="og:title" content="Herkness · Publish AI-built apps on your own domain"><meta property="og:url" content="${connectorUrl.replace(/\/mcp$/, "")}/"><meta property="og:description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same."><meta name="twitter:card" content="summary">
+<script type="application/ld+json">${JSON.stringify([
+  { "@context": "https://schema.org", "@type": "Organization", name: "Herkness", url: "https://herkness.com", logo: "https://herkness.com/icon-192.png" },
+  { "@context": "https://schema.org", "@type": "WebSite", name: "Herkness", url: "https://herkness.com" },
+  { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Herkness", applicationCategory: "DeveloperApplication", operatingSystem: "Web", url: "https://herkness.com",
+    description: "Publish apps built with Claude, ChatGPT, Codex and other AI agents to a live link on your own domain, with sign-in and access control.", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
+]).replace(/</g, "\\u003c")}</script>
 <meta name="description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same.">
 <link rel="alternate" type="text/markdown" href="/start.md" title="Setup guide (Markdown)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>${CSS}</style>${THEME_BOOT}</head><body>
 
 ${opts.notice ? `<div class="keep">${keepNoticeHtml(opts.notice, c => `<a href="/claim">${e(c)}</a>`)}</div>` : ""}<nav id="nav"><div class="wrap"><a class="logo" href="/" aria-label="Herkness">Herkness<span>.</span></a>
