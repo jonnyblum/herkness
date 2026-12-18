@@ -196,7 +196,7 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 .pubpop .pa{display:flex;align-items:center;justify-content:space-between;margin-top:10px}.pubpop .pa a{width:auto;height:auto;padding:0;font-size:13px;color:var(--muted)}.pubpop .pa a:hover{background:none;color:var(--ink)}.pubpop .pa .btn{width:auto;height:32px;padding:0 14px;color:var(--on-ink);background:var(--ink);justify-content:center}.pubpop .pa .btn:hover{background:var(--ink-hover,#2a2a2e)}
 .ahead{margin-top:28px}.aname{margin:0 0 4px}.aname textarea{display:block;border:0;background:transparent;font:inherit;letter-spacing:inherit;line-height:1.12;color:inherit;width:100%;padding:0;outline:none;border-radius:6px;resize:none;overflow:hidden;field-sizing:content}.aname textarea:hover{background:var(--soft)}.aname textarea:focus{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
 .addr{padding-bottom:10px;border-bottom:1px solid var(--line)}.abar{display:flex;align-items:center;gap:6px}
-.pend{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:2px 0;margin-top:2px;cursor:pointer;text-align:left;font:500 13.5px/1.6 "Geist Mono",ui-monospace,monospace;color:var(--muted)}.pend span{min-width:0;overflow-wrap:anywhere}.pend .dpill{font-family:Geist,system-ui,sans-serif}.pend:hover span{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.pend{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:2px 0;margin-top:2px;cursor:pointer;text-align:left;font:500 13.5px/1.6 "Geist Mono",ui-monospace,monospace;color:var(--muted)}.pend span{flex:1;min-width:0;overflow-wrap:anywhere}.pend .dpill{font-family:Geist,system-ui,sans-serif}.pend:hover span{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .abar .url{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;font:500 13.5px/1.6 "Geist Mono",ui-monospace,monospace;overflow-wrap:anywhere}.abar .pre{color:var(--muted)}
 .abar input{box-sizing:content-box;border:0;border-bottom:1.5px dashed transparent;border-radius:0;outline:none;background:transparent;font:inherit;color:var(--ink);padding:0;margin:0;min-width:2ch}
 .abar input:hover{border-bottom-color:var(--line3,#b9b9c0)}.abar input:focus{border-bottom:1.5px solid var(--ink)}
@@ -461,8 +461,17 @@ function dnsHost(name: string): { host: string; apex: string } {
   return { host: parts.length <= n ? "@" : parts.slice(0, -n).join("."), apex };
 }
 
+/** The space's own domain first, then any older domain made for just this artifact or portal. */
+function domainList(ctx: UiContext, kind: "project" | "portal", row: ProjectRow | Portal) {
+  const own = row.space_id ? ctx.accounts.spaceDomain(row.space_id) : undefined;
+  return [...(own ? [own] : []), ...ctx.accounts.domainsFor(kind, row.id)];
+}
+/** What the address is on a domain: the space's domain keeps each artifact's path. */
+const onDomain = (d: { hostname: string; target_kind: string }, row: ProjectRow | Portal) =>
+  d.target_kind === "space" && (row as any).space_path ? `${d.hostname}/${(row as any).space_path}/` : `${d.hostname}/`;
+
 function domainSection(ctx: UiContext, kind: "project" | "portal", row: ProjectRow | Portal, action: string, canEdit: boolean): string {
-  const ds = ctx.accounts.domainsFor(kind, row.id);
+  const ds = domainList(ctx, kind, row);
   const st = (s: string) => s === "active" ? `<i class="dpill ok">Live</i>` : s === "error" ? `<i class="dpill bad">Problem</i>` : `<i class="dpill">Setting up</i>`;
   const cp = (v: string) => `<button class="cp" type="button" data-copy-link="${e(v)}" title="Copy" aria-label="Copy">${DUP_ICON}</button>`;
   const dialogs = ds.map((d, i) => {
@@ -471,9 +480,10 @@ function domainSection(ctx: UiContext, kind: "project" | "portal", row: ProjectR
     const { apex } = dnsHost(d.hostname);
     const rootCname = recs.some(r => r.type === "CNAME" && dnsHost(r.name).host === "@");
     const body = d.status === "active"
-      ? `<p class="mt">Live at <a href="https://${e(d.hostname)}" target="_blank" rel="noopener">${e(d.hostname)}</a></p>`
+      ? `<p class="mt">Live at <a href="https://${e(onDomain(d, row))}" target="_blank" rel="noopener">${e(onDomain(d, row))}</a></p>${d.target_kind === "space" ? `<p class="note">Every artifact and portal in this space uses it.</p>` : ""}`
       : `<p class="mt">Add ${recs.length > 1 ? "these records" : "this record"} where you manage ${e(apex)}.</p>
 <div class="recs"><div class="rh"><span>Type</span><span>Host</span><span>Value</span></div>${recs.map(r => { const h = dnsHost(r.name).host; return `<div class="rr"><span class="cv" data-l="Type"><code>${e(r.type)}</code></span><span class="cv" data-l="Host"><code>${e(h)}</code>${cp(h)}</span><span class="cv" data-l="Value"><code>${e(r.value)}</code>${cp(r.value)}</span></div>`; }).join("")}</div>
+${d.target_kind === "space" ? `<p class="note">Every artifact and portal in this space will use it, like ${e(onDomain(d, row))}</p>` : ""}
 ${rootCname ? `<p class="note">Some providers call this record ALIAS or ANAME when the host is @.</p>` : ""}
 ${d.status === "error" && detail.message ? `<p class="note bad">${e(detail.message)}</p>` : ""}
 <p class="note">It's usually live within minutes, sometimes a few hours.</p>`;
@@ -482,7 +492,7 @@ ${body}
 ${canEdit ? `<div class="mf">${d.status === "active" ? "<span></span>" : `<form method="post" action="${action}"><input type="hidden" name="do" value="check_domain"><input type="hidden" name="hostname" value="${e(d.hostname)}"><button class="btn small">Check now</button></form>`}<form method="post" action="${action}"><input type="hidden" name="do" value="remove_domain"><input type="hidden" name="hostname" value="${e(d.hostname)}"><button class="btn small ghost danger">Remove</button></form></div>` : ""}</dialog>`;
   }).join("");
   return `<h2 class="ah">Custom domain</h2><ul class="mlist flush">${ds.map((d, i) => `<li><button type="button" class="drow" onclick="document.getElementById('dom-${i}').showModal()"><span class="nm">${e(d.hostname)}</span>${st(d.status)}</button></li>`).join("")}
-${canEdit ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="add_domain"><input class="addin" name="hostname" placeholder="+ Add domain" required aria-label="Domain" onfocus="this.placeholder='reports.yourcompany.com'" onblur="if(!this.value)this.placeholder='+ Add domain'"><button class="btn small">Add</button></form></li>` : ""}</ul>${dialogs}
+${canEdit && !ds.some(d => d.target_kind === "space") ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="add_domain"><input class="addin" name="hostname" placeholder="+ Add domain" required aria-label="Domain" onfocus="this.placeholder='reports.yourcompany.com'" onblur="if(!this.value)this.placeholder='+ Add domain'"><button class="btn small">Add</button></form></li>` : ""}</ul>${dialogs}
 <script>(function(){var h=new URLSearchParams(location.search).get("domain");if(!h)return;var d=document.querySelector('dialog.modal[data-host="'+h.replace(/"/g,"")+'"]');d&&d.showModal()})()</script>`;
 }
 
@@ -516,8 +526,8 @@ ${!isLive && canEdit ? `<form method="post" action="${action}"><input type="hidd
   const editable = canEdit && p.space_path && link.includes(`/${p.space_path}/`);
   const [pre, post] = editable ? [link.slice(0, link.lastIndexOf(`/${p.space_path}/`) + 1), "/"] : [link, ""];
   // A custom domain still being set up shows under the link, so it's clear what the address will become.
-  const pend = ctx.accounts.domainsFor("project", p.id).map((d, i) => ({ d, i })).filter(x => x.d.status !== "active")
-    .map(({ d, i }) => `<button type="button" class="pend" onclick="document.getElementById('dom-${i}').showModal()" title="See setup"><span>${e(d.hostname)}/</span><i class="dpill${d.status === "error" ? " bad" : ""}">${d.status === "error" ? "Problem" : "Setting up"}</i></button>`).join("");
+  const pend = domainList(ctx, "project", p).map((d, i) => ({ d, i })).filter(x => x.d.status !== "active")
+    .map(({ d, i }) => `<button type="button" class="pend" onclick="document.getElementById('dom-${i}').showModal()" title="See setup"><span>${e(onDomain(d, p))}</span><i class="dpill${d.status === "error" ? " bad" : ""}">${d.status === "error" ? "Problem" : "Setting up"}</i></button>`).join("");
   const addr = live ? `<div class="addr"><form method="post" action="${action}" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="path">
 <div class="url"><span class="${editable ? "pre" : ""}">${e(pre.replace(/^https?:\/\//, ""))}</span>${editable ? `<input name="path" value="${e(p.space_path!)}" style="width:${Math.max(2, p.space_path!.length)}ch" pattern="[A-Za-z0-9-]{2,48}" aria-label="Link name" oninput="this.style.width=Math.max(2,this.value.length)+'ch'" spellcheck="false"><span class="pre">${post}</span>` : ""}</div>
 ${editable ? `<button class="save">Save</button>` : ""}<button type="button" class="ic" data-copy-link="${e(link)}" aria-label="Copy link" title="Copy link">${COPY_ICON}</button><a class="ic" href="${e(link)}" target="_blank" rel="noopener" aria-label="View" title="View">${EXT_ICON}</a></form>${pend}</div>`
@@ -534,7 +544,7 @@ ${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="d
   ${accessSection(ctx, "project", p, action, canEdit)}
   <h2 class="ah">Versions${deps.length > 3 ? `<button type="button" class="seeall" onclick="document.getElementById('versions').showModal()">See all</button>` : ""}</h2>
   <ul class="vers">${ordered.slice(0, 3).map(verRow).join("") || `<li class="note">None yet.</li>`}</ul>
-  ${domainSection(ctx, "project", p, action, canEdit)}
+  ${domainSection(ctx, "project", p, action, ["owner", "admin"].includes(space.role))}
   <details class="adv"><summary>Advanced</summary>
    ${latestV ? `<div class="advb"><b>Check</b><p>${e(latestV.summary)}</p>${[...(latestV.problems ?? []), ...(latestV.changes ?? [])].map((x: string) => `<p>• ${e(x)}</p>`).join("")}${latestV.diff ? `<p><a href="/thumb/${e(latest.id)}.png?diff=1" target="_blank">See differences</a></p>` : ""}</div>` : ""}
    ${analysis ? `<div class="advb"><b>What's inside</b><p>${e(analysis.summary)}</p>${analysis.findings.map((f: any) => `<p>• ${e(f.text)}</p>`).join("")}${analysis.context ? `<p>• Data: ${e(analysis.context)}</p>` : ""}</div>` : ""}
@@ -579,7 +589,7 @@ ${portal ? `<div class="linkbar" style="margin-bottom:22px"><code>${e(link)}</co
  <div class="tilepick">${ordered.map(p => `<label><input type="checkbox" name="tile" value="${e(p.id)}" ${chosen.includes(p.id) ? "checked" : ""}><div><div class="thumb" ${thumb(p.live_deployment_id)}></div><div class="n">${e(p.name)}</div></div></label>`).join("") || `<p class="hint">Publish some artifacts first.</p>`}</div>
  ${canEdit ? `<button class="btn" style="margin-top:18px">${portal ? "Save" : "Create portal"}</button>` : ""}
 </form></div>
-<aside>${portal ? visibilityPanel(ctx, "portal", portal, action, canEdit) + domainPanel(ctx, "portal", portal, action, canEdit) + (canEdit ? `<form method="post" action="${action}" onsubmit="return confirm('Delete this portal? The artifacts stay.')"><input type="hidden" name="do" value="delete"><button class="btn small ghost" style="color:var(--bad)">Delete portal</button></form>` : "") : `<div class="panel"><p class="hint" style="margin:0">Pick the artifacts, in the order you want the tabs. You can change who sees it after creating it.</p></div>`}</aside></div>`;
+<aside>${portal ? visibilityPanel(ctx, "portal", portal, action, canEdit) + `<div class="panel">${domainSection(ctx, "portal", portal, action, ["owner", "admin"].includes(space.role))}</div>` + (canEdit ? `<form method="post" action="${action}" onsubmit="return confirm('Delete this portal? The artifacts stay.')"><input type="hidden" name="do" value="delete"><button class="btn small ghost" style="color:var(--bad)">Delete portal</button></form>` : "") : `<div class="panel"><p class="hint" style="margin:0">Pick the artifacts, in the order you want the tabs. You can change who sees it after creating it.</p></div>`}</aside></div>`;
   return shell(ctx, { title: portal?.name ?? "New portal", user, space, spaces, body, toast });
 }
 

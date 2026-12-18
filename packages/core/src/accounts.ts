@@ -29,7 +29,7 @@ export interface Portal {
   layout_json: string; branding_json: string; created_by: string; created_at: string; updated_at: string; space_path?: string | null;
 }
 export interface CustomDomain {
-  hostname: string; target_kind: "project" | "portal"; target_id: string; space_id: string;
+  hostname: string; target_kind: "project" | "portal" | "space"; target_id: string; space_id: string;
   status: "pending" | "active" | "error"; detail_json: string | null; created_at: string; verified_at: string | null;
 }
 export type Target = { kind: "project"; row: ProjectRow } | { kind: "portal"; row: Portal };
@@ -146,6 +146,11 @@ export class Accounts {
     db.exec("UPDATE projects SET visibility = CASE access WHEN 'signin' THEN 'people' ELSE 'public' END WHERE visibility IS NULL");
     // Earlier per-project viewers and domains -> grants and custom_domains.
     db.exec(`INSERT OR IGNORE INTO grants SELECT 'project', project_id, pattern, added_by, added_at FROM project_viewers`);
+    // Domains now belong to a space and stand in for its herkness.com address. One made for a single
+    // artifact or portal that isn't live yet becomes the space's domain (if the space has none).
+    db.exec(`UPDATE custom_domains SET target_kind = 'space', target_id = space_id WHERE target_kind <> 'space' AND status <> 'active'
+      AND NOT EXISTS (SELECT 1 FROM custom_domains o WHERE o.target_kind = 'space' AND o.target_id = custom_domains.space_id)
+      AND hostname = (SELECT MIN(hostname) FROM custom_domains x WHERE x.space_id = custom_domains.space_id AND x.target_kind <> 'space' AND x.status <> 'active')`);
   }
 
   get db() { return this.store.db; }
@@ -480,11 +485,11 @@ export class Accounts {
 
   // ---------- custom domains ----------
   domainFor(host: string): CustomDomain | undefined { return this.db.prepare("SELECT * FROM custom_domains WHERE hostname = ?").get(host.toLowerCase()) as unknown as CustomDomain | undefined; }
-  domainsFor(kind: "project" | "portal", targetId: string): CustomDomain[] {
+  domainsFor(kind: "project" | "portal" | "space", targetId: string): CustomDomain[] {
     return this.db.prepare("SELECT * FROM custom_domains WHERE target_kind = ? AND target_id = ?").all(kind, targetId) as unknown as CustomDomain[];
   }
   domainsInSpace(spaceId: string): CustomDomain[] { return this.db.prepare("SELECT * FROM custom_domains WHERE space_id = ? ORDER BY created_at").all(spaceId) as unknown as CustomDomain[]; }
-  addCustomDomain(hostname: string, kind: "project" | "portal", targetId: string, spaceId: string, by: string): CustomDomain {
+  addCustomDomain(hostname: string, kind: "project" | "portal" | "space", targetId: string, spaceId: string, by: string): CustomDomain {
     this.db.prepare("INSERT INTO custom_domains (hostname, target_kind, target_id, space_id, status, created_at) VALUES (?,?,?,?,?,?)")
       .run(hostname.toLowerCase(), kind, targetId, spaceId, "pending", now());
     this.store.audit(by, "domain.added", kind === "project" ? targetId : null, { hostname, kind, targetId });
@@ -498,9 +503,17 @@ export class Accounts {
     this.db.prepare("DELETE FROM custom_domains WHERE hostname = ?").run(hostname);
     this.store.audit(by, "domain.removed", null, { hostname });
   }
+  /** A space's own domain stands in for <sub>.herkness.com: same paths, same artifacts. */
+  spaceForHost(host: string): Space | undefined {
+    const d = this.domainFor(host);
+    return d?.target_kind === "space" ? this.getSpace(d.target_id) : undefined;
+  }
+  spaceDomain(spaceId: string): CustomDomain | undefined {
+    return this.db.prepare("SELECT * FROM custom_domains WHERE target_kind = 'space' AND target_id = ? ORDER BY created_at LIMIT 1").get(spaceId) as unknown as CustomDomain | undefined;
+  }
   targetForHost(host: string): Target | undefined {
     const d = this.domainFor(host);
-    if (!d) return undefined;
+    if (!d || d.target_kind === "space") return undefined;
     if (d.target_kind === "project") { const row = this.store.getProject(d.target_id); return row ? { kind: "project", row } : undefined; }
     const row = this.getPortal(d.target_id); return row ? { kind: "portal", row } : undefined;
   }

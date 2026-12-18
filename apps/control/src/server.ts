@@ -177,6 +177,8 @@ export function createControlServer(cfg: ControlConfig) {
     if (active) return `https://${active.hostname}/`;
     const sub = row.space_id ? accounts.getSpace(row.space_id)?.subdomain : undefined;
     const path = (row as any).space_path ?? (row.space_id ? accounts.ensurePath(kind, row.id) : "");
+    const own = row.space_id ? accounts.spaceDomain(row.space_id) : undefined;
+    if (own?.status === "active" && path) return `https://${own.hostname}/${path}/`;
     if (spacesDomain && sub && path) return `https://${sub}.${spacesDomain}/${path}/`;
     return `${appsOrigin}/${row.public_path}/`;
   };
@@ -483,6 +485,8 @@ export function createControlServer(cfg: ControlConfig) {
   const validPattern = (v: string) => Boolean(normalizeEmail(v) || /^@[a-z0-9.-]+\.[a-z]{2,}$/.test(v));
   const validHost = (h: string) => /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(h) && h !== controlHost && h !== appsHost && !h.endsWith(".up.railway.app");
 
+  const spaceAdmin = (spaceId: string, user: User) => ["owner", "admin"].includes(accounts.roleIn(spaceId, user.id) ?? "");
+
   async function artifactAction(p: ProjectRow, f: URLSearchParams, user: User): Promise<[string, string?]> {
     const at = `/s/a/${p.slug}`;
     try {
@@ -512,11 +516,13 @@ export function createControlServer(cfg: ControlConfig) {
           const h = (f.get("hostname") ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
           if (!validHost(h)) return [at, "Enter a domain like reports.yourcompany.com"];
           if (accounts.domainFor(h)) return [at, "That domain is already in use"];
-          await domains.add(h, "project", p.id, p.space_id!, user.id);
+          if (!spaceAdmin(p.space_id!, user)) return [at, "Only space admins can change the domain"];
+          if (accounts.spaceDomain(p.space_id!)) return [at, "This space already has a domain. Remove it first."];
+          await domains.add(h, "space", p.space_id!, p.space_id!, user.id);
           return [`${at}?domain=${encodeURIComponent(h)}`, "Domain added"];
         }
-        case "remove_domain": await domains.remove(f.get("hostname") ?? "", user.id); return [at, "Domain removed"];
-        case "check_domain": { const h = f.get("hostname") ?? ""; const live = await domains.check(h); return [live ? at : `${at}?domain=${encodeURIComponent(h)}`, live ? `${h} is live` : "Not live yet. DNS changes can take a while."]; }
+        case "remove_domain": { const d = accounts.domainFor(f.get("hostname") ?? ""); if (!d || d.space_id !== p.space_id || !spaceAdmin(d.space_id, user)) return [at]; await domains.remove(d.hostname, user.id); return [at, "Domain removed"]; }
+        case "check_domain": { const h = f.get("hostname") ?? ""; if (accounts.domainFor(h)?.space_id !== p.space_id) return [at]; const live = await domains.check(h); return [live ? at : `${at}?domain=${encodeURIComponent(h)}`, live ? `${h} is live` : "Not live yet. DNS changes can take a while."]; }
         case "delete": {
           for (const d of accounts.domainsFor("project", p.id)) await domains.remove(d.hostname, user.id);
           store.db.prepare("UPDATE projects SET space_id = NULL, live_deployment_id = NULL, visibility = 'private', upstream_id = NULL WHERE id = ?").run(p.id);
@@ -559,11 +565,13 @@ export function createControlServer(cfg: ControlConfig) {
           const h = (f.get("hostname") ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
           if (!validHost(h)) return [at, "Enter a domain like portal.yourcompany.com"];
           if (accounts.domainFor(h)) return [at, "That domain is already in use"];
-          await domains.add(h, "portal", portal.id, spaceId, user.id);
+          if (!spaceAdmin(spaceId, user)) return [at, "Only space admins can change the domain"];
+          if (accounts.spaceDomain(spaceId)) return [at, "This space already has a domain. Remove it first."];
+          await domains.add(h, "space", spaceId, spaceId, user.id);
           return [`${at}?domain=${encodeURIComponent(h)}`, "Domain added"];
         }
-        case "remove_domain": await domains.remove(f.get("hostname") ?? "", user.id); return [at, "Domain removed"];
-        case "check_domain": { const h = f.get("hostname") ?? ""; const live = await domains.check(h); return [live ? at : `${at}?domain=${encodeURIComponent(h)}`, live ? `${h} is live` : "Not live yet. DNS changes can take a while."]; }
+        case "remove_domain": { const d = accounts.domainFor(f.get("hostname") ?? ""); if (!d || d.space_id !== spaceId || !spaceAdmin(d.space_id, user)) return [at]; await domains.remove(d.hostname, user.id); return [at, "Domain removed"]; }
+        case "check_domain": { const h = f.get("hostname") ?? ""; if (accounts.domainFor(h)?.space_id !== spaceId) return [at]; const live = await domains.check(h); return [live ? at : `${at}?domain=${encodeURIComponent(h)}`, live ? `${h} is live` : "Not live yet. DNS changes can take a while."]; }
         case "delete": for (const d of accounts.domainsFor("portal", portal.id)) await domains.remove(d.hostname, user.id); accounts.deletePortal(portal.id, user.id); return ["/s", "Portal deleted"];
       }
     } catch (err) { return [at, `Couldn't do that: ${(err as Error).message}`]; }
@@ -642,6 +650,8 @@ export function createControlServer(cfg: ControlConfig) {
         if (sub === "www") { res.writeHead(301, { location: `${controlOrigin}${url.pathname}` }).end(); return; }
       }
       if (host === appsHost) { await apps.appsHost(req, res, url, host); return; }
+      const ownSpace = accounts.spaceForHost(host.replace(/:\d+$/, ""));
+      if (ownSpace) { await apps.spaceHost(req, res, url, host, ownSpace); return; }
       if (await apps.customHost(req, res, url, host.replace(/:\d+$/, ""))) return;
       res.writeHead(404, { "content-type": "text/plain" }).end("unknown site");
     } catch (e) {

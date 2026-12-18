@@ -66,7 +66,7 @@ export function railwayProvider(env: NodeJS.ProcessEnv, fallbackTarget: string):
 
 /** Add, show and keep checking domains. */
 export function createDomainService(accounts: Accounts, provider: DomainProvider) {
-  async function add(hostname: string, kind: "project" | "portal", targetId: string, spaceId: string, by: string) {
+  async function add(hostname: string, kind: "project" | "portal" | "space", targetId: string, spaceId: string, by: string) {
     accounts.addCustomDomain(hostname, kind, targetId, spaceId, by);
     try {
       const r = await provider.attach(hostname);

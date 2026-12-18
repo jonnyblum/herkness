@@ -158,13 +158,15 @@ test("connect, publish, claim, share, portal, domain", async () => {
     assert.equal((await http(CONTROL, "POST", `/s/a/${slug}`, { cookie: claimed, origin: "https://evil.test", form: { do: "visibility", visibility: "public" } })).status, 403, "cross-site posts refused");
     const addD = await http(CONTROL, "POST", `/s/a/${slug}`, { cookie: claimed, origin: `https://${CONTROL}`, form: { do: "add_domain", hostname: CUSTOM } });
     assert.match(decodeURIComponent(addD.headers.location), /Domain added/);
-    assert.equal((await http(CUSTOM, "GET", "/")).status, 303, "still people-only on the custom domain");
+    // The domain stands in for the space's address: each artifact keeps its path.
+    const onPath = `/${(accounts.store.getProject(slug) as any).space_path}/`;
+    assert.equal((await http(CUSTOM, "GET", onPath)).status, 303, "still people-only on the custom domain");
     await http(CONTROL, "POST", `/s/a/${slug}`, { cookie: claimed, origin: `https://${CONTROL}`, form: { do: "visibility", visibility: "public" } });
-    const onCustom = await http(CUSTOM, "GET", "/");
+    const onCustom = await http(CUSTOM, "GET", onPath);
     assert.equal(onCustom.status, 200);
     assert.match(onCustom.body, /<iframe id="a"/);
     const linksNow: any = await client.callTool({ name: "my_links", arguments: {} });
-    assert.match(linksNow.content[0].text, /https:\/\/reports\.client\.test\//, "the custom domain becomes the link");
+    assert.match(linksNow.content[0].text, new RegExp(`https://reports\\.client\\.test${onPath}`), "the custom domain replaces the space address in the link");
 
     // ---- 8. Thumbnails only for members; web publish works with no account ----
     const depId = accounts.store.getProject(slug)!.live_deployment_id!;
