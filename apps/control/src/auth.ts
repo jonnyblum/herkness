@@ -127,7 +127,7 @@ export function escapeHtml(s: unknown): string {
 }
 
 /** Small standalone page (sign-in, errors) in the product's visual language. */
-export function page(title: string, body: string): string {
+export function page(title: string, body: string, backdrop?: string): string {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffffff'/%3E%3Cpath fill='%230b0b0c' d='M6.0 24.537783853584475V7.462216146415525H9.655549907397443V15.557486465582778L8.034596379245226 14.40790541196137H17.75568485156655L16.134731323414332 15.557486465582778V7.462216146415525H19.79028123081178V24.537783853584475H16.134731323414332V16.346313152968385L17.75568485156655 17.481464736532995H8.034596379245226L9.655549907397443 16.346313152968385V24.537783853584475Z'/%3E%3Cpath fill='%234a87ec' d='M22.084693209356345 24.537783853584475V20.85334858384953H26.0V24.537783853584475Z'/%3E%3C/svg%3E">
 <style>
@@ -165,16 +165,20 @@ code,.v{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em;color:var
 .foot{margin:22px 0 0;padding-top:16px;border-top:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--faint)}
 .foot a{color:var(--muted);text-decoration:none}.foot a:hover{color:var(--ink)}
 .ghost{background:var(--field)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--line)}
-</style>${THEME_BOOT}<main><div class="mark">Herkness<span>.</span></div>${body}<div class="foot"><span>Secured by Herkness</span><a href="https://herkness.com">herkness.com</a></div></main></html>`;
+.bd{position:fixed;inset:-12%;z-index:-1;background:center top/cover no-repeat;filter:blur(48px) saturate(1.15);transform:scale(1.1)}.bd::after{content:"";position:absolute;inset:0;background:var(--bd-tint,rgba(255,255,255,.18))}html[data-theme=dark] .bd::after{background:rgba(10,10,14,.55)}@media(prefers-color-scheme:dark){html:not([data-theme=light]) .bd::after{background:rgba(10,10,14,.55)}}
+h1.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+p.lead1{white-space:nowrap;font-size:clamp(12.5px,3.65vw,15px)}
+@media(max-width:480px){main{padding:28px 22px 24px}}
+</style>${THEME_BOOT}${backdrop ? `<div class="bd" style="background-image:url('${backdrop}')" aria-hidden="true"></div>` : ""}<main><div class="mark">Herkness<span>.</span></div>${body}<div class="foot"><span>Secured by Herkness</span><a href="https://herkness.com">herkness.com</a></div></main></html>`;
 }
 
-export function loginPage(siteName: string, returnTo: string, sent = false, claim = false, loginPath = "/__al/login"): string {
+export function loginPage(siteName: string, returnTo: string, sent = false, claim = false, loginPath = "/__al/login", backdrop?: string): string {
   const back = returnTo && returnTo !== "/s" && returnTo !== "/" ? `${loginPath}?next=${encodeURIComponent(returnTo)}` : loginPath;
-  if (sent) return page("Check your email", `<h1>Check your email</h1><p>${siteName === "Herkness" ? "We sent you a sign-in link. It expires in 15 minutes." : `If your email has access to ${escapeHtml(siteName)}, we sent you a sign-in link. It expires in 15 minutes.`}</p><p class="muted" style="margin:0"><a href="${back}">Use a different email</a></p>`);
-  const title = claim ? "Keep what you published" : siteName === "Herkness" ? "Sign in" : `Sign in to ${escapeHtml(siteName)}`;
-  return page(`${claim ? "Claim your space" : "Sign in"} · ${siteName}`, `<h1>${title}</h1>
-<p>${claim ? "Add your email and everything you've published stays yours." : "We'll email you a link. No password needed."}</p>
+  if (sent) return page("Check your email", `<h1>Check your email</h1><p>${siteName === "Herkness" ? "We sent you a sign-in link. It expires in 15 minutes." : `If your email has access to ${escapeHtml(siteName)}, we sent you a sign-in link. It expires in 15 minutes.`}</p><p class="muted" style="margin:0"><a href="${back}">Use a different email</a></p>`, backdrop);
+  const title = claim ? "Keep what you published" : siteName === "Herkness" ? "Sign in" : `Sign in to view ${escapeHtml(siteName)}`;
+  return page(`${claim ? "Claim your space" : "Sign in"} · ${siteName}`, `<h1 class="clamp" title="${title}">${title}</h1>
+${claim ? `<p>Add your email and everything you've published stays yours.</p>` : `<p class="lead1">We'll email you a link. No password needed.</p>`}
 <form method="post" action="${loginPath}"><input type="hidden" name="return_to" value="${escapeHtml(returnTo)}">${claim ? '<input type="hidden" name="claim" value="1">' : ""}
 <input type="email" name="email" required autocomplete="email" autofocus placeholder="you@company.com" aria-label="Email">
-<button type="submit">${claim ? "Claim it" : "Continue with email"}</button></form>`);
+<button type="submit">${claim ? "Claim it" : "Continue with email"}</button></form>`, backdrop);
 }

@@ -196,15 +196,22 @@ export function createControlServer(cfg: ControlConfig) {
 
   /** Sign-in on any host. Apps and custom domains use /__al/*; the product uses /login, /auth, /logout. */
   async function authRoutes(req: IncomingMessage, res: ServerResponse, url: URL, host: string, siteName: (rt: string) => string,
-    canSignIn: (email: string, rt: string) => boolean, opts: { productSignup?: boolean; claimUser?: User; clean?: boolean } = {}): Promise<boolean> {
+    canSignIn: (email: string, rt: string) => boolean, opts: { productSignup?: boolean; claimUser?: User; clean?: boolean; backdrop?: (rt: string) => Buffer | undefined } = {}): Promise<boolean> {
     const paths = opts.clean ? { login: "/login", auth: "/auth", logout: "/logout" } : { login: "/__al/login", auth: "/__al/auth", logout: "/__al/logout" };
     const is = (name: "login" | "auth" | "logout") => url.pathname === paths[name] || url.pathname === `/__al/${name}`;
     // On Herkness itself, signing in with nowhere else to go lands in your space, not the homepage.
     const home = (rt: string) => opts.clean && rt === "/" ? "/s" : rt;
     const rtParam = () => home(safeReturn(url.searchParams.get("next") ?? url.searchParams.get("return_to")));
+    // A heavily reduced picture of what's behind the sign-in, for the blurred backdrop (no text survives).
+    const backdropUrl = (rt: string) => opts.backdrop?.(rt) ? `/__al/backdrop.png?rt=${encodeURIComponent(rt)}` : undefined;
+    if (url.pathname === "/__al/backdrop.png" && req.method === "GET") {
+      const img = opts.backdrop?.(safeReturn(url.searchParams.get("rt")));
+      if (!img) { res.writeHead(404).end(); return true; }
+      res.writeHead(200, { "content-type": "image/png", "cache-control": "private, max-age=600", "x-content-type-options": "nosniff" }).end(img); return true;
+    }
     if (is("login") && req.method === "GET") {
       const rt = rtParam();
-      html(res, 200, loginPage(siteName(rt), rt, false, false, paths.login));
+      html(res, 200, loginPage(siteName(rt), rt, false, false, paths.login, backdropUrl(rt)));
       return true;
     }
     if (is("login") && req.method === "POST") {
@@ -217,7 +224,7 @@ export function createControlServer(cfg: ControlConfig) {
         await requestLink({ store, mailer, email, host, returnTo: rt, allowed: claim ? true : canSignIn(email, rt), siteName: siteName(rt), claimUserId: claim?.id, authPath: paths.auth })
           .catch(err => console.error("[auth] sending link failed:", err.message));
       }
-      html(res, 200, loginPage(siteName(rt), rt, true, false, paths.login));
+      html(res, 200, loginPage(siteName(rt), rt, true, false, paths.login, backdropUrl(rt)));
       return true;
     }
     if (is("auth") && req.method === "GET") { completeSignIn(store, accounts, res, host, url.searchParams.get("t") ?? "", { productSignup: Boolean(opts.productSignup), loginPath: paths.login }); return true; }
@@ -227,7 +234,7 @@ export function createControlServer(cfg: ControlConfig) {
   const loginUrl = (next?: string) => next && next !== "/s" && next !== "/" ? `/login?next=${encodeURIComponent(next)}` : "/login";
 
   const oauth = createOAuth({ accounts, origin: controlOrigin, currentUser: req => userOn(req, controlHost), readBody });
-  const apps = createAppsHandlers({ store, accounts, key, controlOrigin, currentUser: userOn, authRoutes: (req, res, url, host, sn, cs) => authRoutes(req, res, url, host, sn, cs) });
+  const apps = createAppsHandlers({ store, accounts, key, controlOrigin, currentUser: userOn, authRoutes: (req, res, url, host, sn, cs, bd) => authRoutes(req, res, url, host, sn, cs, { backdrop: bd }) });
 
   /** The space a signed-in user is looking at: ?space=, else cookie, else their home space. */
   function currentSpace(req: IncomingMessage, url: URL, user: User): { space: Space & { role: Role }; spaces: Array<Space & { role: Role }>; setCookie?: string } {

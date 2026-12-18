@@ -10,6 +10,28 @@ import { serveContent } from "./serve.ts";
 import { escapeHtml as e, page as brandPage } from "./auth.ts";
 import { PNG } from "pngjs";
 
+/** The sign-in backdrop: the top of the page averaged down to 32×20 pixels, so only colors and blocks
+ *  remain. The browser blurs it further; nothing readable ever leaves the server. */
+const backdropCache = new Map<string, Buffer>();
+export function backdropImage(screenshot: Buffer, hash: string): Buffer {
+  const hit = backdropCache.get(hash);
+  if (hit) return hit;
+  const src = PNG.sync.read(screenshot);
+  const W = 32, H = 20, cropH = Math.min(src.height, Math.round(src.width * H / W));
+  const out = new PNG({ width: W, height: H });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const x0 = Math.floor(x * src.width / W), x1 = Math.max(x0 + 1, Math.floor((x + 1) * src.width / W));
+    const y0 = Math.floor(y * cropH / H), y1 = Math.max(y0 + 1, Math.floor((y + 1) * cropH / H));
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let yy = y0; yy < y1; yy += 2) for (let xx = x0; xx < x1; xx += 2) { const i = (yy * src.width + xx) * 4; r += src.data[i]; g += src.data[i + 1]; b += src.data[i + 2]; n++; }
+    const o = (y * W + x) * 4; out.data[o] = r / n; out.data[o + 1] = g / n; out.data[o + 2] = b / n; out.data[o + 3] = 255;
+  }
+  const buf = PNG.sync.write(out);
+  if (backdropCache.size > 200) backdropCache.clear();
+  backdropCache.set(hash, buf);
+  return buf;
+}
+
 /** Link previews (iMessage, Slack, LinkedIn…): the top of the artifact as rendered at publish, 1.91:1. */
 const previewCache = new Map<string, Buffer>();
 export function previewImage(screenshot: Buffer, hash: string): Buffer {
@@ -41,7 +63,7 @@ export interface AppsContext {
   controlOrigin: string; // the product UI may frame content for previews
   currentUser: (req: IncomingMessage, host: string) => User | undefined;
   /** Sign-in routes at /__al/* on a host; canSignIn gets the email and the page they were heading to. */
-  authRoutes: (req: IncomingMessage, res: ServerResponse, url: URL, host: string, siteName: (returnTo: string) => string, canSignIn: (email: string, returnTo: string) => boolean) => Promise<boolean>;
+  authRoutes: (req: IncomingMessage, res: ServerResponse, url: URL, host: string, siteName: (returnTo: string) => string, canSignIn: (email: string, returnTo: string) => boolean, backdrop?: (returnTo: string) => Buffer | undefined) => Promise<boolean>;
 }
 
 const WRAP_HEADERS = {
@@ -194,13 +216,23 @@ export function createAppsHandlers(ctx: AppsContext) {
     return portal ? { kind: "portal", row: portal } : undefined;
   }
 
+  /** What's behind a sign-in, reduced to a few colors (artifacts: their page; portals: their first tile). */
+  function backdropFor(t: { kind: "project"; row: ProjectRow } | { kind: "portal"; row: Portal } | undefined): Buffer | undefined {
+    if (!t) return undefined;
+    const p = t.kind === "project" ? t.row : tilesOf(t.row)[0];
+    const d = p?.live_deployment_id ? store.getDeployment(p.live_deployment_id) : undefined;
+    const h = d?.verify_json ? (JSON.parse(d.verify_json).screenshot as string | undefined) : undefined;
+    if (!h) return undefined;
+    try { return backdropImage(store.getBlob(h), h); } catch { return undefined; }
+  }
+
   /** The shared apps domain: /<public path>/… for artifacts and portals. */
   async function appsHost(req: IncomingMessage, res: ServerResponse, url: URL, host: string) {
     if (content(req, res, url)) return;
     if (url.pathname.startsWith("/__al/")) {
       const handled = await ctx.authRoutes(req, res, url, host,
         rt => targetForPublicPath(rt)?.row.name ?? "Herkness",
-        (email, rt) => { const t = targetForPublicPath(rt); return t ? canSignInFor(t)(email) : false; });
+        (email, rt) => { const t = targetForPublicPath(rt); return t ? canSignInFor(t)(email) : false; }, rt => backdropFor(targetForPublicPath(rt)));
       if (!handled) res.writeHead(404).end();
       return;
     }
@@ -218,7 +250,7 @@ export function createAppsHandlers(ctx: AppsContext) {
     if (!t) return false;
     if (content(req, res, url)) return true;
     if (url.pathname.startsWith("/__al/")) {
-      if (!(await ctx.authRoutes(req, res, url, host, () => t.row.name, email => canSignInFor(t)(email)))) res.writeHead(404).end();
+      if (!(await ctx.authRoutes(req, res, url, host, () => t.row.name, email => canSignInFor(t)(email), () => backdropFor(t)))) res.writeHead(404).end();
       return true;
     }
     await serveTarget(req, res, url, host, t);
@@ -232,7 +264,7 @@ export function createAppsHandlers(ctx: AppsContext) {
     if (url.pathname.startsWith("/__al/")) {
       const handled = await ctx.authRoutes(req, res, url, host, rt => targetFor(rt)?.row.name ?? space.name,
         (email, rt) => { const t = targetFor(rt); if (t) return canSignInFor(t)(email);
-          const u = accounts.userByEmail(email); return Boolean(u && accounts.roleIn(space.id, u.id)) || Boolean(space.email_domain && email.endsWith("@" + space.email_domain)); });
+          const u = accounts.userByEmail(email); return Boolean(u && accounts.roleIn(space.id, u.id)) || Boolean(space.email_domain && email.endsWith("@" + space.email_domain)); }, rt => backdropFor(targetFor(rt)));
       if (!handled) res.writeHead(404).end();
       return;
     }
