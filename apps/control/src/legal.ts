@@ -32,9 +32,10 @@ footer{max-width:760px;margin:0 auto;padding:24px 20px 40px;border-top:1px solid
 footer a{color:var(--muted)}
 `;
 
-function shell(title: string, body: string): string {
+function shell(path: string, title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${e(title)} · Herkness</title>
+<link rel="canonical" href="https://herkness.com${path}">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
 <style>${CSS}</style>${THEME_BOOT}</head><body>
 <nav><a class="logo" href="/">Herkness<span>.</span></a><div class="links"><a href="/start">Get started</a><a href="/login">Sign in</a></div></nav>
@@ -53,7 +54,7 @@ export function legalLinks(): string {
 }
 
 export function termsHtml(): string {
-  return shell("Terms of Service", `<h1>Terms of Service</h1>
+  return shell("/terms", "Terms of Service", `<h1>Terms of Service</h1>
 <p class="meta">Effective ${EFFECTIVE}</p>
 <p class="intro">These terms are an agreement between you and ${e(ENTITY)} (“Herkness”, “we”, “us”). They cover herkness.com, its subdomains, the Herkness connector and any custom domain we serve for you (together, the “Service”). By using the Service you agree to them. If you use it for an organization, you agree on its behalf.</p>
 
@@ -106,7 +107,7 @@ export function termsHtml(): string {
 }
 
 export function privacyHtml(): string {
-  return shell("Privacy Policy", `<h1>Privacy Policy</h1>
+  return shell("/privacy", "Privacy Policy", `<h1>Privacy Policy</h1>
 <p class="meta">Effective ${EFFECTIVE}</p>
 <p class="intro">This policy explains how ${e(ENTITY)} (“Herkness”, “we”, “us”) handles information when you use herkness.com, its subdomains, the Herkness connector and custom domains we serve (the “Service”).</p>
 

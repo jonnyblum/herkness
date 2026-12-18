@@ -29,7 +29,7 @@ export interface LinkPreview { url: string; image?: string; site: string; descri
 function previewTags(title: string, lp?: LinkPreview): string {
   if (!lp) return "";
   const t = e(title);
-  return `<meta property="og:type" content="website"><meta property="og:title" content="${t}"><meta property="og:site_name" content="${e(lp.site)}"><meta property="og:url" content="${e(lp.url)}"><meta property="og:description" content="${e(lp.description)}"><meta name="description" content="${e(lp.description)}">`
+  return `<link rel="canonical" href="${e(lp.url)}"><meta property="og:type" content="website"><meta property="og:title" content="${t}"><meta property="og:site_name" content="${e(lp.site)}"><meta property="og:url" content="${e(lp.url)}"><meta property="og:description" content="${e(lp.description)}"><meta name="description" content="${e(lp.description)}">`
     + (lp.image ? `<meta property="og:image" content="${e(lp.image)}"><meta property="og:image:alt" content="${t}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${e(lp.image)}">` : `<meta name="twitter:card" content="summary">`)
     + `<meta name="twitter:title" content="${t}">`;
 }
@@ -165,6 +165,8 @@ export function createAppsHandlers(ctx: AppsContext) {
         return page(403, res, "No access", `<h1>No access</h1><p>${e(viewer.email ?? "This account")} can't open ${e(p.name)}. Ask the person who shared it to add you.</p><form method="post" action="/__al/logout"><button>Use a different email</button></form>`);
       }
       if (!p.live_deployment_id) return page(503, res, p.name, `<h1>${e(p.name)}</h1><p>This hasn't been published yet.</p>`);
+      // Search engines may index a page only when anyone can open it and its space is claimed.
+      if (p.visibility === "public" && !unclaimed) res.removeHeader("x-robots-tag");
       res.writeHead(200, { ...WRAP_HEADERS, "content-security-policy": wrapperCsp() }).end(artifactWrapper(p.name, signContentPath(key, p.live_deployment_id), p.visibility === "public" ? linkPreview(p.name, shotOf(p)) : undefined, unclaimed ? badgeLink(p) : undefined));
       return;
     }
@@ -179,6 +181,7 @@ export function createAppsHandlers(ctx: AppsContext) {
     // Portal access never widens an artifact's own access: tiles the viewer can't open are left out.
     const html = portalPage(portal, tiles.map(p => ({ name: p.name, src: signContentPath(key, p.live_deployment_id!) })), viewer,
       portal.visibility === "public" ? linkPreview(portal.name, shotOf(tilesOf(portal).find(p => p.visibility === "public" && p.live_deployment_id))) : undefined);
+    if (portal.visibility === "public" && !unclaimed) res.removeHeader("x-robots-tag");
     res.writeHead(200, { ...WRAP_HEADERS, "content-security-policy": wrapperCsp() }).end(html);
   }
 

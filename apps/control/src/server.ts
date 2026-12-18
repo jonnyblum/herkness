@@ -26,6 +26,7 @@ import { page as brandPage, escapeHtml } from "./auth.ts";
 import { startHtml, startMarkdown } from "./start.ts";
 import { themeChoice, themeCookie, type ThemeChoice } from "./theme.ts";
 import { termsHtml, privacyHtml } from "./legal.ts";
+import { GUIDES, guide, guideHtml, guideMarkdown, guidesIndexHtml, guidesMarkdown, sitemapXml, INDEXABLE, ROBOTS_CONTROL } from "./guides.ts";
 import { makeMailer, type Mailer, currentUser, requestLink, completeSignIn, signOut, loginPage, normalizeEmail, safeReturn, startSession, page as smallPage } from "./auth.ts";
 import { createOAuth } from "./oauth.ts";
 import { createAppsHandlers } from "./apps.ts";
@@ -299,12 +300,23 @@ export function createControlServer(cfg: ControlConfig) {
 
     if (req.method === "GET" && (path === "/start.md" || path === "/llms.txt" || ((path === "/start" || path === "/start/") && /^text\/(markdown|plain)/.test(String(req.headers.accept ?? ""))))) {
       const md = path === "/llms.txt"
-        ? `# Herkness\n\n> Publish what you build in Claude as a production app at a real link: sign-in, security, your domain, your brand.\n\nUnlike a hosting platform there is nothing to set up first: no account, API key, build config or payment. One call returns a live link on a Herkness subdomain in seconds; claim it later to keep it, name the space, or add your own domain.\n\n- [Setup guide](${controlOrigin}/start.md): add the connector, publish, and fixes for common problems\n- MCP connector: ${controlOrigin}/mcp (streamable HTTP, OAuth 2.1 with dynamic client registration)\n- No connector? POST the files to ${controlOrigin}/publish (raw HTML, multipart or JSON; no key needed). Details in the setup guide.\n`
+        ? `# Herkness\n\n> Publish what you build with Claude, ChatGPT, Codex, Claude Code or any coding agent as a production app at a real link: sign-in, security, your domain, your brand.\n\nUnlike a hosting platform there is nothing to set up first: no account, API key, build config or payment. One call returns a live link in seconds, free for public links; claim it with an email to keep it, choose who can open it, or put it on your own domain.\n\n- [Setup guide](${controlOrigin}/start.md): add the connector, publish, and fixes for common problems\n- MCP connector: ${controlOrigin}/mcp (streamable HTTP, OAuth 2.1 with dynamic client registration)\n- No connector? POST the files to ${controlOrigin}/publish (raw HTML, multipart or JSON; no key needed). Details in the setup guide.\n\n## Guides\n\n${GUIDES.map(g => `- [${g.title}](${controlOrigin}/guides/${g.slug}.md): ${g.description}`).join("\n")}\n`
         : startMarkdown(`${controlOrigin}/mcp`);
       res.writeHead(200, { "content-type": `${path === "/llms.txt" ? "text/plain" : "text/markdown"}; charset=utf-8`, "cache-control": "public, max-age=300" }).end(md); return;
     }
     if (path === "/terms" && req.method === "GET") { html(res, 200, termsHtml()); return; }
     if (path === "/privacy" && req.method === "GET") { html(res, 200, privacyHtml()); return; }
+    if (path === "/sitemap.xml" && req.method === "GET") { res.writeHead(200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }).end(sitemapXml()); return; }
+    if (req.method === "GET" && /^\/guides(\/|\.md)?/.test(path)) {
+      const wantsMd = /^text\/(markdown|plain)/.test(String(req.headers.accept ?? ""));
+      const md = (body: string) => res.writeHead(200, { "content-type": "text/markdown; charset=utf-8", "cache-control": "public, max-age=300" }).end(body);
+      if (path === "/guides.md" || ((path === "/guides" || path === "/guides/") && wantsMd)) return void md(guidesMarkdown());
+      if (path === "/guides/") return void res.writeHead(301, { location: "/guides" }).end();
+      if (path === "/guides") return void html(res, 200, guidesIndexHtml());
+      const m = /^\/guides\/([a-z0-9-]+?)(\.md)?\/?$/.exec(path), g = m ? guide(m[1]) : undefined;
+      if (g) return void (m![2] || wantsMd ? md(guideMarkdown(g)) : path.endsWith("/") ? res.writeHead(301, { location: `/guides/${g.slug}` }).end() : html(res, 200, guideHtml(g)));
+      return void html(res, 404, guidesIndexHtml());
+    }
     if ((path === "/start" || path === "/start/") && req.method === "GET") { html(res, 200, startHtml(`${controlOrigin}/mcp`)); return; }
     if (path === "/" && req.method === "GET") {
       // Arrived from the "Published with Herkness" pill: ?ref=<space>/<page>. Count it.
@@ -594,6 +606,14 @@ export function createControlServer(cfg: ControlConfig) {
     try {
       const url = new URL(req.url ?? "/", "http://x");
       const host = (req.headers.host ?? "").toLowerCase();
+      // Search engines index herkness.com's public pages and claimed public links, nothing else:
+      // everything starts noindex, and those pages lift it.
+      if (url.pathname === "/robots.txt") {
+        const body = host === controlHost ? ROBOTS_CONTROL
+          : (spacesDomain && host.endsWith(`.${spacesDomain}`)) || !(aliases.has(host) || host === appsHost || /\.up\.railway\.app$/.test(host)) ? "User-agent: *\nAllow: /\n" : "User-agent: *\nDisallow: /\n";
+        res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" }).end(body); return;
+      }
+      if (!(host === controlHost && INDEXABLE.has(url.pathname))) res.setHeader("x-robots-tag", "noindex");
       // Health, the connector, OAuth and uploads authenticate by their own means, so they answer on any host.
       const hostFree = url.pathname === "/healthz" || /^\/(mcp|upload|oauth|static)(\/|$)/.test(url.pathname) || url.pathname.startsWith("/.well-known/oauth");
       if (host === controlHost || hostFree) { await controlRoutes(req, res, url); return; }

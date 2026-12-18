@@ -167,6 +167,7 @@ export function startHtml(connectorUrl: string): string {
   const adminNote = `Could you add Herkness to our Claude workspace? It publishes what we build in Claude as real, signed-in apps.\n\nClaude → Settings → Connectors → Add custom connector\nName: Herkness\nURL: ${connectorUrl}\n\nDetails: https://${site}/start`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Get started · Herkness</title>
+<link rel="canonical" href="https://${site}/start">
 <meta name="description" content="Publish what you built in Claude to a real link in about a minute, and what to do if something gets in the way.">
 <link rel="alternate" type="text/markdown" href="/start.md" title="Setup guide (Markdown)">
 <script type="application/ld+json">${jsonLd(connectorUrl, prompt)}</script>
@@ -207,7 +208,7 @@ export function startHtml(connectorUrl: string): string {
 <p class="note">More options (several files, JSON) are in the <a href="/start.md">plain-text guide</a>. Up to 5 MB and 10 publishes an hour from one address.</p></div>
 </section>
 </main>
-<footer><span>For AI agents: this guide as plain text is at <a href="/start.md">/start.md</a></span><span class="legal"><a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a></span></footer>
+<footer><span>For AI agents: this guide as plain text is at <a href="/start.md">/start.md</a></span><span class="legal"><a href="/guides">Guides</a> · <a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a></span></footer>
 <script>
 document.addEventListener("click",function(ev){var b=ev.target.closest(".addr button");if(!b||b.dataset.busy)return;navigator.clipboard.writeText(b.getAttribute("data-v")).then(function(){var o=b.innerHTML;b.dataset.busy="1";b.classList.add("ok");b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.innerHTML=o;b.classList.remove("ok");delete b.dataset.busy},1500)})});
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b||b.dataset.busy)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.innerHTML,w=b.getBoundingClientRect().width;b.dataset.busy="1";b.style.justifyContent="center";var ck='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3.5 8.5l3 3 6-7"/></svg>';b.innerHTML="Copied "+ck;b.style.gap="6px";if(b.getBoundingClientRect().width>w+.5)b.innerHTML=ck;b.style.width=w+"px";setTimeout(function(){b.innerHTML=o;b.style.width="";b.style.gap="";b.style.justifyContent="";delete b.dataset.busy},1500)})});

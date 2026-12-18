@@ -95,7 +95,12 @@ export function injectLayer(html: string): string {
   const i = html.search(/<\/head\s*>/i);
   if (i >= 0) return html.slice(0, i) + LINK + html.slice(i);
   const b = html.search(/<body[\s>]/i);
-  return b >= 0 ? html.slice(0, b) + LINK + html.slice(b) : LINK + html;
+  if (b >= 0) return html.slice(0, b) + LINK + html.slice(b);
+  // No </head> or <body>: go after <html> or the doctype, never before it (that would switch
+  // the page into quirks mode and change how it lays out).
+  const m = html.match(/<html(\s[^>]*)?>/i) ?? html.match(/<!doctype[^>]*>/i);
+  if (m && m.index !== undefined) { const i = m.index + m[0].length; return html.slice(0, i) + LINK + html.slice(i); }
+  return LINK + html;
 }
 
 export function buildBundle(source: Array<{ path: string; contentType: string; bytes: Uint8Array }>, layers: Layers): Bundle {

@@ -212,6 +212,7 @@ export function landingHtml(connectorUrl: string, opts: { signedIn?: boolean; no
   const promptView = e(prompt).replace(e(short), `<em>${e(short)}</em>`).replace("\n", ' <br class="nl">');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Herkness · Anyone can push to prod</title>
+<link rel="canonical" href="${connectorUrl.replace(/\/mcp$/, "")}/">
 <meta name="description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same.">
 <link rel="alternate" type="text/markdown" href="/start.md" title="Setup guide (Markdown)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%234a87ec'/%3E%3C/svg%3E">
@@ -250,7 +251,7 @@ ${opts.notice ? `<div class="keep">${keepNoticeHtml(opts.notice, c => `<a href="
 <section class="end"><div class="wrap"><h3>Build anywhere.<br><span>Host in one place.</span></h3>
 <div class="btns"><button class="btn dark" type="button" data-copy="${e(prompt)}">Copy the prompt</button><a class="btn light" href="/login">Sign in</a></div></div></section>
 
-<footer><div class="wrap"><span class="logo" style="font-size:15px">Herkness<span>.</span></span><span class="legal"><a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a></span></div></footer>
+<footer><div class="wrap"><span class="logo" style="font-size:15px">Herkness<span>.</span></span><span class="legal"><a href="/guides">Guides</a> · <a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a></span></div></footer>
 
 <script>
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b||b.dataset.busy)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.innerHTML,w=b.getBoundingClientRect().width;b.dataset.busy="1";b.style.justifyContent="center";var ck='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3.5 8.5l3 3 6-7"/></svg>';b.innerHTML="Copied "+ck;b.style.gap="6px";if(b.getBoundingClientRect().width>w+.5)b.innerHTML=ck;b.style.width=w+"px";setTimeout(function(){b.innerHTML=o;b.style.width="";b.style.gap="";b.style.justifyContent="";delete b.dataset.busy},1500)})});

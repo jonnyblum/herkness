@@ -28,6 +28,8 @@ test("same input, same bytes", () => {
 test("injection is idempotent and works without a head", () => {
   assert.equal(injectLayer(injectLayer("<html><head></head></html>")).match(/data-assignlink/g)!.length, 1);
   assert.match(injectLayer("<body>x</body>"), /^<link[^>]+><body>/);
+  // A page with no head or body tags: the link must never go before the doctype (quirks mode).
+  assert.match(injectLayer("<!doctype html><title>T</title><p>x"), /^<!doctype html><link[^>]+data-assignlink="layer"><title>/);
 });
 
 test("shim keeps a storage-using page alive in the sandbox", async () => {
