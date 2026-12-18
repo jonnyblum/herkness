@@ -473,7 +473,7 @@ export function createControlServer(cfg: ControlConfig) {
           const choice: ThemeChoice = t === "light" || t === "dark" ? t : "system";
           return redirect(res, "/s/settings", { "set-cookie": themeCookie(choice) });
         }
-        return back(...settingsAction(space, form, user));
+        return back(...(await settingsAction(space, form, user)));
       }
       html(res, 200, settingsPage(ui, user, space, spaces, toast, themeChoice(req.headers.cookie)), extra);
       return;
@@ -578,7 +578,7 @@ export function createControlServer(cfg: ControlConfig) {
     return [at];
   }
 
-  function settingsAction(space: Space & { role: Role }, f: URLSearchParams, user: User): [string, string?] {
+  async function settingsAction(space: Space & { role: Role }, f: URLSearchParams, user: User): Promise<[string, string?]> {
     const at = "/s/settings";
     const admin = accounts.canAdmin(space.id, user.id);
     try {
@@ -591,6 +591,13 @@ export function createControlServer(cfg: ControlConfig) {
           const sub = (f.get("subdomain") ?? "").trim().toLowerCase();
           if (sub && sub !== space.subdomain) { const err = accounts.setSubdomain(space.id, sub, user.id); if (err) return [at, err]; }
           return [at, "Saved"];
+        }
+        case "remove_domain": {
+          // Turning the domain off: every link goes back to the space's herkness.com address, which never stopped working.
+          const d = accounts.domainFor(f.get("hostname") ?? "");
+          if (!admin || !d || d.space_id !== space.id) return [at];
+          await domains.remove(d.hostname, user.id);
+          return [at, `${d.hostname} removed`];
         }
         case "invite": {
           if (!admin) return [at, "Only admins can add people"];
