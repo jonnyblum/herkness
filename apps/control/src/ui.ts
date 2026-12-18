@@ -212,8 +212,19 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 .acc select.flat:hover{border-bottom-color:var(--line3,#b9b9c0)}.acc select.flat:focus{border-bottom:1.5px solid var(--ink)}.acc select.flat:disabled{cursor:default;background-image:none;padding-right:0}
 .acc+.note,.acc+.mlist{margin-top:2px}
 .mlist.flush{padding-left:0}.mlist .x{border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;width:28px;height:28px;border-radius:7px;cursor:pointer;display:grid;place-items:center;text-decoration:none}.mlist .x:hover{background:var(--soft);color:var(--ink)}
-.drow{display:flex;align-items:center;gap:10px;min-height:44px}.drow .nm{flex:1}.drow .st{font-size:12.5px;color:var(--muted)}.drow .st.ok{color:var(--ok)}
-.dns{display:flex;align-items:center;gap:6px;padding:0 0 12px;font-size:12.5px;color:var(--muted)}.dns span{flex:1;min-width:0;overflow-wrap:anywhere}.dns code{font:12px "Geist Mono",monospace;color:var(--ink)}
+.drow{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;border:0;background:transparent;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.drow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.drow:hover .nm{text-decoration:underline;text-underline-offset:3px}
+.dpill{flex:none;font-style:normal;font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:5px;background:var(--soft);color:var(--text2);vertical-align:middle}.dpill.ok{background:var(--ok-bg);color:var(--ok)}.dpill.bad{background:var(--bad-bg);color:var(--bad)}
+.modal{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 48px);border:0;border-radius:12px;padding:20px 22px;background:var(--surface);color:var(--ink);box-shadow:0 30px 80px -20px var(--shadow)}
+.modal::backdrop{background:rgba(0,0,0,.25)}.modal .dh{display:flex;align-items:center;justify-content:space-between;gap:12px}.modal .mh{font-size:16px;font-weight:600;overflow-wrap:anywhere;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.modal .x{border:0;background:transparent;font-size:22px;color:var(--muted);width:32px;height:32px;display:grid;place-items:center;border-radius:8px;cursor:pointer;flex:none}.modal .x:hover{background:var(--soft);color:var(--ink)}
+.modal .mt{margin:14px 0 12px;font-size:14px;color:var(--text2)}.modal .note{margin:8px 0 0;font-size:13px;color:var(--muted)}.modal .note.bad{color:var(--bad)}
+.recs{border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px}
+.recs .rh,.recs .rr{display:grid;grid-template-columns:64px minmax(56px,.6fr) 1.4fr;gap:12px;padding:9px 12px;align-items:start}
+.recs .rh{background:var(--soft);color:var(--muted);font:500 11.5px "Geist Mono",ui-monospace,monospace}.recs .rr+.rr{border-top:1px solid var(--line)}
+.recs code{font:500 12.5px/1.5 "Geist Mono",ui-monospace,monospace;color:var(--ink);overflow-wrap:anywhere;min-width:0}
+.recs .cv{display:flex;align-items:flex-start;gap:4px;min-width:0}.recs .cv code{flex:1}.recs .cp{flex:none;width:24px;height:24px;margin-top:-2px;border:0;border-radius:6px;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}.recs .cp:hover{background:var(--soft);color:var(--ink)}.recs .cp svg{width:14px;height:14px}.recs .cp.ok{color:var(--ok)}
+@media(max-width:560px){.recs .rh{display:none}.recs .rr{grid-template-columns:1fr;gap:6px;padding:12px}.recs .cv::before{content:attr(data-l);flex:none;width:48px;color:var(--muted);font-size:12px;line-height:19px}}
+.modal .mf{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
 .vers{list-style:none;margin:0;padding:0}.ver{display:flex;align-items:center;gap:12px;padding:8px 0}
 .ver .vt{flex:none;width:40px;height:40px;border-radius:7px;background:var(--soft) center top/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line)}
 .ver .vd{flex:1;min-width:0}.ver .vd b{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500}.cur{font-style:normal;font-size:11px;font-weight:500;color:var(--ok);background:var(--ok-bg);padding:1px 7px;border-radius:5px}
@@ -234,6 +245,7 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 
 const COPY_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5l3-3"/><path d="M7.2 4.8l1.1-1.1a2.5 2.5 0 013.5 3.5l-1.1 1.1"/><path d="M8.8 11.2l-1.1 1.1a2.5 2.5 0 01-3.5-3.5l1.1-1.1"/></svg>`;
 const EXT_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4"/><path d="M13 3L7.5 8.5"/><path d="M11.5 9.5v3a1 1 0 01-1 1h-7a1 1 0 01-1-1v-7a1 1 0 011-1h3"/></svg>`;
+const DUP_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 00-1-1h-6a1 1 0 00-1 1v6a1 1 0 001 1h.5"/></svg>`;
 const COPY_JS = `document.addEventListener("click",function(ev){document.querySelectorAll("details.acct[open]").forEach(function(d){if(!d.contains(ev.target))d.removeAttribute("open")})});
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy-link]");if(!b)return;ev.preventDefault();navigator.clipboard.writeText(b.getAttribute("data-copy-link")).then(function(){var o=b.innerHTML;b.classList.add("ok");if(b.hasAttribute("data-label")){b.textContent="Copied";setTimeout(function(){b.innerHTML=o;b.classList.remove("ok");var d=b.closest("details");d&&d.removeAttribute("open")},900);return}b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';setTimeout(function(){b.innerHTML=o;b.classList.remove("ok")},1500)})});
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o},1400)})});
@@ -417,6 +429,8 @@ ${canEdit ? `<form method="post" action="${action}" style="margin-top:6px"><inpu
 }
 
 // ---------------- Artifact ----------------
+// Only the choices whose name doesn't already say it all get a line under them.
+const ACC_NOTE: Partial<Record<Visibility, string>> = { private: "You and space admins.", company: "Everyone in this space, and anyone with your company email." };
 const VIS_OPTION: Record<Visibility, string> = { private: "Only me", people: "Specific people", team: "A team", company: "Everyone in the company", public: "Anyone with the link" };
 
 /** Who can open it: one dropdown, and when it's specific people, their list with an add row. */
@@ -431,18 +445,41 @@ function accessSection(ctx: UiContext, kind: "project" | "portal", row: ProjectR
 ${vis === "team" ? (teams.length ? `<select class="in flat" name="team" onchange="this.form.submit()" aria-label="Team"${dis}>${teams.map(t => `<option value="${e(t.id)}"${t.id === row.team_id ? " selected" : ""}>${e(t.name)}</option>`).join("")}</select>` : `<p class="note">No teams yet. <a href="/s/settings#teams">Create one</a></p>`) : ""}</form>
 <script>document.querySelectorAll("select.flat").forEach(function(s){var m=document.createElement("span");m.style.cssText="position:absolute;visibility:hidden;white-space:pre;font:"+getComputedStyle(s).font;document.body.appendChild(m);function f(){m.textContent=s.options[s.selectedIndex].text;s.style.width=(m.offsetWidth+24)+"px"}f();s.addEventListener("change",f)})</script>
 ${vis === "people" ? `<ul class="mlist flush">${grants.map(g => `<li><span class="nm">${e(g)}</span>${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="revoke"><input type="hidden" name="pattern" value="${e(g)}"><button class="x" aria-label="Remove ${e(g)}" title="Remove">×</button></form>` : ""}</li>`).join("")}
-${canEdit ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="grant"><input class="addin" name="pattern" placeholder="+ Add person" required aria-label="Email or @domain" onfocus="this.placeholder='name@company.com or @company.com'" onblur="if(!this.value)this.placeholder='+ Add person'"><button class="btn small">Add</button></form></li>` : ""}</ul>` : `<p class="note">${VIS_HINT[vis]}</p>`}`;
+${canEdit ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="grant"><input class="addin" name="pattern" placeholder="+ Add person" required aria-label="Email or @domain" onfocus="this.placeholder='name@company.com or @company.com'" onblur="if(!this.value)this.placeholder='+ Add person'"><button class="btn small">Add</button></form></li>` : ""}</ul>` : `${ACC_NOTE[vis] ? `<p class="note">${ACC_NOTE[vis]}</p>` : ""}`}`;
+}
+
+// The host a DNS provider asks for: "@" at the root, otherwise the part before the root domain.
+const TWO_LEVEL = /\.(co|com|org|net|gov|ac|edu)\.[a-z]{2}$/;
+function dnsHost(name: string): { host: string; apex: string } {
+  const parts = name.replace(/\.$/, "").split(".");
+  const n = TWO_LEVEL.test(name) ? 3 : 2;
+  const apex = parts.slice(-n).join(".");
+  return { host: parts.length <= n ? "@" : parts.slice(0, -n).join("."), apex };
 }
 
 function domainSection(ctx: UiContext, kind: "project" | "portal", row: ProjectRow | Portal, action: string, canEdit: boolean): string {
   const ds = ctx.accounts.domainsFor(kind, row.id);
-  return `<h2 class="ah">Custom domain</h2><ul class="mlist flush">${ds.map(d => {
+  const st = (s: string) => s === "active" ? `<i class="dpill ok">Live</i>` : s === "error" ? `<i class="dpill bad">Problem</i>` : `<i class="dpill">Setting up</i>`;
+  const cp = (v: string) => `<button class="cp" type="button" data-copy-link="${e(v)}" title="Copy" aria-label="Copy">${DUP_ICON}</button>`;
+  const dialogs = ds.map((d, i) => {
     const detail = d.detail_json ? JSON.parse(d.detail_json) : {};
-    const rec: { type: string; name: string; value: string } = (detail.records ?? [{ type: "CNAME", name: d.hostname, value: ctx.dnsTarget }])[0];
-    return `<li class="col"><div class="drow"><span class="nm">${e(d.hostname)}</span><span class="st ${d.status === "active" ? "ok" : ""}">${d.status === "active" ? "Live" : d.status === "error" ? "Problem" : "Waiting for DNS"}</span>${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="remove_domain"><input type="hidden" name="hostname" value="${e(d.hostname)}"><button class="x" aria-label="Remove ${e(d.hostname)}" title="Remove">×</button></form>` : ""}</div>
-${d.status === "active" ? "" : `<div class="dns"><span>${e(rec.type)} · ${e(rec.name)} → <code>${e(rec.value)}</code></span><button class="cp" type="button" data-copy-link="${e(rec.value)}" title="Copy">${COPY_ICON}</button></div>${detail.message ? `<p class="note">${e(detail.message)}</p>` : ""}`}</li>`;
-  }).join("")}
-${canEdit ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="add_domain"><input class="addin" name="hostname" placeholder="+ Add domain" required aria-label="Domain" onfocus="this.placeholder='reports.yourcompany.com'" onblur="if(!this.value)this.placeholder='+ Add domain'"><button class="btn small">Add</button></form></li>` : ""}</ul>`;
+    const recs: Array<{ type: string; name: string; value: string }> = detail.records ?? [{ type: "CNAME", name: d.hostname, value: ctx.dnsTarget }];
+    const { apex } = dnsHost(d.hostname);
+    const rootCname = recs.some(r => r.type === "CNAME" && dnsHost(r.name).host === "@");
+    const body = d.status === "active"
+      ? `<p class="mt">Live at <a href="https://${e(d.hostname)}" target="_blank" rel="noopener">${e(d.hostname)}</a></p>`
+      : `<p class="mt">Add ${recs.length > 1 ? "these records" : "this record"} where you manage ${e(apex)}.</p>
+<div class="recs"><div class="rh"><span>Type</span><span>Host</span><span>Value</span></div>${recs.map(r => { const h = dnsHost(r.name).host; return `<div class="rr"><span class="cv" data-l="Type"><code>${e(r.type)}</code></span><span class="cv" data-l="Host"><code>${e(h)}</code>${cp(h)}</span><span class="cv" data-l="Value"><code>${e(r.value)}</code>${cp(r.value)}</span></div>`; }).join("")}</div>
+${rootCname ? `<p class="note">Some providers call this record ALIAS or ANAME when the host is @.</p>` : ""}
+${d.status === "error" && detail.message ? `<p class="note bad">${e(detail.message)}</p>` : ""}
+<p class="note">It's usually live within minutes, sometimes a few hours.</p>`;
+    return `<dialog class="modal" id="dom-${i}" data-host="${e(d.hostname)}" onclick="if(event.target===this)this.close()"><div class="dh"><b class="mh">${e(d.hostname)} ${st(d.status)}</b><form method="dialog"><button class="x" aria-label="Close">×</button></form></div>
+${body}
+${canEdit ? `<div class="mf">${d.status === "active" ? "<span></span>" : `<form method="post" action="${action}"><input type="hidden" name="do" value="check_domain"><input type="hidden" name="hostname" value="${e(d.hostname)}"><button class="btn small">Check now</button></form>`}<form method="post" action="${action}"><input type="hidden" name="do" value="remove_domain"><input type="hidden" name="hostname" value="${e(d.hostname)}"><button class="btn small ghost danger">Remove</button></form></div>` : ""}</dialog>`;
+  }).join("");
+  return `<h2 class="ah">Custom domain</h2><ul class="mlist flush">${ds.map((d, i) => `<li><button type="button" class="drow" onclick="document.getElementById('dom-${i}').showModal()"><span class="nm">${e(d.hostname)}</span>${st(d.status)}</button></li>`).join("")}
+${canEdit ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="add_domain"><input class="addin" name="hostname" placeholder="+ Add domain" required aria-label="Domain" onfocus="this.placeholder='reports.yourcompany.com'" onblur="if(!this.value)this.placeholder='+ Add domain'"><button class="btn small">Add</button></form></li>` : ""}</ul>${dialogs}
+<script>(function(){var h=new URLSearchParams(location.search).get("domain");if(!h)return;var d=document.querySelector('dialog.modal[data-host="'+h.replace(/"/g,"")+'"]');d&&d.showModal()})()</script>`;
 }
 
 export function artifactPage(ctx: UiContext, user: User, space: Space & { role: Role }, spaces: Array<Space & { role: Role }>, p: ProjectRow, toast?: string): string {

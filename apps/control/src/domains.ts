@@ -48,7 +48,7 @@ export function railwayProvider(env: NodeJS.ProcessEnv, fallbackTarget: string):
   return {
     configured,
     async attach(hostname) {
-      if (!configured) return { records: [{ type: "CNAME", name: hostname, value: fallbackTarget }], active: false, message: "Waiting for hosting setup: an admin needs to attach this domain." };
+      if (!configured) return { records: [{ type: "CNAME", name: hostname, value: fallbackTarget }], active: false };
       const d = await gql<{ customDomainCreate: { id: string } & { status: Status } }>(
         `mutation($input: CustomDomainCreateInput!) { customDomainCreate(input: $input) { id ${STATUS_FIELDS} } }`,
         { input: { domain: hostname, projectId, serviceId, environmentId, targetPort: Number(env.PORT ?? 8080) } });
@@ -81,16 +81,29 @@ export function createDomainService(accounts: Accounts, provider: DomainProvider
     if (id) await provider.detach(id).catch(() => {});
     accounts.removeCustomDomain(hostname, by);
   }
+  /** Look again now: attach it if that never happened, otherwise ask for its status. True once live. */
+  async function check(hostname: string): Promise<boolean> {
+    const d = accounts.domainFor(hostname);
+    if (!d) return false;
+    if (d.status === "active") return true;
+    const detail = d.detail_json ? JSON.parse(d.detail_json) : {};
+    try {
+      const r = detail.providerId ? await provider.refresh(detail.providerId) : provider.configured ? await provider.attach(hostname) : undefined;
+      if (!r) return false;
+      accounts.setDomainStatus(hostname, r.active ? "active" : "pending", { ...detail, ...("id" in r && r.id ? { providerId: r.id } : {}), records: r.records, message: r.message });
+      return r.active;
+    } catch { return false; }
+  }
   async function refreshPending() {
     const pending = accounts.db.prepare("SELECT * FROM custom_domains WHERE status <> 'active'").all() as any[];
     for (const d of pending) {
       const detail = d.detail_json ? JSON.parse(d.detail_json) : {};
-      if (!detail.providerId) continue;
+      if (!detail.providerId) { if (provider.configured) await check(d.hostname); continue; }
       try {
         const r = await provider.refresh(detail.providerId);
         accounts.setDomainStatus(d.hostname, r.active ? "active" : "pending", { ...detail, records: r.records, message: r.message });
       } catch { /* try again next round */ }
     }
   }
-  return { add, remove, refreshPending, configured: provider.configured };
+  return { add, remove, check, refreshPending, configured: provider.configured };
 }

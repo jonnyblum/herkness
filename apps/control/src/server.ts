@@ -513,9 +513,10 @@ export function createControlServer(cfg: ControlConfig) {
           if (!validHost(h)) return [at, "Enter a domain like reports.yourcompany.com"];
           if (accounts.domainFor(h)) return [at, "That domain is already in use"];
           await domains.add(h, "project", p.id, p.space_id!, user.id);
-          return [at, "Domain added. Add the DNS record shown."];
+          return [`${at}?domain=${encodeURIComponent(h)}`, "Domain added"];
         }
         case "remove_domain": await domains.remove(f.get("hostname") ?? "", user.id); return [at, "Domain removed"];
+        case "check_domain": { const h = f.get("hostname") ?? ""; const live = await domains.check(h); return [live ? at : `${at}?domain=${encodeURIComponent(h)}`, live ? `${h} is live` : "Not live yet. DNS changes can take a while."]; }
         case "delete": {
           for (const d of accounts.domainsFor("project", p.id)) await domains.remove(d.hostname, user.id);
           store.db.prepare("UPDATE projects SET space_id = NULL, live_deployment_id = NULL, visibility = 'private', upstream_id = NULL WHERE id = ?").run(p.id);
@@ -559,9 +560,10 @@ export function createControlServer(cfg: ControlConfig) {
           if (!validHost(h)) return [at, "Enter a domain like portal.yourcompany.com"];
           if (accounts.domainFor(h)) return [at, "That domain is already in use"];
           await domains.add(h, "portal", portal.id, spaceId, user.id);
-          return [at, "Domain added. Add the DNS record shown."];
+          return [`${at}?domain=${encodeURIComponent(h)}`, "Domain added"];
         }
         case "remove_domain": await domains.remove(f.get("hostname") ?? "", user.id); return [at, "Domain removed"];
+        case "check_domain": { const h = f.get("hostname") ?? ""; const live = await domains.check(h); return [live ? at : `${at}?domain=${encodeURIComponent(h)}`, live ? `${h} is live` : "Not live yet. DNS changes can take a while."]; }
         case "delete": for (const d of accounts.domainsFor("portal", portal.id)) await domains.remove(d.hostname, user.id); accounts.deletePortal(portal.id, user.id); return ["/s", "Portal deleted"];
       }
     } catch (err) { return [at, `Couldn't do that: ${(err as Error).message}`]; }
