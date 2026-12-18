@@ -107,7 +107,8 @@ export function completeSignIn(store: Store, accounts: Accounts, res: ServerResp
   }
   const user = r.claim_user_id ? accounts.claim(r.claim_user_id, r.email) : accounts.ensureUser(r.email, { withSpace: opts.productSignup });
   store.audit(user.id, "auth.signed_in", null, { host, claimed: Boolean(r.claim_user_id) });
-  res.writeHead(303, { location: safeReturn(r.return_to), "set-cookie": startSession(accounts, user, host), "cache-control": "no-store" }).end();
+  const to = safeReturn(r.return_to);
+  res.writeHead(303, { location: opts.productSignup && to === "/" ? "/s" : to, "set-cookie": startSession(accounts, user, host), "cache-control": "no-store" }).end();
 }
 
 export function signOut(accounts: Accounts, req: IncomingMessage, res: ServerResponse) {
@@ -169,7 +170,7 @@ code,.v{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em;color:var
 
 export function loginPage(siteName: string, returnTo: string, sent = false, claim = false, loginPath = "/__al/login"): string {
   const back = returnTo && returnTo !== "/s" && returnTo !== "/" ? `${loginPath}?next=${encodeURIComponent(returnTo)}` : loginPath;
-  if (sent) return page("Check your email", `<h1>Check your email</h1><p>If this address can open ${escapeHtml(siteName)}, a sign-in link is on its way. It works once, for 15 minutes.</p><p class="muted" style="margin:0"><a href="${back}">Use a different email</a></p>`);
+  if (sent) return page("Check your email", `<h1>Check your email</h1><p>${siteName === "Herkness" ? "We sent you a sign-in link. It expires in 15 minutes." : `If your email has access to ${escapeHtml(siteName)}, we sent you a sign-in link. It expires in 15 minutes.`}</p><p class="muted" style="margin:0"><a href="${back}">Use a different email</a></p>`);
   const title = claim ? "Keep what you published" : siteName === "Herkness" ? "Sign in" : `Sign in to ${escapeHtml(siteName)}`;
   return page(`${claim ? "Claim your space" : "Sign in"} · ${siteName}`, `<h1>${title}</h1>
 <p>${claim ? "Add your email and everything you've published stays yours." : "We'll email you a link. No password needed."}</p>

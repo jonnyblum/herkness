@@ -199,7 +199,9 @@ export function createControlServer(cfg: ControlConfig) {
     canSignIn: (email: string, rt: string) => boolean, opts: { productSignup?: boolean; claimUser?: User; clean?: boolean } = {}): Promise<boolean> {
     const paths = opts.clean ? { login: "/login", auth: "/auth", logout: "/logout" } : { login: "/__al/login", auth: "/__al/auth", logout: "/__al/logout" };
     const is = (name: "login" | "auth" | "logout") => url.pathname === paths[name] || url.pathname === `/__al/${name}`;
-    const rtParam = () => safeReturn(url.searchParams.get("next") ?? url.searchParams.get("return_to"));
+    // On Herkness itself, signing in with nowhere else to go lands in your space, not the homepage.
+    const home = (rt: string) => opts.clean && rt === "/" ? "/s" : rt;
+    const rtParam = () => home(safeReturn(url.searchParams.get("next") ?? url.searchParams.get("return_to")));
     if (is("login") && req.method === "GET") {
       const rt = rtParam();
       html(res, 200, loginPage(siteName(rt), rt, false, false, paths.login));
@@ -209,7 +211,7 @@ export function createControlServer(cfg: ControlConfig) {
       if (!sameOrigin(req, `https://${host}`) && !sameOrigin(req, `http://${host}`)) { res.writeHead(403).end(); return true; }
       const form = await readForm(req);
       const email = normalizeEmail(form.get("email") ?? "");
-      const rt = safeReturn(form.get("return_to"));
+      const rt = home(safeReturn(form.get("return_to")));
       const claim = form.get("claim") === "1" && opts.claimUser && !opts.claimUser.email ? opts.claimUser : undefined;
       if (email) {
         await requestLink({ store, mailer, email, host, returnTo: rt, allowed: claim ? true : canSignIn(email, rt), siteName: siteName(rt), claimUserId: claim?.id, authPath: paths.auth })
