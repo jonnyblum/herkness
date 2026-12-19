@@ -247,11 +247,10 @@ export function buildMcpServer(ctx: McpContext): McpServer {
 
   server.registerTool("update_settings", {
     title: "Change an artifact's settings",
-    description: "Rename an artifact, shorten its link, or change who can open it: only me, specific people, a team, the whole company, or anyone with the link. Add or remove people by email (or a whole domain as @company.com).",
+    description: "Rename an artifact, shorten its link, or change who can open it: only me, specific people, the whole company, or anyone with the link. Add or remove people by email (or a whole domain as @company.com).",
     inputSchema: {
       artifact: z.string().describe("The artifact's name, link or id."),
-      visibility: z.enum(VISIBILITIES as [Visibility, ...Visibility[]]).optional(),
-      team: z.string().optional().describe("Team name, when visibility is 'team'."),
+      visibility: z.enum(VISIBILITIES.filter(v => v !== "team") as [Visibility, ...Visibility[]]).optional(),
       add_people: z.array(z.string()).optional().describe("Emails, or @domain.com for everyone at a company."),
       remove_people: z.array(z.string()).optional(),
       rename: z.string().optional(),
@@ -271,8 +270,8 @@ export function buildMcpServer(ctx: McpContext): McpServer {
     if (vis) {
       let teamId: string | null = null;
       if (vis === "team") {
-        const t = ctx.accounts.teams(p.space_id!).find(t => t.name.toLowerCase() === (a.team ?? "").toLowerCase());
-        if (!t) return { isError: true, content: [{ type: "text", text: `No team called "${a.team ?? ""}". Teams: ${ctx.accounts.teams(p.space_id!).map(t => t.name).join(", ") || "none yet (create one in your space settings)"}.` }] };
+        const t = ctx.accounts.teams(p.space_id!).find(t => t.name.toLowerCase() === ((a as { team?: string }).team ?? "").toLowerCase());
+        if (!t) return { isError: true, content: [{ type: "text", text: `No team called "${(a as { team?: string }).team ?? ""}". Teams: ${ctx.accounts.teams(p.space_id!).map(t => t.name).join(", ") || "none yet (create one in your space settings)"}.` }] };
         teamId = t.id;
       }
       ctx.accounts.setVisibility("project", p.id, vis, teamId, ctx.user.id);

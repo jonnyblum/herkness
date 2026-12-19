@@ -407,7 +407,7 @@ function visibilityPanel(ctx: UiContext, kind: "project" | "portal", row: Projec
   const grants = ctx.accounts.grants(kind, row.id);
   return `<div class="panel"><h3>Who can open it</h3>
 <form method="post" action="${action}"><input type="hidden" name="do" value="visibility"><input type="hidden" name="visibility" value="${vis}">
-<div class="seg">${(["private", "people", "team", "company", "public"] as Visibility[]).map(v => `<button type="button" data-vis="${v}" aria-pressed="${v === vis}"${canEdit ? "" : " disabled"}>${VIS_LABEL[v]}</button>`).join("")}</div>
+<div class="seg">${visChoices(vis).map(v => `<button type="button" data-vis="${v}" aria-pressed="${v === vis}"${canEdit ? "" : " disabled"}>${VIS_LABEL[v]}</button>`).join("")}</div>
 ${vis === "team" ? `<div class="field"><select name="team" onchange="this.form.submit()">${teams.length ? teams.map(t => `<option value="${e(t.id)}"${t.id === row.team_id ? " selected" : ""}>${e(t.name)}</option>`).join("") : `<option value="">No teams yet</option>`}</select></div>` : ""}
 </form>
 <p class="hint">${VIS_HINT[vis]}${vis === "team" && !teams.length ? ` <a href="/s/settings">Create a team</a>.` : ""}</p>
@@ -435,6 +435,8 @@ ${canEdit ? `<form method="post" action="${action}" style="margin-top:6px"><inpu
 }
 
 // ---------------- Artifact ----------------
+// "A team" isn't offered yet; it stays listed only for something already set that way.
+const visChoices = (current: Visibility): Visibility[] => (["private", "people", "team", "company", "public"] as Visibility[]).filter(v => v !== "team" || current === "team");
 const VIS_OPTION: Record<Visibility, string> = { private: "Only me", people: "Specific people", team: "A team", company: "Everyone in the company", public: "Anyone with the link" };
 
 /** Who can open it: one dropdown, and when it's specific people, their list with an add row. */
@@ -451,7 +453,7 @@ function accessSection(ctx: UiContext, kind: "project" | "portal", row: ProjectR
     : vis === "people" ? `<ul class="mlist flush">${grants.map(g => `<li><span class="nm">${e(g)}</span>${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="revoke"><input type="hidden" name="pattern" value="${e(g)}"><button class="x" aria-label="Remove ${e(g)}" title="Remove">×</button></form>` : ""}</li>`).join("")}
 ${canEdit ? `<li class="addrow"><form method="post" action="${action}"><input type="hidden" name="do" value="grant"><input class="addin" name="pattern" placeholder="+ Add person" required aria-label="Email or @domain" onfocus="this.placeholder='name@company.com or @company.com'" onblur="if(!this.value)this.placeholder='+ Add person'"><button class="btn small">Add</button></form></li>` : ""}</ul>` : "";
   return `<div class="ah acch${more ? "" : " solo"}"><h2>Who can open it</h2><form method="post" action="${action}" class="acc"><input type="hidden" name="do" value="visibility">
-<select class="in flat" name="visibility" onchange="this.form.submit()" aria-label="Who can open it"${dis}>${(["private", "people", "team", "company", "public"] as Visibility[]).map(v => `<option value="${v}"${v === vis ? " selected" : ""}>${VIS_OPTION[v]}</option>`).join("")}</select></form></div>
+<select class="in flat" name="visibility" onchange="this.form.submit()" aria-label="Who can open it"${dis}>${visChoices(vis).map(v => `<option value="${v}"${v === vis ? " selected" : ""}>${VIS_OPTION[v]}</option>`).join("")}</select></form></div>
 ${below}
 <script>document.querySelectorAll("select.flat").forEach(function(s){var m=document.createElement("span");m.style.cssText="position:absolute;visibility:hidden;white-space:pre;font:"+getComputedStyle(s).font;document.body.appendChild(m);function f(){m.textContent=s.options[s.selectedIndex].text;s.style.width=(m.offsetWidth+24)+"px"}f();s.addEventListener("change",f)})</script>`;
 }
