@@ -51,7 +51,7 @@ h1{font-weight:600;font-size:clamp(42px,5.2vw,62px);line-height:1.02;letter-spac
 .sub{font-size:19px;color:var(--ink2);margin:22px auto 0;max-width:34em}.sub .nw{white-space:nowrap}
 .prompt{max-width:700px;margin:40px auto 0;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line);background:var(--bar)}
-.prompt .bar .btn.sm{white-space:nowrap}@media (min-width:561px){.prompt .bar .btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px}}.prompt .bar span{font-size:13px;color:var(--muted)}.prompt .bar .ps{display:none}@media (max-width:380px){.prompt .bar .pl{display:none}.prompt .bar .ps{display:inline}}
+.prompt .bar .btn.sm{white-space:nowrap}@media (min-width:561px){.prompt .bar .btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px}}.prompt .bar span{font-size:13px;color:var(--muted)}.prompt .bar .ps{display:none}@media (max-width:560px){.prompt .bar .pl{display:none}.prompt .bar .ps{display:inline}}
 .prompt pre{margin:0;padding:18px;white-space:pre-wrap;font:13.5px/1.7 "Geist Mono",monospace;color:var(--ink2)}
 .prompt pre em{font-style:normal;color:var(--accent)}
 .fine{margin:18px auto 0;font-size:13px;color:var(--muted)}
@@ -286,5 +286,13 @@ c.appendChild(el("animate",{attributeName:"opacity",values:"0;1;1;0;0",keyTimes:
 svg.appendChild(el("path",{d:"M"+mx+" "+jy+" L"+mx+" "+(h-1.5)}));
 svg.appendChild(el("path",{d:"M"+(mx-5.5)+" "+(h-7)+" L"+mx+" "+(h-1.5)+" L"+(mx+5.5)+" "+(h-7)}))}
 addEventListener("resize",draw);if(document.fonts)document.fonts.ready.then(draw);draw()})();
+
+// Phones: the prompt box is as wide as the subtext's last line, and its text fits in three lines at most.
+(function(){var sub=document.querySelector("header .sub"),box=document.querySelector(".prompt"),pre=box&&box.querySelector("pre");if(!sub||!pre)return;
+function fit(){if(innerWidth>560){box.style.width="";box.style.marginLeft=box.style.marginRight="";pre.style.fontSize="";return}
+var r=document.createRange();r.selectNodeContents(sub);var rs=[].slice.call(r.getClientRects()),top=Math.max.apply(null,rs.map(function(x){return x.top}));var last=rs.filter(function(x){return Math.abs(x.top-top)<4});
+var w=Math.max.apply(null,last.map(function(x){return x.right}))-Math.min.apply(null,last.map(function(x){return x.left}));box.style.width=Math.round(w)+"px";box.style.marginLeft=box.style.marginRight="auto";
+var f=12.5;pre.style.fontSize=f+"px";while(f>9.5&&pre.clientHeight>3*parseFloat(getComputedStyle(pre).lineHeight)+parseFloat(getComputedStyle(pre).paddingTop)+parseFloat(getComputedStyle(pre).paddingBottom)+2){f-=.25;pre.style.fontSize=f+"px"}}
+fit();addEventListener("resize",fit);document.fonts&&document.fonts.ready.then(fit)})();
 </script></body></html>`;
 }
