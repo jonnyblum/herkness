@@ -600,12 +600,27 @@ export class Accounts {
   /** The configured owner gets a user and space; any project without a space joins it. */
   bootstrapOwner(email: string, opts: { subdomain?: string; spaceName?: string } = {}): { user: User; space: Space } {
     const user = this.ensureUser(email);
-    let space = this.homeSpace(user.id);
-    // One-time naming of the owner's space from configuration (idempotent).
-    if (opts.spaceName && space.name !== opts.spaceName) this.updateSpace(space.id, { name: opts.spaceName, kind: "company" }, user.id);
-    if (opts.subdomain && space.subdomain !== opts.subdomain) {
-      const err = this.setSubdomain(space.id, opts.subdomain, user.id);
-      if (err) console.warn(`[bootstrap] couldn't set subdomain "${opts.subdomain}": ${err}`);
+    // The configured name and address are applied once (and again only if the configuration changes), to the
+    // space set up the first time; renaming it in Settings afterwards sticks across restarts.
+    const metaGet = (k: string) => (this.db.prepare("SELECT value FROM meta WHERE key = ?").get(k) as { value: string } | undefined)?.value;
+    const metaSet = (k: string, v: string) => this.db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)").run(k, v);
+    const known = metaGet("owner_space_id");
+    let space = known && this.getSpace(known) && this.roleIn(known, user.id) ? this.getSpace(known)! : this.homeSpace(user.id);
+    // A space made just now takes the configuration. On the first start with this code, an existing space keeps
+    // the name and address it has (earlier code reapplied them on every start).
+    const isNew = Date.now() - Date.parse(space.created_at) < 60_000;
+    metaSet("owner_space_id", space.id);
+    const lastName = metaGet("owner_space_name"), lastSub = metaGet("owner_space_subdomain");
+    if (opts.spaceName && lastName !== opts.spaceName) {
+      if ((lastName !== undefined || isNew) && space.name !== opts.spaceName) this.updateSpace(space.id, { name: opts.spaceName, kind: "company" }, user.id);
+      metaSet("owner_space_name", opts.spaceName);
+    }
+    if (opts.subdomain && lastSub !== opts.subdomain) {
+      if ((lastSub !== undefined || isNew) && space.subdomain !== opts.subdomain) {
+        const err = this.setSubdomain(space.id, opts.subdomain, user.id);
+        if (err) console.warn(`[bootstrap] couldn't set subdomain "${opts.subdomain}": ${err}`);
+      }
+      metaSet("owner_space_subdomain", opts.subdomain);
     }
     space = this.getSpace(space.id)!;
     for (const p of this.db.prepare("SELECT id FROM projects WHERE space_id IS NULL").all() as Array<{ id: string }>) this.assignProject(p.id, space.id, user.id);
