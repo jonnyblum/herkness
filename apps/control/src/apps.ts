@@ -100,8 +100,8 @@ export function portalPage(portal: Portal, tiles: Array<{ name: string; src: str
 :root{--accent:${accent}}*{box-sizing:border-box}html,body{margin:0;height:100%;font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;background:#f5f6f8}
 header{display:flex;align-items:center;gap:20px;height:56px;padding:0 20px;background:#fff;border-bottom:1px solid #e6e7ec}
 header b{font-size:15px;letter-spacing:-.01em}nav{display:flex;gap:4px;overflow-x:auto}
-nav button{font:inherit;font-weight:600;border:0;background:none;padding:8px 12px;border-radius:99px;color:#666;cursor:pointer;white-space:nowrap}
-nav button[aria-selected=true]{background:var(--accent);color:#fff}
+nav button{font:inherit;font-weight:600;border:0;background:none;padding:7px 12px;border-radius:7px;color:#666;cursor:pointer;white-space:nowrap}nav button:hover{background:#f1f2f5;color:#111}
+nav button[aria-selected=true]{background:#e8e9ee;color:#111}
 main{height:calc(100% - 56px)}.tile{height:100%}.tile iframe{border:0;width:100%;height:100%;background:#fff;display:block}
 main.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px;padding:16px;height:auto;min-height:calc(100% - 56px)}
 main.grid .tile{height:620px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}main.grid .tile h2{margin:0;padding:12px 16px;font-size:13px;border-bottom:1px solid #eceef2}
