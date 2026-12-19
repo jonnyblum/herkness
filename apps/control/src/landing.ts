@@ -84,6 +84,7 @@ h1{font-weight:600;font-size:clamp(42px,5.2vw,62px);line-height:1.02;letter-spac
 .win .body{opacity:.5;padding:10px;height:96px;display:flex;flex-direction:column;gap:6px;font-size:9.5px;color:var(--ink2)}
 .bubble{align-self:flex-end;background:var(--silver);border-radius:8px 8px 2px 8px;padding:5px 7px;max-width:85%}
 .card{border:1px solid var(--line);border-radius:6px;padding:6px;flex:1;display:flex;flex-direction:column;gap:4px}
+.code{display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-radius:8px;background:var(--card,#fff);box-shadow:0 0 0 1px var(--line)}.code p{display:flex;gap:5px;margin:0}.code p.i{padding-left:12px}.code b{height:6px;border-radius:3px;background:var(--line)}.code b.k{background:#8b9cf7}.code b.s{background:#7cc7a1}
 .mini-bars{display:flex;align-items:flex-end;gap:3px;flex:1}.mini-bars i{flex:1;border-radius:2px 2px 0 0;background:var(--bar-faint)}.mini-bars i.a{background:var(--bar-strong)}
 .rowline{height:6px;border-radius:3px;background:var(--silver2)}.rowline.s{width:60%}.rowline.xs{width:35%}
 .tbl{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:3px 6px;font-size:8.5px}.tbl b{font-weight:500;color:var(--muted)}
@@ -170,15 +171,14 @@ const ARROWS = `<span class="nav3"><svg width="14" height="14" viewBox="0 0 14 1
 function sourceWindows(): string {
   const bars = (hs: number[], hi: number) => `<div class="mini-bars">${hs.map((h, i) => `<i style="height:${h}%"${i === hi ? ' class="a"' : ""}></i>`).join("")}</div>`;
   return `
+<div class="win" data-src="3"><div class="tb"><i></i><i></i><i></i><span><svg class="bi" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/></svg>Custom</span></div>
+  <div class="body"><div class="code"><p><b class="k" style="width:22%"></b><b style="width:34%"></b></p><p class="i"><b class="k" style="width:16%"></b><b style="width:44%"></b></p><p class="i"><b class="s" style="width:52%"></b></p><p class="i"><b style="width:30%"></b><b class="k" style="width:18%"></b></p><p><b style="width:12%"></b></p></div></div></div>
 <div class="win" data-src="0"><div class="tb"><i></i><i></i><i></i><span>${brandIcon("claude", "#d97757")}Claude</span></div>
   <div class="body"><div class="bubble">Build a revenue dashboard</div><div class="card"><div class="rowline xs"></div>${bars([40, 55, 48, 70, 62, 84], 5)}</div></div></div>
 <div class="win" data-src="1"><div class="tb"><i></i><i></i><i></i><span>${brandIcon("chatgpt", "#10a37f")}ChatGPT</span></div>
   <div class="body"><div class="bubble">Track our pipeline</div><div class="card"><div class="tbl"><b>Deal</b><b>Stage</b><b>Value</b><span>Northwind</span><span>Proposal</span><span>$42k</span><span>Globex</span><span>Won</span><span>$18k</span><span>Initech</span><span>Demo</span><span>$27k</span></div></div></div></div>
 <div class="win" data-src="2"><div class="tb"><i></i><i></i><i></i><span>${brandIcon("lovable", "linear-gradient(135deg,#ff6a3d,#e94cc2)")}Lovable</span></div>
-  <div class="body"><div class="lov"><div></div><div></div><div></div></div><div class="rowline s"></div><div class="rowline xs"></div></div></div>
-<div class="win" data-src="3"><div class="tb"><i></i><i></i><i></i><span>${brandIcon("tableau", "#1f77b4")}Tableau</span></div>
-  <div class="body"><div class="tiles"><div><small>NPS</small><b>62</b></div><div><small>Churn</small><b>2.1%</b></div><div><small>MAU</small><b>48k</b></div></div>
-  <svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none"><path d="M0 22 L14 18 L28 20 L42 12 L56 14 L70 8 L84 10 L100 4" fill="none" class="ln" stroke-width="1.5"/><path d="M0 22 L14 18 L28 20 L42 12 L56 14 L70 8 L84 10 L100 4 L100 28 L0 28Z" class="ar"/></svg></div></div>`;
+  <div class="body"><div class="lov"><div></div><div></div><div></div></div><div class="rowline s"></div><div class="rowline xs"></div></div></div>`;
 }
 
 function portalBrowser(): string {
@@ -213,14 +213,14 @@ export function landingHtml(connectorUrl: string, opts: { signedIn?: boolean; no
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Herkness · Host AI-built apps instantly</title>
 <link rel="canonical" href="${connectorUrl.replace(/\/mcp$/, "")}/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Herkness"><meta property="og:title" content="Herkness · Host AI-built apps instantly"><meta property="og:url" content="${connectorUrl.replace(/\/mcp$/, "")}/"><meta property="og:description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same."><meta property="og:image" content="https://herkness.com/og.jpg"><meta property="og:image:width" content="2400"><meta property="og:image:height" content="1260"><meta property="og:image:alt" content="Push to prod"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://herkness.com/og.jpg">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Herkness"><meta property="og:title" content="Herkness · Host AI-built apps instantly"><meta property="og:url" content="${connectorUrl.replace(/\/mcp$/, "")}/"><meta property="og:description" content="Put what you build in Claude, ChatGPT, Lovable or your own code into production: at your own domain, behind a real login, looking exactly the same."><meta property="og:image" content="https://herkness.com/og.jpg"><meta property="og:image:width" content="2400"><meta property="og:image:height" content="1260"><meta property="og:image:alt" content="Push to prod"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://herkness.com/og.jpg">
 <script type="application/ld+json">${JSON.stringify([
   { "@context": "https://schema.org", "@type": "Organization", name: "Herkness", url: "https://herkness.com", logo: "https://herkness.com/icon-192.png" },
   { "@context": "https://schema.org", "@type": "WebSite", name: "Herkness", url: "https://herkness.com" },
   { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Herkness", applicationCategory: "DeveloperApplication", operatingSystem: "Web", url: "https://herkness.com",
     description: "Publish apps built with Claude, ChatGPT, Codex and other AI agents to a live link on your own domain, with sign-in and access control.", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
 ]).replace(/</g, "\\u003c")}</script>
-<meta name="description" content="Put what you build in Claude, ChatGPT, Lovable or Tableau into production: at your own domain, behind a real login, looking exactly the same.">
+<meta name="description" content="Put what you build in Claude, ChatGPT, Lovable or your own code into production: at your own domain, behind a real login, looking exactly the same.">
 <link rel="alternate" type="text/markdown" href="/start.md" title="Setup guide (Markdown)">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>${CSS}</style>${THEME_BOOT}</head><body>
