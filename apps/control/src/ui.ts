@@ -176,7 +176,8 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 @media(max-width:640px){.grid2,.grid2.withsave{grid-template-columns:1fr}.sact{flex-direction:column;align-items:flex-start}.srow{flex-wrap:wrap}}
 .wrap>.keepbar:first-child{margin-top:24px}.keepbar+.toolbar{margin-top:20px}
 .acct{position:relative}.acct>summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;height:36px;padding:0 8px 0 4px;border-radius:8px;font-size:14px;color:var(--ink);white-space:nowrap;max-width:240px}
-.acct>summary::-webkit-details-marker{display:none}.acct>summary:hover,.acct[open]>summary{background:var(--soft)}.acct>summary b{font-weight:500;overflow:hidden;text-overflow:ellipsis}.acct>summary svg{width:14px;height:14px;flex:none;color:var(--muted)}
+.acct>summary::-webkit-details-marker{display:none}.acct>summary:hover,.acct[open]>summary{background:var(--soft)}.acct>summary b{font-weight:500;overflow:hidden;text-overflow:ellipsis}.acct.compact>summary>b{display:none}
+.top .lft{display:flex;align-items:center;gap:10px;min-width:0}.top .sl{color:var(--line3,#c4c5cc);font-size:18px;font-weight:300}.top .crumb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:500;color:var(--text2);text-decoration:none;padding:6px 8px;margin-left:-8px;border-radius:7px}.top .crumb:hover{background:var(--soft);color:var(--ink)}.acct>summary svg{width:14px;height:14px;flex:none;color:var(--muted)}
 .av{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:7px;background:var(--ink);color:var(--on-ink);font-size:12px;font-weight:600}.av.sm{width:20px;height:20px;border-radius:5px;font-size:10.5px;background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .acct .menu{position:absolute;right:0;top:44px;width:272px;padding:6px;border-radius:12px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 18px 48px -16px var(--shadow);z-index:20}
 .menu .mh{padding:8px 10px 6px;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -283,7 +284,7 @@ document.addEventListener("click",function(ev){var b=ev.target.closest("[data-co
 document.addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o},1400)})});
 document.addEventListener("click",function(ev){var b=ev.target.closest(".seg [data-vis]");if(!b)return;var f=b.closest("form");f.querySelector("[name=visibility]").value=b.getAttribute("data-vis");f.submit()});`;
 
-export function shell(ctx: UiContext, opts: { title: string; user?: User; space?: Space & { role?: Role }; spaces?: Array<Space & { role: Role }>; body: string; toast?: string; bare?: boolean }): string {
+export function shell(ctx: UiContext, opts: { title: string; user?: User; space?: Space & { role?: Role }; spaces?: Array<Space & { role: Role }>; body: string; toast?: string; bare?: boolean; crumb?: boolean }): string {
   const { user, space, spaces } = opts;
   const ic = (d: string) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const CHECK = ic('<path d="M3.5 8.5l3 3 6-7"/>');
@@ -292,7 +293,7 @@ export function shell(ctx: UiContext, opts: { title: string; user?: User; space?
   const OUT = ic('<path d="M9.5 3H4.5A1.5 1.5 0 003 4.5v7A1.5 1.5 0 004.5 13h5"/><path d="M11 5.5L13.5 8 11 10.5M13.5 8H7"/>');
   const KEY = ic('<circle cx="5.5" cy="10.5" r="2.5"/><path d="M7.3 8.7L13 3M11 5l1.5 1.5"/>');
   // One menu for the account: who you are, your spaces, settings, and signing out.
-  const menu = user && space ? `<details class="acct"><summary><span class="av">${e((space.name.trim()[0] ?? "S").toUpperCase())}</span><b>${e(space.name)}</b>${ic('<path d="M4.5 6.5L8 10l3.5-3.5"/>')}</summary><div class="menu">
+  const menu = user && space ? `<details class="acct${opts.crumb ? " compact" : ""}"><summary><span class="av">${e((space.name.trim()[0] ?? "S").toUpperCase())}</span><b>${e(space.name)}</b>${ic('<path d="M4.5 6.5L8 10l3.5-3.5"/>')}</summary><div class="menu">
 <div class="mh">${user.email ? e(user.email) : "Unclaimed space"}</div>
 ${(spaces ?? [space as Space & { role: Role }]).map(s => `<a href="/s?space=${e(s.id)}"><span class="av sm">${e((s.name.trim()[0] ?? "S").toUpperCase())}</span><span class="nm">${e(s.name)}</span>${s.id === space.id ? CHECK : ""}</a>`).join("")}
 ${(spaces?.length ?? 1) < 5 ? `<details class="ns"><summary>${PLUS}<span class="nm">New space</span></summary><form method="post" action="/s/settings"><input type="hidden" name="do" value="new_space"><input name="name" placeholder="Space name" required aria-label="Space name"><button class="btn small">Create</button></form></details>` : ""}
@@ -303,7 +304,7 @@ ${user.email ? "" : `<a class="hi" href="/claim">${KEY}<span class="nm">Claim yo
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(opts.title)} · Herkness</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffffff'/%3E%3Cpath fill='%230b0b0c' d='M6.0 24.537783853584475V7.462216146415525H9.655549907397443V15.557486465582778L8.034596379245226 14.40790541196137H17.75568485156655L16.134731323414332 15.557486465582778V7.462216146415525H19.79028123081178V24.537783853584475H16.134731323414332V16.346313152968385L17.75568485156655 17.481464736532995H8.034596379245226L9.655549907397443 16.346313152968385V24.537783853584475Z'/%3E%3Cpath fill='%234a87ec' d='M22.084693209356345 24.537783853584475V20.85334858384953H26.0V24.537783853584475Z'/%3E%3C/svg%3E">
 <style>${CSS}</style>${THEME_BOOT}</head><body>
-<div class="top"><a class="logo" href="${user ? "/s" : "/"}">Herkness<span>.</span></a><div class="right">${right}</div></div>
+<div class="top"><div class="lft"><a class="logo" href="${user ? "/s" : "/"}">Herkness<span>.</span></a>${opts.crumb && space ? `<span class="sl" aria-hidden="true">/</span><a class="crumb" href="/s?space=${e(space.id)}">${e(space.name)}</a>` : ""}</div><div class="right">${right}</div></div>
 ${opts.bare ? opts.body : `<div class="wrap">${ctx.mailWarning && user?.email ? `<div class="warnbar">Sign-in emails aren't sent yet (no mail provider configured): links go to the server log. Set RESEND_API_KEY and AL_MAIL_FROM before inviting anyone.</div>` : ""}${opts.body}</div>`}
 ${opts.toast ? `<div class="toast" role="status">${e(opts.toast)}</div><script>setTimeout(function(){var t=document.querySelector(".toast");t&&t.remove()},2600)</script>` : ""}
 <script>${COPY_JS}</script></body></html>`;
@@ -579,7 +580,7 @@ ${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="d
 </div>
 ${deps.length > 3 ? `<dialog class="drawer" id="versions" onclick="if(event.target===this)this.close()"><div class="dh"><h2 class="ah" style="margin:0;border:0;padding:0">All versions</h2><form method="dialog"><button class="x" aria-label="Close">×</button></form></div><ul class="vers">${ordered.map(verRow).join("")}</ul></dialog>` : ""}
 <script>document.querySelectorAll(".aname textarea").forEach(function(t){t.style.height=t.scrollHeight+"px"})</script>`;
-  return shell(ctx, { title: p.name, user, space, spaces, body, toast });
+  return shell(ctx, { title: p.name, user, space, spaces, body, toast, crumb: true });
 }
 
 function layersForm(ctx: UiContext, p: ProjectRow, action: string): string {
@@ -669,7 +670,7 @@ function changed(){render();if(!S.save)return;clearTimeout(timer);timer=setTimeo
 var cf=document.getElementById("pcreate");if(cf)cf.addEventListener("submit",function(){var n=document.getElementById("pname");[["name",n?n.value:""],["style",S.style]].concat(S.tiles.map(function(id){return["tile",id]})).forEach(function(p){var i=document.createElement("input");i.type="hidden";i.name=p[0];i.value=p[1];cf.appendChild(i)})});
 render();
 })()</script>`;
-  return shell(ctx, { title: portal?.name ?? "New portal", user, space, spaces, body, toast });
+  return shell(ctx, { title: portal?.name ?? "New portal", user, space, spaces, body, toast, crumb: true });
 }
 
 // ---------------- Settings ----------------
