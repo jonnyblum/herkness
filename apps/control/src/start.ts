@@ -219,5 +219,8 @@ f.onchange=function(){go(f.files[0])};
 ["dragenter","dragover"].forEach(function(t){z.addEventListener(t,function(ev){ev.preventDefault();z.classList.add("on")})});
 ["dragleave","drop"].forEach(function(t){z.addEventListener(t,function(){z.classList.remove("on")})});
 z.addEventListener("drop",function(ev){ev.preventDefault();go(ev.dataTransfer.files[0])});document.addEventListener("dragover",function(ev){ev.preventDefault()});document.addEventListener("drop",function(ev){ev.preventDefault()})})();
+
+// Clicking the text in a copy box copies it, like its button (a drag to select part of it still works).
+document.querySelectorAll(".box.stack pre").forEach(function(pre){var b=pre.parentNode.querySelector("[data-copy]")||pre.closest(".prompt")&&pre.closest(".prompt").querySelector("[data-copy]");if(!b)return;pre.style.cursor="pointer";pre.title="Click to copy";pre.addEventListener("click",function(){if(String(getSelection()))return;b.click()})});
 </script></body></html>`;
 }

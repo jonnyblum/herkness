@@ -302,5 +302,8 @@ var t=document.createRange();t.selectNodeContents(h.firstChild);var target=t.get
 while(f<24&&rows(sub)[0]<target-2){f+=.25;sub.style.fontSize=f+"px"}while(f>12&&rows(sub)[0]>target+2){f-=.25;sub.style.fontSize=f+"px"}
 box.style.width=Math.round(Math.min(innerWidth-24,Math.max(Math.max.apply(null,rows(sub)),252)*1.05))+"px";box.style.marginLeft=box.style.marginRight="auto"}
 fit();addEventListener("resize",fit);document.fonts&&document.fonts.ready.then(fit)})();
+
+// Clicking the text in a copy box copies it, like its button (a drag to select part of it still works).
+document.querySelectorAll(".prompt pre").forEach(function(pre){var b=pre.parentNode.querySelector("[data-copy]")||pre.closest(".prompt")&&pre.closest(".prompt").querySelector("[data-copy]");if(!b)return;pre.style.cursor="pointer";pre.title="Click to copy";pre.addEventListener("click",function(){if(String(getSelection()))return;b.click()})});
 </script></body></html>`;
 }
