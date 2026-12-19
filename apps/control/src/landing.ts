@@ -51,7 +51,7 @@ h1{font-weight:600;font-size:clamp(42px,5.2vw,62px);line-height:1.02;letter-spac
 .sub{font-size:19px;color:var(--ink2);margin:22px auto 0;max-width:34em}.sub .nw{white-space:nowrap}
 .prompt{max-width:700px;margin:40px auto 0;text-align:left;background:var(--prompt-bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .prompt .bar{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line);background:transparent}
-.prompt .bar .btn.sm{white-space:nowrap}@media (min-width:561px){.prompt .bar .btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px}}.prompt .bar span{font-size:13px;color:var(--muted)}.prompt .bar .ps{display:none}@media (max-width:560px){.prompt .bar .pl{display:none}.prompt .bar .ps{display:inline}}
+.prompt .bar .btn.sm{white-space:nowrap}@media (min-width:561px){.prompt .bar .btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px}}.prompt .bar span{font-size:13px;color:var(--muted)}.prompt .bar .ps{display:none}@media (max-width:560px){.prompt .bar .pl{display:none}.prompt .bar .ps{display:inline}.sub .l3{display:none}.prompt .bar span{white-space:nowrap}.prompt pre .cl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 .prompt pre{margin:0;padding:18px;white-space:pre-wrap;font:13.5px/1.7 "Geist Mono",monospace;color:var(--ink2)}
 .prompt pre em{font-style:normal;color:inherit}
 .fine{margin:18px auto 0;font-size:13px;color:var(--muted)}
@@ -203,7 +203,7 @@ function portalBrowser(): string {
 /** The one message people paste into the chat where they built something. */
 export function publishPrompt(connectorUrl: string): string {
   const short = connectorUrl.replace(/^https?:\/\//, "");
-  return `Use ${short} to publish this artifact and reply with the live link.\nNot set up yet? Read ${short.replace(/\/mcp$/, "")}/start and walk me through it.`;
+  return `Use ${short} to publish this artifact and reply with the live link.\nIf not set up yet, read ${short.replace(/\/mcp$/, "")}/start and walk me through it.`;
 }
 
 export function landingHtml(connectorUrl: string, opts: { signedIn?: boolean; notice?: KeepNotice } = {}): string {
@@ -231,8 +231,8 @@ ${opts.notice ? `<div class="keep">${keepNoticeHtml(opts.notice, c => `<a href="
 <header class="hero"><div class="wrap">
   <span class="chip"><b></b>Anyone can push to prod.</span>
   <h1>Build anywhere.<br>Host on your domain.</h1>
-  <p class="sub">Turn what you’re building into a <span class="nw">production-grade app in seconds.</span><br>Sign-in, security, your domain, your brand.</p>
-  <div class="prompt"><div class="bar"><span><span class="pl">Paste into the chat where you built it</span><span class="ps">Paste into your AI chat</span></span><button class="btn dark sm" type="button" data-copy="${e(prompt)}">Copy prompt</button></div><pre>${promptView}</pre></div>
+  <p class="sub">Turn what you’re building into a <span class="nw">production-grade app in seconds.</span><span class="l3"><br>Sign-in, security, your domain, your brand.</span></p>
+  <div class="prompt"><div class="bar"><span><span class="pl">Paste into the chat where you built it</span><span class="ps">Paste into your AI chat</span></span><button class="btn dark sm" type="button" data-copy="${e(prompt)}">Copy prompt</button></div><pre><span class="cl">${promptView}</span></pre></div>
   <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
 </div></header>
 
@@ -287,12 +287,15 @@ svg.appendChild(el("path",{d:"M"+mx+" "+jy+" L"+mx+" "+(h-1.5)}));
 svg.appendChild(el("path",{d:"M"+(mx-5.5)+" "+(h-7)+" L"+mx+" "+(h-1.5)+" L"+(mx+5.5)+" "+(h-7)}))}
 addEventListener("resize",draw);if(document.fonts)document.fonts.ready.then(draw);draw()})();
 
-// Phones: the prompt box is as wide as the subtext's last line, and its text fits in three lines at most.
-(function(){var sub=document.querySelector("header .sub"),box=document.querySelector(".prompt"),pre=box&&box.querySelector("pre");if(!sub||!pre)return;
-function fit(){if(innerWidth>560){box.style.width="";box.style.marginLeft=box.style.marginRight="";pre.style.fontSize="";return}
-var r=document.createRange();r.selectNodeContents(sub);var rs=[].slice.call(r.getClientRects()),top=Math.max.apply(null,rs.map(function(x){return x.top}));var last=rs.filter(function(x){return Math.abs(x.top-top)<4});
-var w=Math.max.apply(null,last.map(function(x){return x.right}))-Math.min.apply(null,last.map(function(x){return x.left}));box.style.width=Math.round(w)+"px";box.style.marginLeft=box.style.marginRight="auto";
-var f=12.5;pre.style.fontSize=f+"px";while(f>9.5&&pre.clientHeight>3*parseFloat(getComputedStyle(pre).lineHeight)+parseFloat(getComputedStyle(pre).paddingTop)+parseFloat(getComputedStyle(pre).paddingBottom)+2){f-=.25;pre.style.fontSize=f+"px"}}
+// Phones: the subtext is two lines, its first as wide as the headline's first; the prompt box is about as wide
+// as the subtext and shows two lines of the prompt (Copy still copies all of it).
+(function(){var h=document.querySelector("header h1"),sub=document.querySelector("header .sub"),box=document.querySelector(".prompt");if(!h||!sub||!box)return;
+function lines(el){var r=document.createRange();r.selectNodeContents(el);return [].slice.call(r.getClientRects()).filter(function(x){return x.width>0})}
+function rows(el){var g={};lines(el).forEach(function(x){var k=Math.round(x.top);g[k]=g[k]||[];g[k].push(x)});return Object.keys(g).sort(function(a,b){return a-b}).map(function(k){var l=g[k];return Math.max.apply(null,l.map(function(x){return x.right}))-Math.min.apply(null,l.map(function(x){return x.left}))})}
+function fit(){if(innerWidth>560){sub.style.fontSize="";box.style.width="";box.style.marginLeft=box.style.marginRight="";return}
+var t=document.createRange();t.selectNodeContents(h.firstChild);var target=t.getBoundingClientRect().width,f=16;sub.style.fontSize=f+"px";
+while(f<24&&rows(sub)[0]<target-2){f+=.25;sub.style.fontSize=f+"px"}while(f>12&&rows(sub)[0]>target+2){f-=.25;sub.style.fontSize=f+"px"}
+box.style.width=Math.round(Math.min(innerWidth-24,Math.max(Math.max.apply(null,rows(sub)),252)*1.05))+"px";box.style.marginLeft=box.style.marginRight="auto"}
 fit();addEventListener("resize",fit);document.fonts&&document.fonts.ready.then(fit)})();
 </script></body></html>`;
 }

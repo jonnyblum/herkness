@@ -403,7 +403,7 @@ export function spacePage(ctx: UiContext, user: User, space: Space & { role: Rol
     return item(`/s/p/${e(pt.slug)}`, pt.name, fp?.live_deployment_id, `${who(pt.visibility)}${tiles.length} artifact${tiles.length === 1 ? "" : "s"}`, link, `${pt.name} ${pt.slug} ${link}`, frame);
   }).join("");
   const mcp = ctx.connectorUrl.replace(/^https?:\/\//, "");
-  const prompt = `Use ${mcp} to publish this artifact and reply with the live link. Not set up yet? Read ${mcp.replace(/\/mcp$/, "")}/start and walk me through it.`;
+  const prompt = `Use ${mcp} to publish this artifact and reply with the live link. If not set up yet, read ${mcp.replace(/\/mcp$/, "")}/start and walk me through it.`;
   // Publishing happens in the chat where it was built: the tile hands over the prompt, no new page.
   const addArtifact = `<div class="item add"><details class="more pub"><summary aria-label="Publish something"><div class="frame"><span class="plus">+</span></div><div class="info"><div class="tx"><div class="t">Publish something</div><div class="row"><span>Ask your AI to publish it</span></div></div></div></summary><div class="pop pubpop"><p>Paste this into the chat where you built it.</p><div class="pp">${e(prompt)}</div><div class="pa"><a href="/start">Setup guide</a><button type="button" class="btn small" data-copy-link="${e(prompt)}" data-label="Copy">Copy</button></div></div></details></div>`;
   const addPortal = canEdit && projects.length && portals.length ? add("/s/p/new", "New portal", "Stack artifacts into one page with one link.") : "";
