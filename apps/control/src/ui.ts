@@ -3,7 +3,7 @@
 
 import { themed, THEME_BOOT, type ThemeChoice } from "./theme.ts";
 import type { Store, ProjectRow, DeploymentRow } from "../../../packages/core/src/store.ts";
-import type { Accounts, Portal, Space, User, Visibility, CustomDomain, Role } from "../../../packages/core/src/accounts.ts";
+import type { Accounts, Portal, Space, User, Visibility, Role } from "../../../packages/core/src/accounts.ts";
 import { escapeHtml as e } from "./auth.ts";
 
 export interface UiContext {
@@ -45,11 +45,6 @@ export function keepNoticeHtml(k: KeepNotice, button: (cta: string) => string): 
 }
 
 export const VIS_LABEL: Record<Visibility, string> = { private: "Only me", people: "People", team: "Team", company: "Company", public: "Anyone with link" };
-const VIS_HINT: Record<Visibility, string> = {
-  private: "Only you and space admins.", people: "People you add by email, or everyone at a domain.", team: "Members of one team.",
-  company: "Everyone in this space, and anyone with your company email domain.", public: "Anyone who has the link.",
-};
-
 export function ago(iso: string | null | undefined): string {
   if (!iso) return "never";
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
@@ -121,6 +116,10 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:36px 28px}
 .item{position:relative;min-width:0}
 .item .cover{position:absolute;inset:0;z-index:1;border-radius:10px}
+.pf{display:flex;flex-direction:column;padding:1px}.pf-h{flex:none;display:flex;align-items:center;gap:3px;height:26px;padding:0 8px;border-bottom:1px solid var(--line);overflow:hidden;border-radius:9px 9px 0 0;background:var(--surface)}
+.pf-h b{font-size:10.5px;white-space:nowrap}.pf-h i{font-style:normal;font-size:9.5px;font-weight:600;padding:3px 8px;border-radius:99px;color:var(--muted);white-space:nowrap;max-width:40%;overflow:hidden;text-overflow:ellipsis}.pf-h i.on{background:var(--ink);color:var(--on-ink)}
+.pf-b{flex:1;border-radius:0 0 9px 9px;background:var(--surface) center top/100% auto no-repeat}.pf-g{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:5px;padding:6px;background:var(--bg);overflow:hidden;border-radius:0 0 9px 9px}
+.pf-g div{min-height:0;border-radius:4px;background:var(--surface) center top/100% auto no-repeat;box-shadow:0 0 0 1px var(--line)}
 .item .frame{aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:var(--surface) center top/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .15s ease}
 .item:hover .frame{box-shadow:inset 0 0 0 1px var(--line3,#b9b9c0)}
 .item .info{display:flex;align-items:center;gap:8px;margin-top:12px}.item .tx{flex:1;min-width:0}
@@ -242,6 +241,31 @@ table.plain{width:100%;border-collapse:collapse;font-size:14px}table.plain td{pa
 .seeall{border:0;background:transparent;padding:0;cursor:pointer;font-family:inherit}
 @media(max-width:900px){.apage{grid-template-columns:1fr;gap:28px}.apage .stage iframe{height:60vh}.apage .stage.zoom{height:60vh}.apage .stage.zoom iframe{width:100%;height:60vh;transform:none}}
 
+.apage .stage.pm{position:relative;background:var(--surface);overflow:visible}.pm-body{border-radius:0 0 12px 12px;overflow:hidden}.pm-head{display:flex;align-items:center;gap:18px;min-height:52px;padding:0 16px;border-bottom:1px solid var(--line);overflow:hidden}
+.pm-name{flex:none;font-size:14px;white-space:nowrap}.pm-tabs{flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.pm-tabs::-webkit-scrollbar{display:none}.pm-tabs.sl{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px);mask-image:linear-gradient(90deg,transparent 0,#000 14px)}.pm.empty .pm-head{display:none}.pm.empty .pm-body{border-radius:12px}
+.pm-tabs .pm-add{flex:none;position:sticky;right:0;background:var(--surface);box-shadow:-10px 0 10px -2px var(--surface)}.pm-tab{flex:none}
+.pmcol{min-width:0}.pm-bar{display:inline-flex;gap:2px;padding:3px;margin-bottom:12px;border-radius:9px;background:var(--soft)}
+.pm-bar button{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border:0;border-radius:7px;background:transparent;font:inherit;font-size:13.5px;font-weight:500;color:var(--muted);cursor:pointer}
+.pm-bar button svg{width:15px;height:15px}.pm-bar button:hover{color:var(--ink)}.pm-bar button[aria-checked=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line)}.pm-bar button:disabled{cursor:default}
+.pm-tab{display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;user-select:none;touch-action:none}
+.pm-tab:hover{background:var(--soft);color:var(--ink)}.pm-tab.on{background:var(--ink);color:var(--on-ink)}
+.pm-x{border:0;background:transparent;color:inherit;opacity:0;width:18px;height:18px;margin-right:-6px;border-radius:99px;font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.pm-tab:hover .pm-x,.pm-tile:hover .pm-x{opacity:.7}.pm-x:hover{opacity:1!important;background:rgba(127,127,127,.18)}@media(hover:none){.pm-x{opacity:.7}}
+.pm-add{border:0;background:transparent;width:30px;height:30px;border-radius:99px;font-size:18px;color:var(--muted);cursor:pointer}.pm-add:hover{background:var(--soft);color:var(--ink)}
+.pm-frame{height:70vh;position:relative;overflow:hidden}.apage .pm-frame iframe{position:absolute;top:0;left:0;border:0;width:calc(100% / var(--z,1));height:calc(70vh / var(--z,1));transform:scale(var(--z,1));transform-origin:0 0;background:#fff}
+.pm.g .pm-head{display:none}.pm.g .pm-body{border-radius:12px}.pm-head{padding:0 10px!important}.pm-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;background:var(--bg)}
+.pm-tile{position:relative;background:var(--surface);border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--line);cursor:grab;user-select:none;touch-action:none}
+.pm-th{display:flex;align-items:center;justify-content:space-between;gap:8px;height:34px;padding:0 10px 0 12px;font-size:12.5px;font-weight:600;border-bottom:1px solid var(--line)}.pm-th span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-tile .pm-x{position:absolute;top:6px;right:6px;margin:0;width:24px;height:24px;background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.pm-img{aspect-ratio:16/10;background:var(--soft) center top/100% auto no-repeat}
+.pm-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.pm-tools .pm-bar{margin-bottom:0}.pm-hr{flex:none}.pm-addh{height:30px;padding:0 12px;border:0;border-radius:99px;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}.pm-addh:hover{background:var(--soft);color:var(--ink)}.pm.g .pm-body{background:var(--bg)}
+.pm.sorting,.pm.sorting *{cursor:grabbing!important}.pm .dragging{opacity:.45}
+.pm-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:340px;color:var(--muted);font-size:14px}.pm-empty p{margin:0}
+.pm-pick{position:absolute;z-index:5;width:min(320px,calc(100% - 16px));background:var(--surface);border-radius:10px;box-shadow:0 0 0 1px var(--line),0 16px 40px -12px var(--shadow);padding:6px}
+.pm-pick input{width:100%;height:34px;border:0;border-bottom:1px solid var(--line);background:transparent;padding:0 8px;font-size:14px;color:var(--ink);outline:none;margin-bottom:4px}
+.pm-pick ul{list-style:none;margin:0;padding:0;max-height:280px;overflow:auto}.pm-pick li button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:6px 8px;border-radius:7px;font-size:13.5px;color:var(--ink);text-align:left;cursor:pointer}
+.pm-pick li button:hover,.pm-pick li button:focus{background:var(--soft);outline:none}.pm-pick i{flex:none;width:36px;height:26px;border-radius:4px;background:var(--soft) center top/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line)}.pm-pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-pick .none{padding:10px 8px;color:var(--muted);font-size:13px}
+.pcreate{margin-top:24px}.pcreate .btn{width:100%;justify-content:center}.pcreate .btn:disabled{opacity:.4;cursor:default}
+@media(max-width:900px){.pm-frame{height:60vh}.apage .pm-frame iframe{width:100%;height:60vh;transform:none}.pm-grid{grid-template-columns:1fr}}
 .nores{display:none;color:var(--muted);font-size:14px;margin:48px 0 0}
 .back{display:inline-flex;margin-top:24px;color:var(--muted);font-size:14px;text-decoration:none}.back:hover{color:var(--ink)}
 @media(max-width:640px){.acct>summary{max-width:170px}.acct .menu{position:fixed;left:12px;right:12px;top:60px;width:auto}.rail{grid-auto-columns:80%;gap:16px}.arr{display:none}.search{width:100%}.head{gap:16px}.top{padding:0 16px;height:56px}.top .who{display:none}.right{gap:6px}.right .btn.small{padding:7px 12px}.wrap{padding:4px 16px 64px}h1{font-size:30px;margin-top:20px}.lib-label{margin:36px 0 14px}.lib{gap:28px}.item.add .plus{width:38px;height:38px;font-size:20px}}
@@ -338,7 +362,7 @@ function upd(){document.querySelectorAll("[data-shelf]").forEach(function(sh){va
 document.querySelectorAll("[data-shelf] .rail").forEach(function(r){r.addEventListener("scroll",upd,{passive:true})});
 document.addEventListener("click",function(ev){var b=ev.target.closest(".arr");if(!b)return;var r=b.closest("[data-shelf]").querySelector(".rail");r.scrollBy({left:(+b.getAttribute("data-dir"))*r.clientWidth*.8,behavior:"smooth"})});
 addEventListener("resize",upd);upd();
-document.addEventListener("toggle",function(ev){var d=ev.target;if(!d.matches||!d.matches("details.more")||!d.open)return;document.querySelectorAll("details.more[open]").forEach(function(o){if(o!==d)o.removeAttribute("open")});var p=d.querySelector(".pop");if(d.classList.contains("pub")){var f=d.querySelector(".frame").getBoundingClientRect();p.style.top=(f.bottom+8)+"px";var pw=Math.min(340,innerWidth-24);p.style.left=Math.max(12,Math.min(f.left,innerWidth-pw-12))+"px"}else{var r=d.querySelector("summary").getBoundingClientRect();p.style.top=(r.bottom+6)+"px";p.style.left=Math.max(8,r.right-p.offsetWidth)+"px"}},true);
+document.addEventListener("toggle",function(ev){var d=ev.target;if(!d.matches||!d.matches("details.more")||!d.open)return;document.querySelectorAll("details.more[open]").forEach(function(o){if(o!==d)o.removeAttribute("open")});var p=d.querySelector(".pop");if(d.classList.contains("pub")){var f=d.querySelector(".frame").getBoundingClientRect();p.style.top=(f.bottom+8)+"px";var pw=Math.min(340,innerWidth-24);p.style.left=Math.max(12,Math.min(f.left,innerWidth-pw-12))+"px"}else{var r=d.querySelector("summary").getBoundingClientRect(),h=p.offsetHeight;p.style.top=(r.bottom+6+h>innerHeight-8&&r.top-6-h>8?r.top-6-h:r.bottom+6)+"px";p.style.left=Math.max(8,r.right-p.offsetWidth)+"px"}},true);
 document.addEventListener("click",function(ev){document.querySelectorAll("details.more[open]").forEach(function(d){if(!d.contains(ev.target))d.removeAttribute("open")})});
 function closeAll(){document.querySelectorAll("details.more[open]").forEach(function(d){d.removeAttribute("open")})}addEventListener("scroll",closeAll,{passive:true});document.querySelectorAll(".rail").forEach(function(r){r.addEventListener("scroll",closeAll,{passive:true})})})();`;
 
@@ -352,8 +376,8 @@ export function spacePage(ctx: UiContext, user: User, space: Space & { role: Rol
   const copy = (link: string, name: string) => `<button class="cp" type="button" data-copy-link="${e(link)}" aria-label="Copy link to ${e(name)}" title="Copy link">${COPY_ICON}</button>`;
   const DOTS = `<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></svg>`;
   // Hover reveals copy-link and ⋯ (View, Copy link, Settings); always shown on touch screens.
-  const item = (href: string, name: string, dep: string | null | undefined, status: string, link: string | undefined, q: string) =>
-    `<div class="item" data-q="${e(q.toLowerCase())}"><a class="cover" href="${href}" aria-label="${e(name)}"></a><div class="frame" ${thumb(dep)}></div>
+  const item = (href: string, name: string, dep: string | null | undefined, status: string, link: string | undefined, q: string, frame?: string) =>
+    `<div class="item" data-q="${e(q.toLowerCase())}"><a class="cover" href="${href}" aria-label="${e(name)}"></a>${frame ?? `<div class="frame" ${thumb(dep)}></div>`}
 <div class="info"><div class="tx"><div class="t">${e(name)}</div><div class="row"><span>${status}</span></div></div><div class="acts">${link ? copy(link, name) : ""}<details class="more"><summary aria-label="More for ${e(name)}" title="More">${DOTS}</summary><div class="pop">${link ? `<a href="${e(link)}" target="_blank" rel="noopener">View</a><button type="button" data-copy-link="${e(link)}" data-label="Copy link">Copy link</button>` : ""}<a href="${href}">Settings</a></div></details></div></div></div>`;
   const add = (href: string, title: string, text: string) =>
     `<div class="item add"><a class="cover" href="${href}" aria-label="${e(title)}"></a><div class="frame"><span class="plus">+</span></div><div class="info"><div class="tx"><div class="t">${e(title)}</div><div class="row"><span>${e(text)}</span></div></div></div></div>`;
@@ -367,7 +391,13 @@ export function spacePage(ctx: UiContext, user: User, space: Space & { role: Rol
     const tiles = JSON.parse(pt.layout_json).tiles as Array<{ project: string }>;
     const fp = tiles[0] ? ctx.store.getProject(tiles[0].project) : undefined;
     const link = ctx.linkFor("portal", pt);
-    return item(`/s/p/${e(pt.slug)}`, pt.name, fp?.live_deployment_id, `${who(pt.visibility)}${tiles.length} artifact${tiles.length === 1 ? "" : "s"}`, link, `${pt.name} ${pt.slug} ${link}`);
+    // The card looks like the portal itself: its tabs over the first artifact, or its grid of tiles.
+    const ps = tiles.map(t => ctx.store.getProject(t.project)).filter((x): x is ProjectRow => Boolean(x?.live_deployment_id));
+    const grid = JSON.parse(pt.layout_json).style === "grid";
+    const frame = `<div class="frame pf">${grid
+      ? `<div class="pf-h"><b>${e(pt.name)}</b></div><div class="pf-g">${ps.slice(0, 4).map(x => `<div ${thumb(x.live_deployment_id)}></div>`).join("")}</div>`
+      : `<div class="pf-h">${ps.slice(0, 4).map((x, i) => `<i${i ? "" : ` class="on"`}>${e(x.name)}</i>`).join("")}</div><div class="pf-b" ${thumb(ps[0]?.live_deployment_id)}></div>`}</div>`;
+    return item(`/s/p/${e(pt.slug)}`, pt.name, fp?.live_deployment_id, `${who(pt.visibility)}${tiles.length} artifact${tiles.length === 1 ? "" : "s"}`, link, `${pt.name} ${pt.slug} ${link}`, frame);
   }).join("");
   const mcp = ctx.connectorUrl.replace(/^https?:\/\//, "");
   const prompt = `Use ${mcp} to publish this artifact and reply with the live link. Not set up yet? Read ${mcp.replace(/\/mcp$/, "")}/start and walk me through it.`;
@@ -401,39 +431,6 @@ ${shelf("Portals", portals.length, portalCards + addPortal, "/s?view=portals", n
 }
 
 // ---------------- Shared pieces ----------------
-function visibilityPanel(ctx: UiContext, kind: "project" | "portal", row: ProjectRow | Portal, action: string, canEdit: boolean): string {
-  const vis = (row.visibility ?? "public") as Visibility;
-  const teams = ctx.accounts.teams(row.space_id!);
-  const grants = ctx.accounts.grants(kind, row.id);
-  return `<div class="panel"><h3>Who can open it</h3>
-<form method="post" action="${action}"><input type="hidden" name="do" value="visibility"><input type="hidden" name="visibility" value="${vis}">
-<div class="seg">${visChoices(vis).map(v => `<button type="button" data-vis="${v}" aria-pressed="${v === vis}"${canEdit ? "" : " disabled"}>${VIS_LABEL[v]}</button>`).join("")}</div>
-${vis === "team" ? `<div class="field"><select name="team" onchange="this.form.submit()">${teams.length ? teams.map(t => `<option value="${e(t.id)}"${t.id === row.team_id ? " selected" : ""}>${e(t.name)}</option>`).join("") : `<option value="">No teams yet</option>`}</select></div>` : ""}
-</form>
-<p class="hint">${VIS_HINT[vis]}${vis === "team" && !teams.length ? ` <a href="/s/settings">Create a team</a>.` : ""}</p>
-${vis === "people" || grants.length ? `<div class="chips">${grants.map(g => `<span class="chip">${e(g)}${canEdit ? `<form method="post" action="${action}" style="display:inline"><input type="hidden" name="do" value="revoke"><input type="hidden" name="pattern" value="${e(g)}"><button aria-label="Remove ${e(g)}">×</button></form>` : ""}</span>`).join("")}</div>
-${canEdit ? `<form method="post" action="${action}" class="field"><input type="hidden" name="do" value="grant"><input name="pattern" placeholder="name@company.com or @company.com" required><button class="btn small">Add</button></form>` : ""}` : ""}
-</div>`;
-}
-
-function domainPanel(ctx: UiContext, kind: "project" | "portal", row: ProjectRow | Portal, action: string, canEdit: boolean): string {
-  const ds = ctx.accounts.domainsFor(kind, row.id);
-  return `<div class="panel"><h3>Your domain</h3>
-${ds.map(d => domainRow(ctx, d, action, canEdit)).join("")}
-${canEdit ? `<form method="post" action="${action}" class="field"><input type="hidden" name="do" value="add_domain"><input name="hostname" placeholder="reports.yourcompany.com" required><button class="btn small">Add</button></form>` : ""}
-${ds.length ? "" : `<p class="hint">Put this on your own address. You add one DNS record; we handle the certificate.</p>`}</div>`;
-}
-
-function domainRow(ctx: UiContext, d: CustomDomain, action: string, canEdit: boolean): string {
-  const detail = d.detail_json ? JSON.parse(d.detail_json) : {};
-  const records: Array<{ type: string; name: string; value: string }> = detail.records ?? [{ type: "CNAME", name: d.hostname, value: ctx.dnsTarget }];
-  return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px">${e(d.hostname)}</b>
-<span class="pill ${d.status === "active" ? "live" : d.status === "error" ? "fail" : "held"}">${d.status === "active" ? "Live" : d.status === "error" ? "Problem" : "Waiting for DNS"}</span></div>
-${d.status === "active" ? `<p class="hint"><a href="https://${e(d.hostname)}" target="_blank" rel="noopener">https://${e(d.hostname)}</a></p>` : `<p class="hint">At your DNS provider, add:</p>${records.map(r => `<div class="copyfield"><code>${e(r.type)} · ${e(r.name)} → ${e(r.value)}</code><button class="btn small ghost" type="button" data-copy="${e(r.value)}">Copy</button></div>`).join("")}
-${detail.message ? `<p class="hint">${e(detail.message)}</p>` : ""}`}
-${canEdit ? `<form method="post" action="${action}" style="margin-top:6px"><input type="hidden" name="do" value="remove_domain"><input type="hidden" name="hostname" value="${e(d.hostname)}"><button class="btn small ghost">Remove</button></form>` : ""}</div>`;
-}
-
 // ---------------- Artifact ----------------
 // "A team" isn't offered yet; it stays listed only for something already set that way.
 const visChoices = (current: Visibility): Visibility[] => (["private", "people", "team", "company", "public"] as Visibility[]).filter(v => v !== "team" || current === "team");
@@ -510,6 +507,26 @@ ${add}</ul>`;
 <script>(function(){var h=new URLSearchParams(location.search).get("domain");if(!h)return;var d=document.querySelector('dialog.modal[data-host="'+h.replace(/"/g,"")+'"]');d&&d.showModal()})()</script>`;
 }
 
+/** The rows of a Links list: the space's own domain once it's live (the main, editable one), then the herkness.com
+ *  address, which always works; a domain still being set up comes after. Editing the name changes it on every row. */
+function addressRows(ctx: UiContext, row: ProjectRow | Portal, space: Space, action: string, canEdit: boolean, link: string, notLive?: string): string {
+  // Links: the space's own domain once it's live (the main one), and the herkness.com address, which always works.
+  // Both carry the same name after the slash; editing it on the main row changes it on every row.
+  const sd = row.space_id ? ctx.accounts.spaceDomain(row.space_id) : undefined;
+  const herkHost = ctx.spacesDomain && space.subdomain ? `${space.subdomain}.${ctx.spacesDomain}` : undefined;
+  const path = (row as any).space_path as string | null | undefined;
+  const copyBtn = (url: string) => `<button type="button" class="ic" data-copy-link="${e(url)}" aria-label="Copy link" title="Copy link">${COPY_ICON}</button>`;
+  const shown = (host: string) => `<span class="pre">${e(host)}/</span><span class="pth">${e(path ?? "")}</span>`;
+  const mainRow = (host: string) => canEdit && path ? `<li class="lrow"><form method="post" action="${action}" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="path">
+<div class="url"><span class="pre">${e(host)}/</span><input name="path" value="${e(path)}" pattern="[A-Za-z0-9-]{2,48}" aria-label="Link name" spellcheck="false"><script>(function(i){var m=document.createElement("span");m.style.cssText="position:absolute;visibility:hidden;white-space:pre";i.parentNode.appendChild(m);function f(){m.style.font=getComputedStyle(i).font;m.style.letterSpacing=getComputedStyle(i).letterSpacing;m.textContent=i.value||"xx";i.style.width=(m.offsetWidth+2)+"px";document.querySelectorAll(".links .pth").forEach(function(x){x.textContent=i.value})}f();i.addEventListener("input",f);document.fonts&&document.fonts.ready.then(f)})(document.currentScript.previousElementSibling)</script></div>
+<button class="save">Save</button>${copyBtn(`https://${host}/${path}/`)}</form></li>`
+    : `<li class="lrow"><span class="lt">${shown(host)}</span>${copyBtn(`https://${host}/${path}/`)}</li>`;
+  return notLive !== undefined ? `<li class="lrow"><p class="notlive">${notLive}</p></li>`
+    : !herkHost || !path ? `<li class="lrow"><span class="lt">${e(link.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</span>${copyBtn(link)}</li>`
+    : sd?.status === "active" ? mainRow(sd.hostname) + `<li class="lrow"><span class="lt">${shown(herkHost)}</span>${copyBtn(`https://${herkHost}/${path}/`)}</li>`
+    : mainRow(herkHost) + (sd ? `<li class="lrow"><button type="button" class="lt wait" onclick="document.getElementById('dom-0').showModal()" title="See setup">${shown(sd.hostname)}</button>${sd.status === "error" ? `<i class="dpill bad">Problem</i>` : `<i class="dpill">Setting up</i>`}</li>` : "");
+}
+
 export function artifactPage(ctx: UiContext, user: User, space: Space & { role: Role }, spaces: Array<Space & { role: Role }>, p: ProjectRow, toast?: string): string {
   const canEdit = ["owner", "admin", "editor"].includes(space.role);
   const action = `/s/a/${p.slug}`;
@@ -537,21 +554,7 @@ ${!isLive && canEdit ? `<form method="post" action="${action}"><input type="hidd
   };
 
   // The address bar: the link name is edited in place; Save appears once you change it.
-  // Links: the space's own domain once it's live (the main one), and the herkness.com address, which always works.
-  // Both carry the same name after the slash; editing it on the main row changes it on every row.
-  const sd = p.space_id ? ctx.accounts.spaceDomain(p.space_id) : undefined;
-  const herkHost = ctx.spacesDomain && space.subdomain ? `${space.subdomain}.${ctx.spacesDomain}` : undefined;
-  const path = p.space_path;
-  const copyBtn = (url: string) => `<button type="button" class="ic" data-copy-link="${e(url)}" aria-label="Copy link" title="Copy link">${COPY_ICON}</button>`;
-  const shown = (host: string) => `<span class="pre">${e(host)}/</span><span class="pth">${e(path ?? "")}</span>`;
-  const mainRow = (host: string) => canEdit && path ? `<li class="lrow"><form method="post" action="${action}" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="path">
-<div class="url"><span class="pre">${e(host)}/</span><input name="path" value="${e(path)}" pattern="[A-Za-z0-9-]{2,48}" aria-label="Link name" spellcheck="false"><script>(function(i){var m=document.createElement("span");m.style.cssText="position:absolute;visibility:hidden;white-space:pre";i.parentNode.appendChild(m);function f(){m.style.font=getComputedStyle(i).font;m.style.letterSpacing=getComputedStyle(i).letterSpacing;m.textContent=i.value||"xx";i.style.width=(m.offsetWidth+2)+"px";document.querySelectorAll(".links .pth").forEach(function(x){x.textContent=i.value})}f();i.addEventListener("input",f);document.fonts&&document.fonts.ready.then(f)})(document.currentScript.previousElementSibling)</script></div>
-<button class="save">Save</button>${copyBtn(`https://${host}/${path}/`)}</form></li>`
-    : `<li class="lrow"><span class="lt">${shown(host)}</span>${copyBtn(`https://${host}/${path}/`)}</li>`;
-  const herk = !live ? `<li class="lrow"><p class="notlive">Not live yet.${latestV ? ` ${e(latestV.problems?.[0] ?? latestV.changes?.[0] ?? latestV.summary ?? "")}` : ""}</p></li>`
-    : !herkHost || !path ? `<li class="lrow"><span class="lt">${e(link.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</span>${copyBtn(link)}</li>`
-    : sd?.status === "active" ? mainRow(sd.hostname) + `<li class="lrow"><span class="lt">${shown(herkHost)}</span>${copyBtn(`https://${herkHost}/${path}/`)}</li>`
-    : mainRow(herkHost) + (sd ? `<li class="lrow"><button type="button" class="lt wait" onclick="document.getElementById('dom-0').showModal()" title="See setup">${shown(sd.hostname)}</button>${sd.status === "error" ? `<i class="dpill bad">Problem</i>` : `<i class="dpill">Setting up</i>`}</li>` : "");
+  const herk = addressRows(ctx, p, space, action, canEdit, link, live ? undefined : `Not live yet.${latestV ? ` ${e(latestV.problems?.[0] ?? latestV.changes?.[0] ?? latestV.summary ?? "")}` : ""}`);
 
   const body = `<div class="ahead">
 ${canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="rename"><h1 class="aname"><textarea name="name" rows="1" aria-label="Name" spellcheck="false" onchange="this.form.submit()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${e(p.name)}</textarea></h1></form>` : `<h1 class="aname">${e(p.name)}</h1>`}
@@ -593,22 +596,77 @@ export function portalPageUi(ctx: UiContext, user: User, space: Space & { role: 
   const canEdit = ["owner", "admin", "editor"].includes(space.role);
   const projects = ctx.accounts.projectsIn(space.id).filter(p => p.live_deployment_id);
   const layout = portal ? JSON.parse(portal.layout_json) : { style: "tabs", tiles: [] };
-  const chosen: string[] = layout.tiles.map((t: any) => t.project);
-  const ordered = [...chosen.map(id => projects.find(p => p.id === id)).filter(Boolean), ...projects.filter(p => !chosen.includes(p.id))] as ProjectRow[];
+  const chosen: string[] = (layout.tiles as Array<{ project: string }>).map(t => t.project).filter(id => projects.some(p => p.id === id));
   const action = portal ? `/s/p/${portal.slug}` : "/s/p/new";
   const link = portal ? ctx.linkFor("portal", portal) : "";
-  const body = `
-<p class="sub" style="margin:0"><a href="/s" style="text-decoration:none">← ${e(space.name)}</a></p>
-<h1>${portal ? e(portal.name) : "New portal"}</h1><p class="sub">Stack artifacts into one page with one link. Viewers only see the artifacts they can open.</p>
-${portal ? `<div class="linkbar" style="margin-bottom:22px"><code>${e(link)}</code><button class="btn small" data-copy="${e(link)}">Copy link</button><a class="btn small ghost" href="${e(link)}" target="_blank" rel="noopener">Open</a></div>` : ""}
-<div class="two"><div>
-<form method="post" action="${action}"><input type="hidden" name="do" value="save">
- <div class="panel"><div class="field" style="margin-top:0"><input name="name" value="${e(portal?.name ?? "")}" placeholder="Portal name, e.g. Ample · Client reporting" required ${canEdit ? "" : "disabled"}></div>
- <div class="seg" style="margin-top:12px">${["tabs", "grid"].map(s => `<label style="cursor:pointer"><input type="radio" name="style" value="${s}" ${layout.style === s ? "checked" : ""} style="margin-right:6px">${s === "tabs" ? "Tabs" : "Grid"}</label>`).join("&nbsp;&nbsp;")}</div></div>
- <div class="tilepick">${ordered.map(p => `<label><input type="checkbox" name="tile" value="${e(p.id)}" ${chosen.includes(p.id) ? "checked" : ""}><div><div class="thumb" ${thumb(p.live_deployment_id)}></div><div class="n">${e(p.name)}</div></div></label>`).join("") || `<p class="hint">Publish some artifacts first.</p>`}</div>
- ${canEdit ? `<button class="btn" style="margin-top:18px">${portal ? "Save" : "Create portal"}</button>` : ""}
-</form></div>
-<aside>${portal ? visibilityPanel(ctx, "portal", portal, action, canEdit) + `<div class="panel">${domainSection(ctx, "portal", portal, action, ["owner", "admin"].includes(space.role))}</div>` + (canEdit ? `<form method="post" action="${action}" onsubmit="return confirm('Delete this portal? The artifacts stay.')"><input type="hidden" name="do" value="delete"><button class="btn small ghost" style="color:var(--bad)">Delete portal</button></form>` : "") : `<div class="panel"><p class="hint" style="margin:0">Pick the artifacts, in the order you want the tabs. You can change who sees it after creating it.</p></div>`}</aside></div>`;
+  // What the editor needs for every artifact it can add: name, thumbnail and a preview it may show.
+  const data = projects.map(p => ({ id: p.id, name: p.name, thumb: `/thumb/${p.live_deployment_id}.png`, src: ctx.previewSrc(p.live_deployment_id!) }));
+  const state = { style: layout.style === "grid" ? "grid" : "tabs", tiles: chosen, edit: canEdit, save: portal ? action : "" };
+  const json = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
+  const title = portal
+    ? (canEdit ? `<form method="post" action="${action}"><input type="hidden" name="do" value="rename"><h1 class="aname"><textarea name="name" rows="1" aria-label="Name" spellcheck="false" onchange="this.form.submit()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${e(portal.name)}</textarea></h1></form>` : `<h1 class="aname">${e(portal.name)}</h1>`)
+    : `<h1 class="aname"><textarea id="pname" rows="1" aria-label="Name" spellcheck="false" placeholder="Untitled portal" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea></h1>`;
+  // Tabs or grid is part of building the portal, so it sits on the preview itself.
+  const layoutSec = `<div class="pm-bar" role="radiogroup" aria-label="Layout">${[["tabs", "Tabs", `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M1.5 6h13M5.5 2.5V6"/></svg>`], ["grid", "Grid", `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2"/></svg>`]].map(([v, l, ic]) => `<button type="button" role="radio" data-style="${v}" aria-checked="${state.style === v}"${canEdit ? "" : " disabled"}>${ic}${l}</button>`).join("")}</div>`;
+  const aside = portal
+    ? `${domainSection(ctx, "portal", portal, action, ["owner", "admin"].includes(space.role), addressRows(ctx, portal, space, action, canEdit, link))}
+  ${accessSection(ctx, "portal", portal, action, canEdit)}
+  ${canEdit ? `<details class="adv"><summary>Advanced</summary><div class="advb"><form method="post" action="${action}" onsubmit="return confirm('Delete this portal? The artifacts stay.')"><input type="hidden" name="do" value="delete"><button class="btn small ghost danger">Delete portal</button></form></div></details>` : ""}`
+    : `<form method="post" action="/s/p/new" id="pcreate" class="pcreate"><input type="hidden" name="do" value="save"><button class="btn" disabled>Create portal</button></form>`;
+  const body = `<div class="ahead">
+${title}
+<p class="sub">${portal ? `Updated ${ago(portal.updated_at)}` : "Add artifacts, then drag to set their order."}</p></div>
+<div class="apage">
+ <div class="pmcol"><div class="pm-tools">${layoutSec}<span class="pm-hr" id="pm-hr"></span></div><div class="stage pm${state.style === "grid" ? " g" : ""}" id="pm"><div class="pm-head"><nav class="pm-tabs" id="pm-tabs"></nav></div><div class="pm-body" id="pm-body"></div>
+  <div class="pm-pick" id="pm-pick" hidden><input type="text" placeholder="Search your artifacts" aria-label="Search your artifacts" autocomplete="off"><ul></ul></div></div></div>
+ <aside class="aside">
+  ${aside}
+ </aside>
+</div>
+<script>document.querySelectorAll(".aname textarea").forEach(function(t){t.style.height=t.scrollHeight+"px"})</script>
+<script>(function(){
+var A=${json(data)},S=${json(state)},byId={};A.forEach(function(a){byId[a.id]=a});S.tiles=S.tiles.filter(function(id){return byId[id]});
+var pm=document.getElementById("pm"),tabs=document.getElementById("pm-tabs"),hr=document.getElementById("pm-hr"),body=document.getElementById("pm-body"),pick=document.getElementById("pm-pick"),q=pick.querySelector("input"),list=pick.querySelector("ul");
+var active=S.tiles[0]||null,justDragged=false,timer;
+function el(t,c,h){var x=document.createElement(t);if(c)x.className=c;if(h!=null)x.textContent=h;return x}
+function x(id){var b=el("button","pm-x","×");b.type="button";b.title="Remove";b.setAttribute("aria-label","Remove "+byId[id].name);b.dataset.x="1";b.onclick=function(ev){ev.stopPropagation();S.tiles=S.tiles.filter(function(t){return t!==id});if(active===id)active=S.tiles[0]||null;changed()};return b}
+function addBtn(cls,label){var b=el("button",cls,label);b.type="button";b.onclick=function(ev){ev.stopPropagation();openPick(b)};return b}
+function render(){
+ pm.classList.toggle("g",S.style==="grid");pm.classList.toggle("empty",!S.tiles.length);tabs.innerHTML="";hr.innerHTML="";body.innerHTML="";
+ var left=A.filter(function(a){return S.tiles.indexOf(a.id)<0});
+ if(S.style==="tabs"){
+  S.tiles.forEach(function(id){var t=el("div","pm-tab"+(id===active?" on":""));t.dataset.id=id;t.appendChild(el("span",null,byId[id].name));if(S.edit)t.appendChild(x(id));t.onclick=function(){if(justDragged)return;active=id;render()};tabs.appendChild(t)});
+  if(S.edit&&left.length&&S.tiles.length)tabs.appendChild(addBtn("pm-add","+"));
+  tabs.onscroll=function(){tabs.classList.toggle("sl",tabs.scrollLeft>2)};
+  var on=tabs.querySelector(".pm-tab.on");if(on){var tr=tabs.getBoundingClientRect(),or=on.getBoundingClientRect(),ad=tabs.querySelector(".pm-add"),pad=ad?ad.offsetWidth+8:0;if(or.right>tr.right-pad)tabs.scrollLeft+=or.right-tr.right+pad;else if(or.left<tr.left)tabs.scrollLeft-=tr.left-or.left+8}tabs.classList.toggle("sl",tabs.scrollLeft>2);
+  if(active&&byId[active]){var f=el("iframe");f.title=byId[active].name;f.setAttribute("sandbox","allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads");f.src=byId[active].src;var z=el("div","pm-frame");z.appendChild(f);body.appendChild(z);zoom()}
+ }else{
+  var g=el("div","pm-grid");S.tiles.forEach(function(id){var t=el("div","pm-tile");t.dataset.id=id;t.title=byId[id].name;if(S.edit)t.appendChild(x(id));var i=el("div","pm-img");i.style.backgroundImage="url('"+byId[id].thumb+"')";t.appendChild(i);g.appendChild(t)});
+  body.appendChild(g);if(S.edit&&left.length&&S.tiles.length)hr.appendChild(addBtn("btn small ghost","+ Add artifact"));
+ }
+ if(!S.tiles.length){var m=el("div","pm-empty");m.appendChild(el("p",null,A.length?"Add the artifacts this portal shows.":"Publish an artifact first, then add it here."));if(S.edit&&A.length)m.appendChild(addBtn("btn small","+ Add artifact"));body.appendChild(m)}
+ var c=document.querySelector("#pcreate button");if(c)c.disabled=!S.tiles.length;
+}
+function zoom(){var f=body.querySelector(".pm-frame");if(f)f.style.setProperty("--z",String(Math.min(1,f.clientWidth/1280)))}
+addEventListener("resize",zoom);
+function openPick(anchor){var r=anchor.getBoundingClientRect(),p=pm.getBoundingClientRect();pick.hidden=false;pick.style.left=Math.max(8,Math.min(r.left-p.left,p.width-pick.offsetWidth-8))+"px";pick.style.top=(r.bottom-p.top+6)+"px";q.value="";fill();q.focus()}
+function fill(){list.innerHTML="";var s=q.value.trim().toLowerCase(),n=0;A.forEach(function(a){if(S.tiles.indexOf(a.id)>=0||(s&&a.name.toLowerCase().indexOf(s)<0))return;n++;var li=el("li");var b=el("button");b.type="button";var th=el("i");th.style.backgroundImage="url('"+a.thumb+"')";b.appendChild(th);b.appendChild(el("span",null,a.name));b.onclick=function(){S.tiles.push(a.id);active=a.id;pick.hidden=true;changed()};li.appendChild(b);list.appendChild(li)});if(!n)list.appendChild(el("li","none","No matches"))}
+q.addEventListener("input",fill);q.addEventListener("keydown",function(ev){if(ev.key==="Escape")pick.hidden=true;if(ev.key==="Enter"){var b=list.querySelector("button");if(b)b.click()}});
+document.addEventListener("click",function(ev){if(!pick.hidden&&!pick.contains(ev.target))pick.hidden=true});
+// Drag to reorder: hold and move a tab or tile; it swaps into place as you pass others.
+var drag=null;
+pm.addEventListener("pointerdown",function(ev){if(!S.edit||ev.button)return;var it=ev.target.closest(".pm-tab,.pm-tile");if(!it||ev.target.closest("[data-x]"))return;drag={it:it,x:ev.clientX,y:ev.clientY,on:false}});
+addEventListener("pointermove",function(ev){if(!drag)return;if(!drag.on){if(Math.abs(ev.clientX-drag.x)+Math.abs(ev.clientY-drag.y)<6)return;drag.on=true;drag.it.classList.add("dragging");pm.classList.add("sorting")}
+ ev.preventDefault();var o=document.elementFromPoint(ev.clientX,ev.clientY);o=o&&o.closest(".pm-tab,.pm-tile");if(!o||o===drag.it||o.parentNode!==drag.it.parentNode)return;
+ var k=[].indexOf.call(o.parentNode.children,o),d=[].indexOf.call(o.parentNode.children,drag.it);o.parentNode.insertBefore(drag.it,d>k?o:o.nextSibling)});
+addEventListener("pointerup",function(){if(!drag)return;var on=drag.on;drag.it.classList.remove("dragging");pm.classList.remove("sorting");drag=null;if(!on)return;
+ justDragged=true;setTimeout(function(){justDragged=false},50);S.tiles=[].map.call(pm.querySelectorAll(".pm-tab,.pm-tile"),function(n){return n.dataset.id});changed()});
+document.querySelectorAll(".pm-bar button").forEach(function(b){b.addEventListener("click",function(){if(!S.edit||S.style===b.dataset.style)return;S.style=b.dataset.style;document.querySelectorAll(".pm-bar button").forEach(function(o){o.setAttribute("aria-checked",o===b)});changed()})});
+function fields(f){f.append("style",S.style);S.tiles.forEach(function(id){f.append("tile",id)});return f}
+function changed(){render();if(!S.save)return;clearTimeout(timer);timer=setTimeout(function(){fetch(S.save,{method:"POST",body:fields(new URLSearchParams([["do","save"]])),headers:{"content-type":"application/x-www-form-urlencoded"},credentials:"same-origin",redirect:"manual"})},250)}
+var cf=document.getElementById("pcreate");if(cf)cf.addEventListener("submit",function(){var n=document.getElementById("pname");[["name",n?n.value:""],["style",S.style]].concat(S.tiles.map(function(id){return["tile",id]})).forEach(function(p){var i=document.createElement("input");i.type="hidden";i.name=p[0];i.value=p[1];cf.appendChild(i)})});
+render();
+})()</script>`;
   return shell(ctx, { title: portal?.name ?? "New portal", user, space, spaces, body, toast });
 }
 

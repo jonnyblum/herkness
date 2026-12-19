@@ -539,7 +539,7 @@ export function createControlServer(cfg: ControlConfig) {
     if (!portal) {
       if (f.get("do") !== "save") return ["/s/p/new"];
       if (!tiles.length) return ["/s/p/new", "Pick at least one artifact"];
-      const p = accounts.createPortal(spaceId, f.get("name") ?? "Portal", tiles, user.id);
+      const p = accounts.createPortal(spaceId, (f.get("name") ?? "").trim() || "Untitled portal", tiles, user.id);
       accounts.updatePortal(p.id, { layout: { style: f.get("style") === "grid" ? "grid" : "tabs", tiles: tiles.map(t => ({ project: t })) } }, user.id);
       return [`/s/p/${p.slug}`, "Portal created"];
     }
@@ -547,12 +547,14 @@ export function createControlServer(cfg: ControlConfig) {
     try {
       switch (f.get("do")) {
         case "save": {
-          const prev: string[] = JSON.parse(portal.layout_json).tiles.map((t: any) => t.project);
-          const ordered = [...prev.filter(id => tiles.includes(id)), ...tiles.filter(id => !prev.includes(id))];
+          // Tiles arrive in the order they're shown: that order is the portal's order.
+          const ordered = [...new Set(tiles)];
           accounts.updatePortal(portal.id, { layout: { style: f.get("style") === "grid" ? "grid" : "tabs", tiles: ordered.map(t => ({ project: t })) } }, user.id);
           const n = (f.get("name") ?? "").trim(); if (n && n !== portal.name) accounts.rename("portal", portal.id, n, user.id);
           return [at, "Saved"];
         }
+        case "rename": { const n = (f.get("name") ?? "").trim(); if (n) accounts.rename("portal", portal.id, n, user.id); return [at, "Renamed"]; }
+        case "path": { const err = accounts.setPath("portal", portal.id, f.get("path") ?? "", user.id); return [at, err || "Link changed. The old one still works."]; }
         case "visibility": {
           const v = f.get("visibility") as Visibility;
           if (!VISIBILITIES.includes(v)) return [at];

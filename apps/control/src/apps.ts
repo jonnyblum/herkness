@@ -94,18 +94,18 @@ export function portalPage(portal: Portal, tiles: Array<{ name: string; src: str
   const accent = /^#[0-9a-f]{3,8}$/i.test(brand.accent ?? "") ? brand.accent : "#111111";
   const grid = layout.style === "grid";
   const tabs = tiles.map((t, i) => `<button role="tab" aria-selected="${i === 0}" data-i="${i}">${e(t.name)}</button>`).join("");
-  const frames = tiles.map((t, i) => `<section class="tile" data-i="${i}"${!grid && i ? " hidden" : ""}>${grid ? `<h2>${e(t.name)}</h2>` : ""}<iframe title="${e(t.name)}" sandbox="${SANDBOX}" ${i === 0 || grid ? `src="${e(t.src)}"` : `data-src="${e(t.src)}"`} loading="lazy"></iframe></section>`).join("");
+  const frames = tiles.map((t, i) => `<section class="tile" data-i="${i}"${!grid && i ? " hidden" : ""}><iframe title="${e(t.name)}" sandbox="${SANDBOX}" ${i === 0 || grid ? `src="${e(t.src)}"` : `data-src="${e(t.src)}"`} loading="lazy"></iframe></section>`).join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(portal.name)}</title>${previewTags(portal.name, lp)}
 <style>
-:root{--accent:${accent}}*{box-sizing:border-box}html,body{margin:0;height:100%;font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;background:#f6f5f2}
-header{display:flex;align-items:center;gap:20px;height:56px;padding:0 20px;background:#fff;border-bottom:1px solid #ebe9e4}
+:root{--accent:${accent}}*{box-sizing:border-box}html,body{margin:0;height:100%;font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;background:#f5f6f8}
+header{display:flex;align-items:center;gap:20px;height:56px;padding:0 20px;background:#fff;border-bottom:1px solid #e6e7ec}
 header b{font-size:15px;letter-spacing:-.01em}nav{display:flex;gap:4px;overflow-x:auto}
 nav button{font:inherit;font-weight:600;border:0;background:none;padding:8px 12px;border-radius:99px;color:#666;cursor:pointer;white-space:nowrap}
 nav button[aria-selected=true]{background:var(--accent);color:#fff}
 main{height:calc(100% - 56px)}.tile{height:100%}.tile iframe{border:0;width:100%;height:100%;background:#fff;display:block}
 main.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px;padding:16px;height:auto;min-height:calc(100% - 56px)}
-main.grid .tile{height:620px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}main.grid .tile h2{margin:0;padding:12px 16px;font-size:13px;border-bottom:1px solid #f0eee9}
-main.grid .tile iframe{height:calc(100% - 42px)}.empty{padding:80px 20px;text-align:center;color:#777}
+main.grid .tile{height:620px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}main.grid .tile h2{margin:0;padding:12px 16px;font-size:13px;border-bottom:1px solid #eceef2}
+main.grid .tile iframe{height:100%}.empty{padding:80px 20px;text-align:center;color:#777}
 </style></head><body>
 <header>${brand.logo && /^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(brand.logo) ? `<img src="${brand.logo}" alt="" height="28">` : ""}<b>${e(portal.name)}</b>${grid ? "" : `<nav role="tablist">${tabs}</nav>`}</header>
 <main class="${grid ? "grid" : ""}">${frames || `<div class="empty">${viewer ? "Nothing here is shared with you yet." : "Nothing here is public."}</div>`}</main>
