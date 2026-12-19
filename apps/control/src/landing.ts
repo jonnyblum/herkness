@@ -292,7 +292,12 @@ addEventListener("resize",draw);if(document.fonts)document.fonts.ready.then(draw
 (function(){var h=document.querySelector("header h1"),sub=document.querySelector("header .sub"),box=document.querySelector(".prompt");if(!h||!sub||!box)return;
 function lines(el){var r=document.createRange();r.selectNodeContents(el);return [].slice.call(r.getClientRects()).filter(function(x){return x.width>0})}
 function rows(el){var g={};lines(el).forEach(function(x){var k=Math.round(x.top);g[k]=g[k]||[];g[k].push(x)});return Object.keys(g).sort(function(a,b){return a-b}).map(function(k){var l=g[k];return Math.max.apply(null,l.map(function(x){return x.right}))-Math.min.apply(null,l.map(function(x){return x.left}))})}
-function fit(){if(innerWidth>560){sub.style.fontSize="";box.style.width="";box.style.marginLeft=box.style.marginRight="";return}
+var pre=box.querySelector("pre");
+function fit(){if(innerWidth>560){sub.style.fontSize="";
+// Desktop: the box is as wide as the subtext's first line, and the prompt keeps to its two lines.
+box.style.width=Math.round(rows(sub)[0])+"px";box.style.marginLeft=box.style.marginRight="auto";
+var f=13.5;pre.style.fontSize=f+"px";var lh=function(){var c=getComputedStyle(pre);return pre.clientHeight-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom)>2.5*parseFloat(c.lineHeight)};while(f>10&&lh()){f-=.25;pre.style.fontSize=f+"px"}return}
+pre.style.fontSize="";
 var t=document.createRange();t.selectNodeContents(h.firstChild);var target=t.getBoundingClientRect().width,f=16;sub.style.fontSize=f+"px";
 while(f<24&&rows(sub)[0]<target-2){f+=.25;sub.style.fontSize=f+"px"}while(f>12&&rows(sub)[0]>target+2){f-=.25;sub.style.fontSize=f+"px"}
 box.style.width=Math.round(Math.min(innerWidth-24,Math.max(Math.max.apply(null,rows(sub)),252)*1.05))+"px";box.style.marginLeft=box.style.marginRight="auto"}
