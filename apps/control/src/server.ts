@@ -249,7 +249,8 @@ export function createControlServer(cfg: ControlConfig) {
   }
 
   function mcpContext(user: User) {
-    return { store, accounts, user, space: accounts.homeSpace(user.id), publicBaseUrl: cfg.publicBaseUrl, uploads, linkFor };
+    return { store, accounts, user, space: accounts.homeSpace(user.id), publicBaseUrl: cfg.publicBaseUrl, uploads, linkFor,
+      domains: { service: domains, validHost, dnsTarget: appsHost, spacesDomain } };
   }
 
   async function controlRoutes(req: IncomingMessage, res: ServerResponse, url: URL) {

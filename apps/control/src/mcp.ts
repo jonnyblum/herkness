@@ -12,6 +12,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { randomBytes, createHash } from "node:crypto";
+import { promises as dnsp } from "node:dns";
+import { dnsHost } from "./ui.ts";
 import type { Store, ProjectRow } from "../../../packages/core/src/store.ts";
 import type { Accounts, Portal, Space, User, Visibility } from "../../../packages/core/src/accounts.ts";
 import { VISIBILITIES } from "../../../packages/core/src/accounts.ts";
@@ -40,6 +42,8 @@ export interface McpContext {
   space: Space;
   publicBaseUrl: string;
   uploads: Map<string, PendingUpload>;
+  /** Custom domains: add, check and the DNS target (absent in tests that don't need them). */
+  domains?: { service: { add: Function; check: (h: string) => Promise<boolean> }; validHost: (h: string) => boolean; dnsTarget: string; spacesDomain?: string };
   /** The link people open: custom domain if active, else the apps-domain path. */
   linkFor: (kind: "project" | "portal", row: ProjectRow | Portal) => string;
 }
@@ -217,6 +221,22 @@ function resolveArtifact(ctx: McpContext, ref: string): ProjectRow | undefined {
     ?? mine.find(p => p.name.toLowerCase().includes(r));
 }
 
+/** Is this DNS record visible yet? A CNAME at the root counts when it resolves to the same addresses as its target. */
+export async function dnsHas(type: string, name: string, value: string): Promise<boolean> {
+  const norm = (x: string) => x.toLowerCase().replace(/\.$/, "");
+  try {
+    if (type === "TXT") return (await dnsp.resolveTxt(name)).some(r => r.join("") === value);
+    if (type === "CNAME") {
+      const c = await dnsp.resolveCname(name).catch(() => [] as string[]);
+      if (c.some(x => norm(x) === norm(value))) return true;
+      const [a, b] = await Promise.all([dnsp.resolve4(name).catch(() => [] as string[]), dnsp.resolve4(value).catch(() => [] as string[])]);
+      return a.length > 0 && a.some(ip => b.includes(ip));
+    }
+    if (type === "A") return (await dnsp.resolve4(name)).includes(value);
+  } catch { /* not there yet */ }
+  return false;
+}
+
 export function buildMcpServer(ctx: McpContext): McpServer {
   const server = new McpServer(
     { name: "herkness", version: "2.0.0" },
@@ -263,6 +283,44 @@ export function buildMcpServer(ctx: McpContext): McpServer {
     if (!ctx.user.email) lines.push("", `Claim your space to keep these: ${spaceLink(ctx)}`);
     const text = lines.length ? lines.join("\n") : "Nothing published yet. Ask me to publish an artifact.";
     return { content: [{ type: "text", text }], structuredContent: { report: text } };
+  });
+
+  server.registerTool("custom_domain", {
+    title: "Put the space on your own domain",
+    description: "Set up, or check on, the person's own domain (like reports.acme.com) for their space: every artifact and portal then lives at that domain plus its path. Call it with the domain they give you. The first time it returns the DNS records to add; show them as a small Type / Host / Value table and ask them to say when they've added them. Call it again with the same domain to check: it looks up their DNS and says what's live, what's still missing, or what to fix. Keep what you tell the person short and plain.",
+    inputSchema: { domain: z.string().describe("The domain the person wants, as they wrote it (a URL or with capitals is fine).") },
+  }, async ({ domain }) => {
+    const say = (text: string, extra: Record<string, unknown> = {}) => ({ content: [{ type: "text" as const, text }], structuredContent: { domain: h, ...extra } });
+    // reports.acme.com from "HTTPS://Reports.Acme.com/ample/?x" and the like.
+    const h = String(domain).trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#].*$/, "").replace(/:\d+$/, "").replace(/\.$/, "");
+    const D = ctx.domains;
+    if (!D) return { isError: true, content: [{ type: "text" as const, text: "Custom domains aren't available here." }] };
+    if (!D.validHost(h) || (D.spacesDomain && (h === D.spacesDomain || h.endsWith("." + D.spacesDomain)))) return { isError: true, content: [{ type: "text" as const, text: `"${domain}" isn't a domain you can use. Ask for one they own, like reports.theircompany.com.` }] };
+    const space = ctx.space;
+    if (!["owner", "admin"].includes(ctx.accounts.roleIn(space.id, ctx.user.id) ?? "")) return { isError: true, content: [{ type: "text" as const, text: `Only an admin of ${space.name} can set its domain.` }] };
+    const sub = (row: { space_path?: string | null }) => row.space_path ? `/${row.space_path}` : "";
+    const examples = (host: string) => ctx.accounts.projectsIn(space.id).filter(p => p.live_deployment_id && p.space_path).slice(0, 3).map(p => `https://${host}${sub(p)}/`);
+    let d = ctx.accounts.domainFor(h);
+    if (d && d.space_id !== space.id) return { isError: true, content: [{ type: "text" as const, text: `${h} is already used by another Herkness space. If it's theirs, they can remove it in that space's Settings.` }] };
+    const own = ctx.accounts.spaceDomain(space.id);
+    if (own && own.hostname !== h) return say(`${space.name} already uses ${own.hostname}${own.status === "active" ? " (live)" : " (setting up)"}. To switch to ${h}, remove ${own.hostname} in Settings first (${ctx.publicBaseUrl}/s/settings#domain), then ask again.`, { status: "other_domain", current: own.hostname });
+    let fresh = false;
+    if (!d) { await D.service.add(h, "space", space.id, space.id, ctx.user.id); d = ctx.accounts.domainFor(h)!; fresh = true; }
+    if (!fresh && d.status !== "active") { await D.service.check(h); d = ctx.accounts.domainFor(h)!; }
+    const detail = d.detail_json ? JSON.parse(d.detail_json) : {};
+    const records: Array<{ type: string; name: string; value: string }> = detail.records?.length ? detail.records : [{ type: "CNAME", name: h, value: D.dnsTarget }];
+    if (d.status === "active") {
+      const ex = examples(h);
+      return say(`Live: https://${h}\nEvery artifact and portal in ${space.name} is on it${ex.length ? `, for example ${ex.join(", ")}` : ""}. The ${space.name} herkness.com links keep working too.`, { status: "live", links: ex });
+    }
+    const rows = records.map(r => ({ type: r.type, host: dnsHost(r.name).host, value: r.value }));
+    const found = fresh ? [] : await Promise.all(records.map(r => dnsHas(r.type, r.name, r.value)));
+    const table = ["| Type | Host | Value |", "| --- | --- | --- |", ...rows.map(r => `| ${r.type} | ${r.host} | ${r.value} |`)].join("\n");
+    const apex = dnsHost(h).apex, atRoot = rows.some(r => r.type === "CNAME" && r.host === "@");
+    if (fresh) return say(`Add ${rows.length > 1 ? "these records" : "this record"} where you manage ${apex}:\n\n${table}\n${atRoot ? "\nSome providers call a CNAME at @ an ALIAS or ANAME record.\n" : ""}\nOnce ${rows.length > 1 ? "they're" : "it's"} added, tell me and I'll check. It usually goes live within minutes, sometimes a few hours.`, { status: "added", records: rows });
+    if (found.every(Boolean)) return say(`The DNS ${rows.length > 1 ? "records are" : "record is"} in place for ${h}. Finishing setup (the secure certificate); this usually takes a few minutes. Ask me to check again shortly.`, { status: "dns_ok_pending", records: rows });
+    const missing = rows.filter((_, i) => !found[i]);
+    return say(`${h} isn't live yet: ${missing.length === rows.length ? "the DNS records aren't visible yet" : `still missing ${missing.map(r => `${r.type} ${r.host}`).join(", ")}`}. Here's what to add where you manage ${apex}:\n\n${table}\n\nIf they're already added, DNS can take a while to update; ask me to check again in a bit.`, { status: "dns_missing", records: rows, missing });
   });
 
   server.registerTool("update_settings", {

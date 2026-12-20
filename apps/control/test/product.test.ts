@@ -76,7 +76,7 @@ test("connect, publish, claim, share, portal, domain", async () => {
     const client = new Client({ name: "claude", version: "0" });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${tok.access_token}` } } }));
     const tools = (await client.listTools()).tools.map(t => t.name).sort();
-    assert.deepEqual(tools, ["import_artifact", "list_projects", "make_portal", "my_links", "publish", "update_settings"]);
+    assert.deepEqual(tools, ["custom_domain", "import_artifact", "list_projects", "make_portal", "my_links", "publish", "update_settings"]);
 
     // ---- 2. Publish: one call, live link first, claim link for the anonymous space ----
     const pub: any = await client.callTool({ name: "publish", arguments: { artifact_slug: "9d2a", artifact_url: "https://claude.ai/artifact/X", context: "Meta Ads export, 9/10–11/13", files: [{ path: "index.html", content: fixture, sha256: sha(fixture) }] } });

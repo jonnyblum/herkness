@@ -460,7 +460,7 @@ ${below}
 
 // The host a DNS provider asks for: "@" at the root, otherwise the part before the root domain.
 const TWO_LEVEL = /\.(co|com|org|net|gov|ac|edu)\.[a-z]{2}$/;
-function dnsHost(name: string): { host: string; apex: string } {
+export function dnsHost(name: string): { host: string; apex: string } {
   const parts = name.replace(/\.$/, "").split(".");
   const n = TWO_LEVEL.test(name) ? 3 : 2;
   const apex = parts.slice(-n).join(".");

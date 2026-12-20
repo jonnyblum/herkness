@@ -105,7 +105,7 @@ Claude replies with the live link. Later, "update my Herkness link" publishes a 
 
 ## For the agent doing the publishing
 
-- Tools: publish (alias import_artifact), my_links, update_settings, make_portal.
+- Tools: publish (alias import_artifact), my_links, update_settings, make_portal, custom_domain (put the space on the person's own domain: returns the DNS records, then checks them until it's live).
 - Call publish with each file's path and sha256 and no content. It replies with one upload command per file. Run them, then call publish again with the same arguments.
 - If an upload command is blocked (your sandbox can't reach ${host}): don't retype the file. Give the person the file and the drop link from the reply; they drop it in and it publishes. Then call publish again the same way to get the link.
 - Talk to the person in a sentence or two of plain words. Never show them commands, hashes or error output. If they need to do something, give one step and one link.
