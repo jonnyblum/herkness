@@ -43,7 +43,7 @@ export interface McpContext {
   publicBaseUrl: string;
   uploads: Map<string, PendingUpload>;
   /** Custom domains: add, check and the DNS target (absent in tests that don't need them). */
-  domains?: { service: { add: Function; check: (h: string) => Promise<boolean>; configured: boolean }; validHost: (h: string) => boolean; dnsTarget: string; spacesDomain?: string };
+  domains?: { service: { add: Function; remove: (h: string, by: string) => Promise<void>; check: (h: string) => Promise<boolean>; configured: boolean }; validHost: (h: string) => boolean; dnsTarget: string; spacesDomain?: string };
   /** The link people open: custom domain if active, else the apps-domain path. */
   linkFor: (kind: "project" | "portal", row: ProjectRow | Portal) => string;
 }
@@ -293,8 +293,9 @@ export function buildMcpServer(ctx: McpContext): McpServer {
       domain: z.string().describe("The domain the person wants, as they wrote it (a URL or with capitals is fine)."),
       space: z.string().optional().describe("Which of their spaces it's for (its name or address)."),
       artifact: z.string().optional().describe("The artifact this is for, if the conversation is about one (its name, link or slug): the domain goes on the space it lives in."),
+      start_over: z.boolean().optional().describe("Remove this domain and set it up again from scratch, for one that's stuck or on the wrong space. Only when the person asks or a check keeps failing."),
     },
-  }, async ({ domain, space: wanted, artifact }) => {
+  }, async ({ domain, space: wanted, artifact, start_over }) => {
     const say = (text: string, extra: Record<string, unknown> = {}) => ({ content: [{ type: "text" as const, text }], structuredContent: { domain: h, ...extra } });
     // reports.acme.com from "HTTPS://Reports.Acme.com/ample/?x" and the like.
     const h = String(domain).trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#].*$/, "").replace(/:\d+$/, "").replace(/\.$/, "");
@@ -308,7 +309,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
     const w = (wanted ?? "").trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#].*$/, "");
     const art = artifact ? resolveArtifact(ctx, artifact) : undefined;
     const space = w ? mine.find(x => x.id === w || x.name.toLowerCase() === w || (x.subdomain ?? "") === w || addr(x) === w) ?? mine.find(x => x.name.toLowerCase().includes(w))
-      : mine.find(x => x.id === holder?.space_id) ?? mine.find(x => x.id === art?.space_id) ?? (mine.length === 1 ? mine[0] : undefined);
+      : (start_over ? mine.find(x => x.id === art?.space_id) : undefined) ?? mine.find(x => x.id === holder?.space_id) ?? mine.find(x => x.id === art?.space_id) ?? (mine.length === 1 ? mine[0] : undefined);
     if (!space) {
       if (!mine.length) return { isError: true, content: [{ type: "text" as const, text: "Only a space admin can set a domain, and this account doesn't run a space." }] };
       // Suggest the space they most recently published to, and say why.
@@ -318,8 +319,14 @@ export function buildMcpServer(ctx: McpContext): McpServer {
       return say(`${w ? `There's no space called "${wanted}". ` : artifact && !art ? `Couldn't find the artifact "${artifact}". ` : ""}Which space should ${h} go on? Every artifact in that space moves onto it.${guess ? ` Probably ${guess.name} (${addr(guess)}), where "${latest!.name}" is.` : ""}\n${list}\n\nConfirm with the person, then call again with space set.`, { status: "choose_space", suggested: guess ? { name: guess.name, address: addr(guess) } : null, spaces: mine.map(x => ({ name: x.name, address: addr(x) })) });
     }
     const on = `${space.name} (${addr(space)})`;
+    if (art && holder && !start_over && holder.space_id !== art.space_id && mine.some(x => x.id === holder.space_id)) {
+      const there = mine.find(x => x.id === art.space_id);
+      return say(`${h} is on ${on}, but "${art.name}" is in ${there ? `${there.name} (${addr(there)})` : "another space"}. To move the domain there, call again with start_over (it's set up fresh; the person adds the new records).`, { status: "wrong_space", current_space: space.name, artifact_space: there?.name ?? null });
+    }
     const sub = (row: { space_path?: string | null }) => row.space_path ? `/${row.space_path}` : "";
     const examples = (host: string) => ctx.accounts.projectsIn(space.id).filter(p => p.live_deployment_id && p.space_path).slice(0, 3).map(p => `https://${host}${sub(p)}/`);
+    // Starting over: drop it (from whichever of their spaces has it) so it's registered fresh below.
+    if (start_over && holder && mine.some(x => x.id === holder.space_id)) await D.service.remove(h, ctx.user.id);
     let d = ctx.accounts.domainFor(h);
     if (d && d.space_id !== space.id) return { isError: true, content: [{ type: "text" as const, text: `${h} is already used by another Herkness space. If it's theirs, they can remove it in that space's Settings.` }] };
     const own = ctx.accounts.spaceDomain(space.id);
