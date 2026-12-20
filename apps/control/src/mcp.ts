@@ -43,7 +43,7 @@ export interface McpContext {
   publicBaseUrl: string;
   uploads: Map<string, PendingUpload>;
   /** Custom domains: add, check and the DNS target (absent in tests that don't need them). */
-  domains?: { service: { add: Function; remove: (h: string, by: string) => Promise<void>; check: (h: string) => Promise<boolean>; configured: boolean }; validHost: (h: string) => boolean; dnsTarget: string; spacesDomain?: string };
+  domains?: { service: { add: Function; remove: (h: string, by: string) => Promise<void>; check: (h: string) => Promise<boolean>; configured: boolean }; validHost: (h: string) => boolean; dnsTarget: string; spacesDomain?: string; lookupDnsHost?: (apex: string) => Promise<{ name: string; where: string; likely?: boolean } | null> };
   /** The link people open: custom domain if active, else the apps-domain path. */
   linkFor: (kind: "project" | "portal", row: ProjectRow | Portal) => string;
 }
@@ -222,6 +222,42 @@ function resolveArtifact(ctx: McpContext, ref: string): ProjectRow | undefined {
     ?? mine.find(p => p.name.toLowerCase().includes(r));
 }
 
+/** Where a domain's DNS is managed, from its nameservers (not the registrar: people often buy in one place and run DNS in another). */
+// The fourth field marks a guess: Google Domains moved to Squarespace, but Google Cloud DNS uses the same nameservers.
+const DNS_HOSTS: Array<[RegExp, string, string, boolean?]> = [
+  [/domaincontrol\.com$/, "GoDaddy", "Domain Portfolio → {apex} → DNS → Add New Record"],
+  [/registrar-servers\.com$/, "Namecheap", "Domain List → {apex} → Manage → Advanced DNS → Add New Record"],
+  [/ns\.cloudflare\.com$/, "Cloudflare", "{apex} → DNS → Records → Add record, with Proxy status set to DNS only"],
+  [/squarespacedns\.com$/, "Squarespace", "Domains → {apex} → DNS → Custom records → Add record"],
+  [/googledomains\.com$/, "Squarespace", "Domains → {apex} → DNS → Custom records → Add record", true],
+  [/awsdns-[\w-]+\.\w+$/, "Amazon Route 53", "Hosted zones → {apex} → Create record"],
+  [/vercel-dns\.com$/, "Vercel", "Domains → {apex} → DNS Records"],
+  [/nsone\.net$/, "Netlify", "Domains → {apex} → DNS settings → Add new record"],
+  [/wixdns\.net$/, "Wix", "Domains → {apex} → Manage DNS Records"],
+  [/(dns-parking\.com|hostinger\.com)$/, "Hostinger", "Domains → {apex} → DNS / Nameservers"],
+  [/ui-dns\.(com|org|de|biz)$/, "IONOS", "Domains & SSL → {apex} → DNS → Add record"],
+  [/porkbun\.com$/, "Porkbun", "Domain Management → {apex} → DNS"],
+  [/(name\.com)$/, "Name.com", "My Domains → {apex} → Manage DNS Records"],
+  [/hover\.com$/, "Hover", "{apex} → DNS → Add a record"],
+  [/digitalocean\.com$/, "DigitalOcean", "Networking → Domains → {apex}"],
+  [/dnsimple\.com$/, "DNSimple", "{apex} → DNS → Manage"],
+  [/azure-dns\.\w+$/, "Azure DNS", "DNS zones → {apex} → + Record set"],
+];
+export function dnsHostFor(nameservers: string[], apex: string): { name: string; where: string; likely?: boolean } | null {
+  for (const ns of nameservers.map(n => n.toLowerCase().replace(/\.$/, ""))) {
+    const hit = DNS_HOSTS.find(([re]) => re.test(ns));
+    if (hit) return { name: hit[1], where: hit[2].replace("{apex}", apex), ...(hit[3] ? { likely: true } : {}) };
+  }
+  return null;
+}
+/** Best effort and quick: nothing is said if the lookup fails or the host isn't one we know. */
+export async function lookupDnsHost(apex: string): Promise<{ name: string; where: string; likely?: boolean } | null> {
+  try {
+    const ns = await Promise.race([dnsp.resolveNs(apex), new Promise<string[]>((_, no) => setTimeout(() => no(new Error("slow")), 1500))]);
+    return dnsHostFor(ns, apex);
+  } catch { return null; }
+}
+
 /** Is this DNS record visible yet? A CNAME at the root counts when it resolves to the same addresses as its target. */
 export async function dnsHas(type: string, name: string, value: string): Promise<boolean> {
   const norm = (x: string) => x.toLowerCase().replace(/\.$/, "");
@@ -240,7 +276,11 @@ export async function dnsHas(type: string, name: string, value: string): Promise
 
 export function buildMcpServer(ctx: McpContext): McpServer {
   const server = new McpServer(
-    { name: "herkness", version: "2.0.0" },
+    { name: "herkness", title: "Herkness", version: "2.0.0", websiteUrl: ctx.publicBaseUrl,
+      icons: [
+        { src: ctx.publicBaseUrl + "/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
+        { src: ctx.publicBaseUrl + "/icon-192.png", mimeType: "image/png", sizes: ["192x192"] },
+      ] },
     { instructions: "Herkness turns anything made in Claude into a production app at a real link, in seconds. To publish: list the artifact's files with your artifacts tools (list_files gives paths and sha256) and save them unchanged (read_file with paths). Call publish with each file's path and sha256 and NO content; it replies with a command per file that uploads your saved copy directly, so the bytes stay exact. Run those, then call publish again the same way. Only if you can't run commands, put the file's exact text in content. Send the artifact's link, slug and version, its declaration if it has one, and in `context` where its data came from. If an upload command is blocked, follow the reply: hand the person the file and the drop link it gives; don't retype large files. Show the user the reply as it is: it starts with the link. When you talk to the person, keep it to a sentence or two in plain words: never show them commands, hashes or error output, and when they need to do something, give one step and one link. If you can't publish at all, tell the user to open " + ctx.publicBaseUrl + "/start for help." },
   );
 
@@ -288,20 +328,48 @@ export function buildMcpServer(ctx: McpContext): McpServer {
 
   server.registerTool("custom_domain", {
     title: "Put the space on your own domain",
-    description: "Set up, or check on, the person's own domain (like reports.acme.com) for their space: every artifact and portal then lives at that domain plus its path. Call it with the domain they give you, and the artifact if the conversation is about one. The first time it returns the DNS records to add; show them as a small Type / Host / Value table and ask them to say when they've added them. Call it again with the same domain to check: it looks up their DNS and says what's live, what's still missing, or what to fix. Keep what you tell the person short and plain.",
+    description: "Set up, or check on, the person's own domain (like reports.acme.com) for their space: every artifact and portal then lives at that domain plus its path. Call it with the domain they give you, and the artifact if the conversation is about one. A bare root domain (acme.com) is set up as reports.acme.com, which works with every DNS provider and leaves their website alone; pass use_root only if they clearly want the root itself to show their space. The first time it returns the DNS records to add; show them as a small Type / Host / Value table and ask them to say when they've added them. Call it again with the same domain to check: it looks up their DNS and says what's live, what's still missing, or what to fix. Pass remove to take a domain off their space. Removing a live domain, or swapping it for another, first returns a warning of what changes: show it to the person, and only call again with confirm after they say yes. When the reply says where their DNS is managed, pass that on with its steps; otherwise don't guess a provider. Keep what you tell the person short and plain.",
     inputSchema: {
       domain: z.string().describe("The domain the person wants, as they wrote it (a URL or with capitals is fine)."),
       space: z.string().optional().describe("Which of their spaces it's for (its name or address)."),
       artifact: z.string().optional().describe("The artifact this is for, if the conversation is about one (its name, link or slug): the domain goes on the space it lives in."),
+      use_root: z.boolean().optional().describe("Put the space on the root domain itself (acme.com) instead of reports.acme.com. Replaces their website there, and their DNS provider must support ALIAS/ANAME (GoDaddy doesn't). Only when they ask for it."),
+      remove: z.boolean().optional().describe("Take this domain off the space. Only when the person asks."),
+      confirm: z.boolean().optional().describe("The person saw the warning and said yes: remove the live domain, or swap it for this one. Never set it on a first call."),
       start_over: z.boolean().optional().describe("Remove this domain and set it up again from scratch, for one that's stuck or on the wrong space. Only when the person asks or a check keeps failing."),
     },
-  }, async ({ domain, space: wanted, artifact, start_over }) => {
+  }, async ({ domain, space: wanted, artifact, start_over, use_root, remove, confirm }) => {
     const say = (text: string, extra: Record<string, unknown> = {}) => ({ content: [{ type: "text" as const, text }], structuredContent: { domain: h, ...extra } });
     // reports.acme.com from "HTTPS://Reports.Acme.com/ample/?x" and the like.
-    const h = String(domain).trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#].*$/, "").replace(/:\d+$/, "").replace(/\.$/, "");
+    const typed = String(domain).trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#].*$/, "").replace(/:\d+$/, "").replace(/\.$/, "");
+    // A bare root (acme.com) becomes reports.acme.com unless they want the root itself or it's already set up there.
+    const isRoot = dnsHost(typed).host === "@" && /\./.test(typed);
+    const h = isRoot && !use_root && !ctx.accounts.domainFor(typed) ? `reports.${typed}` : typed;
+    const swapped = h !== typed;
     const D = ctx.domains;
     if (!D) return { isError: true, content: [{ type: "text" as const, text: "Custom domains aren't available here." }] };
     if (!D.validHost(h) || (D.spacesDomain && (h === D.spacesDomain || h.endsWith("." + D.spacesDomain)))) return { isError: true, content: [{ type: "text" as const, text: `"${domain}" isn't a domain you can use. Ask for one they own, like reports.theircompany.com.` }] };
+    // What moves off a live domain: every published artifact and portal in the space.
+    const moving = (spaceId: string, from: string, to: string) => {
+      const a = ctx.accounts.projectsIn(spaceId).filter(p => p.live_deployment_id).length, p = ctx.accounts.portalsIn(spaceId).length;
+      const n = [a && `${a} artifact${a === 1 ? "" : "s"}`, p && `${p} portal${p === 1 ? "" : "s"}`].filter(Boolean).join(" and ") || "everything in the space";
+      // A real example: the most recently published artifact, or a portal if that's newer.
+      const art = ctx.accounts.projectsIn(spaceId).filter(p => p.live_deployment_id && p.space_path).sort((x, y) => (y.last_imported_at ?? "").localeCompare(x.last_imported_at ?? ""))[0];
+      const por = ctx.accounts.portalsIn(spaceId).filter(p => p.space_path)[0];
+      const pick = art && (!por || (art.last_imported_at ?? "") >= por.updated_at) ? art : por ?? art;
+      const eg = pick ? ` For example, ${from}/${pick.space_path}/ becomes ${to}/${pick.space_path}/.` : "";
+      return `${n} on ${from} will move to ${to}, and links on ${from} will stop working.${eg}`;
+    };
+    const home = (x: Space) => x.subdomain && D.spacesDomain ? `${x.subdomain}.${D.spacesDomain}` : x.name;
+    if (remove) {
+      const row = ctx.accounts.domainFor(typed) ?? ctx.accounts.domainFor(h);
+      const sp = row && ctx.accounts.spacesFor(ctx.user.id).find(x => x.id === row.space_id && ["owner", "admin"].includes(x.role));
+      if (!row) return say(`${typed} isn't set up on any of their spaces, so there's nothing to remove.`, { status: "not_found" });
+      if (!sp) return { isError: true, content: [{ type: "text" as const, text: `Only an admin of the space using ${row.hostname} can remove it.` }] };
+      if (row.status === "active" && !confirm) return say(`Not removed yet. Removing ${row.hostname}: ${moving(sp.id, row.hostname, home(sp))} Tell the person exactly that and ask if they're sure; only if they say yes, call again with remove and confirm.`, { status: "confirm_remove", domain: row.hostname });
+      await D.service.remove(row.hostname, ctx.user.id);
+      return say(`Removed ${row.hostname} from ${sp.name}.${row.status === "active" ? ` Everything is back on ${home(sp)}.` : " It wasn't live yet, so no links changed."} They can delete its DNS record too.`, { status: "removed", domain: row.hostname });
+    }
     // Which space: the one named, the one already holding this domain, or the only one they run; otherwise ask.
     const mine = ctx.accounts.spacesFor(ctx.user.id).filter(x => ["owner", "admin"].includes(x.role));
     const addr = (x: Space) => x.subdomain && D.spacesDomain ? `${x.subdomain}.${D.spacesDomain}` : x.name;
@@ -330,7 +398,11 @@ export function buildMcpServer(ctx: McpContext): McpServer {
     let d = ctx.accounts.domainFor(h);
     if (d && d.space_id !== space.id) return { isError: true, content: [{ type: "text" as const, text: `${h} is already used by another Herkness space. If it's theirs, they can remove it in that space's Settings.` }] };
     const own = ctx.accounts.spaceDomain(space.id);
-    if (own && own.hostname !== h) return say(`${on} already uses ${own.hostname}${own.status === "active" ? " (live)" : " (setting up)"}. To switch to ${h}, remove ${own.hostname} in Settings first (${ctx.publicBaseUrl}/s/settings#domain), then ask again.`, { status: "other_domain", current: own.hostname });
+    if (own && own.hostname !== h) {
+      // One domain per space: a live one is only swapped when the person confirms; one still setting up is just replaced.
+      if (own.status === "active" && !confirm) return say(`Nothing changed yet. ${on} is live on ${own.hostname}. Switching to ${h}: ${moving(space.id, own.hostname, h)} Until ${h} is set up, they're on ${home(space)}. Tell the person exactly that and ask if they're sure; only if they say yes, call again with confirm.`, { status: "confirm_swap", current: own.hostname });
+      await D.service.remove(own.hostname, ctx.user.id);
+    }
     let fresh = false;
     if (!D.service.configured && !(d?.status === "active")) return say(`Custom domains aren't switched on for Herkness yet, so ${h} can't be connected right now. Nothing for the person to add yet; try again later.`, { status: "unavailable" });
     if (!d) { await D.service.add(h, "space", space.id, space.id, ctx.user.id); d = ctx.accounts.domainFor(h)!; fresh = true; }
@@ -351,10 +423,15 @@ export function buildMcpServer(ctx: McpContext): McpServer {
     const found = fresh ? [] : await Promise.all(records.map(r => dnsHas(r.type, r.name, r.value)));
     const table = ["| Type | Host | Value |", "| --- | --- | --- |", ...rows.map(r => `| ${r.type} | ${r.host} | ${r.value} |`)].join("\n");
     const apex = dnsHost(h).apex, atRoot = rows.some(r => r.type === "CNAME" && r.host === "@");
-    if (fresh) return say(`${h} is set up for ${on}. Add ${rows.length > 1 ? "these records" : "this record"} where you manage ${apex}:\n\n${table}\n${atRoot ? "\nSome providers call a CNAME at @ an ALIAS or ANAME record.\n" : ""}\nOnce ${rows.length > 1 ? "they're" : "it's"} added, tell me and I'll check. It usually goes live within minutes, sometimes a few hours.`, { status: "added", records: rows });
+    const ex1 = examples(h)[0];
+    const host = await (ctx.domains?.lookupDnsHost ?? lookupDnsHost)(apex);
+    const where = host ? `${apex} (its DNS is ${host.likely ? "most likely " : ""}at ${host.name}: ${host.where})` : apex;
+    const why = swapped ? `Using ${h}, so ${typed} stays your website and it works with any DNS provider. Links will look like ${ex1 ?? `https://${h}/…`}. Any other word works instead of "reports" (like clients.${typed}); if they'd rather have one, ask before they add the record, and call again with that domain. ` : "";
+    const hostInfo = host ? { dns_host: host.name, where_to_add: host.where } : {};
+    if (fresh) return say(`${why}${h} is set up for ${on}. Add ${rows.length > 1 ? "these records" : "this record"} where you manage ${where}:\n\n${table}\n${atRoot ? (host && /^(GoDaddy|Squarespace|Wix)/.test(host.name) ? `\n${host.name} can't point the root domain elsewhere, so suggest reports.${apex} instead.\n` : "\nSome providers call a CNAME at @ an ALIAS or ANAME record.\n") : ""}\nOnce ${rows.length > 1 ? "they're" : "it's"} added, tell me and I'll check. It usually goes live within minutes, sometimes a few hours.`, { status: "added", records: rows, ...hostInfo });
     if (found.every(Boolean)) return say(`The DNS ${rows.length > 1 ? "records are" : "record is"} in place for ${h}. Finishing setup (the secure certificate); this usually takes a few minutes. Ask me to check again shortly.`, { status: "dns_ok_pending", records: rows });
     const missing = rows.filter((_, i) => !found[i]);
-    return say(`${h} isn't live yet: ${missing.length === rows.length ? "the DNS records aren't visible yet" : `still missing ${missing.map(r => `${r.type} ${r.host}`).join(", ")}`}. Here's what to add where you manage ${apex}:\n\n${table}\n\nIf they're already added, DNS can take a while to update; ask me to check again in a bit.`, { status: "dns_missing", records: rows, missing });
+    return say(`${h} isn't live yet: ${missing.length === rows.length ? "the DNS records aren't visible yet" : `still missing ${missing.map(r => `${r.type} ${r.host}`).join(", ")}`}. Here's what to add where you manage ${where}:\n\n${table}\n\nIf they're already added, DNS can take a while to update; ask me to check again in a bit.`, { status: "dns_missing", records: rows, missing, ...hostInfo });
   });
 
   server.registerTool("update_settings", {

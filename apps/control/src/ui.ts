@@ -704,5 +704,5 @@ ${admin ? addRow("team", "name", "text", "+ Add team", "Team name", "", "Create"
 ${row("Theme", "", `<form method="post" action="/s/settings"><input type="hidden" name="do" value="theme"><select class="in" name="theme" onchange="this.form.submit()" aria-label="Theme">${(["system", "light", "dark"] as const).map(t => `<option value="${t}"${theme === t ? " selected" : ""}>${t === "system" ? "Match device" : t === "light" ? "Light" : "Dark"}</option>`).join("")}</select></form>`)}`;
   const body = `<div class="settings"><h1>Settings</h1>
 ${spaceSec}${peopleSec}${teamsSec}${appearanceSec}</div>`;
-  return shell(ctx, { title: "Settings", user, space, spaces, body, toast });
+  return shell(ctx, { title: "Settings", user, space, spaces, body, toast, crumb: true });
 }
