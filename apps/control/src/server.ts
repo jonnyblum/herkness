@@ -36,7 +36,7 @@ import { createOAuth } from "./oauth.ts";
 import { createAppsHandlers } from "./apps.ts";
 import { loadSigningKey, signContentPath } from "./sign.ts";
 import { landingHtml } from "./landing.ts";
-import { linkMomentPage, spacePage, artifactPage, portalPageUi, settingsPage, type UiContext, keepNotice } from "./ui.ts";
+import { linkMomentPage, spacePage, artifactPage, portalPageUi, settingsPage, type UiContext, keepNotice, dnsHost } from "./ui.ts";
 import { stageVerifyMaybePromote, projectLayers, proposedLayers } from "./deploy.ts";
 import { railwayProvider, cloudflareProvider, createDomainService, type DomainProvider } from "./domains.ts";
 import { fontRegistry } from "../../../packages/builder/src/build.ts";
@@ -570,6 +570,7 @@ drop.addEventListener("drop",function(e){e.preventDefault();drop.classList.remov
         case "add_domain": {
           const h = (f.get("hostname") ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
           if (!validHost(h)) return [at, "Enter a domain like reports.yourcompany.com"];
+          if (dnsHost(h).host === "@") return [at, `Use a subdomain, like reports.${h}, so ${h} stays your website`];
           if (accounts.domainFor(h)) return [at, "That domain is already in use"];
           if (!spaceAdmin(p.space_id!, user)) return [at, "Only space admins can change the domain"];
           if (accounts.spaceDomain(p.space_id!)) return [at, "This space already has a domain. Remove it first."];
@@ -621,6 +622,7 @@ drop.addEventListener("drop",function(e){e.preventDefault();drop.classList.remov
         case "add_domain": {
           const h = (f.get("hostname") ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
           if (!validHost(h)) return [at, "Enter a domain like portal.yourcompany.com"];
+          if (dnsHost(h).host === "@") return [at, `Use a subdomain, like portal.${h}, so ${h} stays your website`];
           if (accounts.domainFor(h)) return [at, "That domain is already in use"];
           if (!spaceAdmin(spaceId, user)) return [at, "Only space admins can change the domain"];
           if (accounts.spaceDomain(spaceId)) return [at, "This space already has a domain. Remove it first."];
