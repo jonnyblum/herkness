@@ -480,20 +480,24 @@ const onDomain = (d: { hostname: string; target_kind: string }, row: ProjectRow 
  *  the page passes the rows for its own addresses; older domains made for just this artifact follow. */
 function domainSection(ctx: UiContext, kind: "project" | "portal", row: ProjectRow | Portal, action: string, canEdit: boolean, herk?: string): string {
   const ds = domainList(ctx, kind, row);
-  const st = (s: string) => s === "active" ? `<i class="dpill ok">Live</i>` : s === "error" ? `<i class="dpill bad">Problem</i>` : `<i class="dpill">Setting up</i>`;
+  const st = (s: string) => s === "active" ? `<i class="dpill ok">Live</i>` : s === "error" ? `<i class="dpill bad">Not connected</i>` : `<i class="dpill">Setting up</i>`;
   const cp = (v: string) => `<button class="cp" type="button" data-copy-link="${e(v)}" title="Copy" aria-label="Copy">${DUP_ICON}</button>`;
   const dialogs = ds.map((d, i) => {
     const detail = d.detail_json ? JSON.parse(d.detail_json) : {};
     const recs: Array<{ type: string; name: string; value: string }> = detail.records ?? [{ type: "CNAME", name: d.hostname, value: ctx.dnsTarget }];
     const { apex } = dnsHost(d.hostname);
     const rootCname = recs.some(r => r.type === "CNAME" && dnsHost(r.name).host === "@");
-    const body = d.status === "active"
+    // A domain we couldn't register: there's nothing for the person to add yet, so no records, just what's next.
+    // The provider's own wording (often about our plan) stays in the server log, and as a tooltip for admins.
+    const body = d.status === "error"
+      ? `<p class="mt">We couldn’t connect ${e(d.hostname)} on our side yet, so there’s nothing to add for now.</p><p class="note"${canEdit && detail.message ? ` title="${e(detail.message)}"` : ""}>Check now tries again. If it keeps happening, reach out and we’ll sort it.</p>`
+      : d.status === "active"
       ? `<p class="mt">Live at <a href="https://${e(onDomain(d, row))}" target="_blank" rel="noopener">${e(onDomain(d, row))}</a></p>${d.target_kind === "space" ? `<p class="note">Every artifact and portal in this space uses it.</p>` : ""}`
       : `<p class="mt">Add ${recs.length > 1 ? "these records" : "this record"} where you manage ${e(apex)}.</p>
 <div class="recs"><div class="rh"><span>Type</span><span>Host</span><span>Value</span></div>${recs.map(r => { const h = dnsHost(r.name).host; return `<div class="rr"><span class="cv" data-l="Type"><code>${e(r.type)}</code></span><span class="cv" data-l="Host"><code>${e(h)}</code>${cp(h)}</span><span class="cv" data-l="Value"><code>${e(r.value)}</code>${cp(r.value)}</span></div>`; }).join("")}</div>
 ${d.target_kind === "space" ? `<p class="note">Every artifact and portal in this space will use it, like ${e(onDomain(d, row))}</p>` : ""}
 ${rootCname ? `<p class="note">Some providers call this record ALIAS or ANAME when the host is @.</p>` : ""}
-${d.status === "error" && detail.message ? `<p class="note bad">${e(detail.message)}</p>` : ""}
+
 <p class="note">It's usually live within minutes, sometimes a few hours.</p>`;
     return `<dialog class="modal" id="dom-${i}" data-host="${e(d.hostname)}" onclick="if(event.target===this)this.close()"><div class="dh"><b class="mh">${e(d.hostname)} ${st(d.status)}</b><form method="dialog"><button class="x" aria-label="Close">×</button></form></div>
 ${body}
@@ -527,7 +531,7 @@ function addressRows(ctx: UiContext, row: ProjectRow | Portal, space: Space, act
   return notLive !== undefined ? `<li class="lrow"><p class="notlive">${notLive}</p></li>`
     : !herkHost || !path ? `<li class="lrow"><span class="lt">${e(link.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</span>${copyBtn(link)}</li>`
     : sd?.status === "active" ? mainRow(sd.hostname) + `<li class="lrow"><span class="lt">${shown(herkHost)}</span>${copyBtn(`https://${herkHost}/${path}/`)}</li>`
-    : mainRow(herkHost) + (sd ? `<li class="lrow"><button type="button" class="lt wait" onclick="document.getElementById('dom-0').showModal()" title="See setup">${shown(sd.hostname)}</button>${sd.status === "error" ? `<i class="dpill bad">Problem</i>` : `<i class="dpill">Setting up</i>`}</li>` : "");
+    : mainRow(herkHost) + (sd ? `<li class="lrow"><button type="button" class="lt wait" onclick="document.getElementById('dom-0').showModal()" title="See setup">${shown(sd.hostname)}</button>${sd.status === "error" ? `<i class="dpill bad">Not connected</i>` : `<i class="dpill">Setting up</i>`}</li>` : "");
 }
 
 export function artifactPage(ctx: UiContext, user: User, space: Space & { role: Role }, spaces: Array<Space & { role: Role }>, p: ProjectRow, toast?: string): string {
@@ -685,7 +689,7 @@ export function settingsPage(ctx: UiContext, user: User, space: Space & { role: 
   const spaceSec = `<h2 class="sh">Space</h2>
 <form method="post" action="/s/settings" class="sform"><input type="hidden" name="do" value="space">
 <div class="grid2"><label class="fld"><span>Name</span><input class="flatin" name="name" value="${e(space.name)}" aria-label="Space name" required spellcheck="false" onchange="this.form.submit()" onkeydown="if(event.key==='Escape'){this.value=this.defaultValue;this.blur()}"${dis}></label></div></form>
-<div class="sdomw" id="domain"><span class="lab">Domains</span><ul class="mlist flush sdom">${ctx.spacesDomain ? `<li><form method="post" action="/s/settings" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="space"><div class="url"><input name="subdomain" value="${e(space.subdomain ?? "")}" aria-label="Space address" spellcheck="false" pattern="[a-z0-9-]{2,40}"${dis}><script>${SIZE_INPUT}</script><span class="pre">.${e(ctx.spacesDomain)}</span></div>${admin ? `<button class="save">Save</button>` : ""}</form></li>` : ""}${domains.map(d => `<li><span class="nm">${e(d.hostname)}</span><span class="r">${d.status === "active" ? `<i class="dpill ok">Live</i>` : d.status === "error" ? `<i class="dpill bad">Problem</i>` : `<i class="dpill">Setting up</i>`}${admin ? `<form method="post" action="/s/settings" onsubmit="return confirm('Remove ${e(d.hostname)}? Links go back to ${e(space.subdomain ?? "your space")}.${e(ctx.spacesDomain ?? "")} and keep working.')"><input type="hidden" name="do" value="remove_domain"><input type="hidden" name="hostname" value="${e(d.hostname)}"><button class="btn small ghost">Remove</button></form>` : ""}</span></li>`).join("")}</ul>${domains.length ? "" : `<p class="note">Add your own domain from any artifact's Links.</p>`}</div>`;
+<div class="sdomw" id="domain"><span class="lab">Domains</span><ul class="mlist flush sdom">${ctx.spacesDomain ? `<li><form method="post" action="/s/settings" class="abar" oninput="this.classList.add('dirty')"><input type="hidden" name="do" value="space"><div class="url"><input name="subdomain" value="${e(space.subdomain ?? "")}" aria-label="Space address" spellcheck="false" pattern="[a-z0-9-]{2,40}"${dis}><script>${SIZE_INPUT}</script><span class="pre">.${e(ctx.spacesDomain)}</span></div>${admin ? `<button class="save">Save</button>` : ""}</form></li>` : ""}${domains.map(d => `<li><span class="nm">${e(d.hostname)}</span><span class="r">${d.status === "active" ? `<i class="dpill ok">Live</i>` : d.status === "error" ? `<i class="dpill bad">Not connected</i>` : `<i class="dpill">Setting up</i>`}${admin ? `<form method="post" action="/s/settings" onsubmit="return confirm('Remove ${e(d.hostname)}? Links go back to ${e(space.subdomain ?? "your space")}.${e(ctx.spacesDomain ?? "")} and keep working.')"><input type="hidden" name="do" value="remove_domain"><input type="hidden" name="hostname" value="${e(d.hostname)}"><button class="btn small ghost">Remove</button></form>` : ""}</span></li>`).join("")}</ul>${domains.length ? "" : `<p class="note">Add your own domain from any artifact's Links.</p>`}</div>`;
   // The last row of a list adds to it: it reads "+ Add …" until you type, then its controls appear.
   const addRow = (action: string, name: string, type: string, label: string, ph: string, extra: string, btn: string) =>
     `<li class="addrow"><form method="post" action="/s/settings"><input type="hidden" name="do" value="${action}"><input class="addin" name="${name}" type="${type}" placeholder="${label}" required aria-label="${ph}" onfocus="this.placeholder='${ph}'" onblur="if(!this.value)this.placeholder='${label}'">${extra}<button class="btn small">${btn}</button></form></li>`;
