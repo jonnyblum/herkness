@@ -43,7 +43,7 @@ export interface McpContext {
   publicBaseUrl: string;
   uploads: Map<string, PendingUpload>;
   /** Custom domains: add, check and the DNS target (absent in tests that don't need them). */
-  domains?: { service: { add: Function; check: (h: string) => Promise<boolean> }; validHost: (h: string) => boolean; dnsTarget: string; spacesDomain?: string };
+  domains?: { service: { add: Function; check: (h: string) => Promise<boolean>; configured: boolean }; validHost: (h: string) => boolean; dnsTarget: string; spacesDomain?: string };
   /** The link people open: custom domain if active, else the apps-domain path. */
   linkFor: (kind: "project" | "portal", row: ProjectRow | Portal) => string;
 }
@@ -288,36 +288,57 @@ export function buildMcpServer(ctx: McpContext): McpServer {
   server.registerTool("custom_domain", {
     title: "Put the space on your own domain",
     description: "Set up, or check on, the person's own domain (like reports.acme.com) for their space: every artifact and portal then lives at that domain plus its path. Call it with the domain they give you. The first time it returns the DNS records to add; show them as a small Type / Host / Value table and ask them to say when they've added them. Call it again with the same domain to check: it looks up their DNS and says what's live, what's still missing, or what to fix. Keep what you tell the person short and plain.",
-    inputSchema: { domain: z.string().describe("The domain the person wants, as they wrote it (a URL or with capitals is fine).") },
-  }, async ({ domain }) => {
+    inputSchema: {
+      domain: z.string().describe("The domain the person wants, as they wrote it (a URL or with capitals is fine)."),
+      space: z.string().optional().describe("Which of their spaces it's for (its name or address). Needed when they have more than one; if you leave it out, you'll get the list to ask them."),
+    },
+  }, async ({ domain, space: wanted }) => {
     const say = (text: string, extra: Record<string, unknown> = {}) => ({ content: [{ type: "text" as const, text }], structuredContent: { domain: h, ...extra } });
     // reports.acme.com from "HTTPS://Reports.Acme.com/ample/?x" and the like.
     const h = String(domain).trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#].*$/, "").replace(/:\d+$/, "").replace(/\.$/, "");
     const D = ctx.domains;
     if (!D) return { isError: true, content: [{ type: "text" as const, text: "Custom domains aren't available here." }] };
     if (!D.validHost(h) || (D.spacesDomain && (h === D.spacesDomain || h.endsWith("." + D.spacesDomain)))) return { isError: true, content: [{ type: "text" as const, text: `"${domain}" isn't a domain you can use. Ask for one they own, like reports.theircompany.com.` }] };
-    const space = ctx.space;
-    if (!["owner", "admin"].includes(ctx.accounts.roleIn(space.id, ctx.user.id) ?? "")) return { isError: true, content: [{ type: "text" as const, text: `Only an admin of ${space.name} can set its domain.` }] };
+    // Which space: the one named, the one already holding this domain, or the only one they run; otherwise ask.
+    const mine = ctx.accounts.spacesFor(ctx.user.id).filter(x => ["owner", "admin"].includes(x.role));
+    const addr = (x: Space) => x.subdomain && D.spacesDomain ? `${x.subdomain}.${D.spacesDomain}` : x.name;
+    const holder = ctx.accounts.domainFor(h);
+    const w = (wanted ?? "").trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#].*$/, "");
+    const space = w ? mine.find(x => x.id === w || x.name.toLowerCase() === w || (x.subdomain ?? "") === w || addr(x) === w) ?? mine.find(x => x.name.toLowerCase().includes(w))
+      : mine.find(x => x.id === holder?.space_id) ?? (mine.length === 1 ? mine[0] : undefined);
+    if (!space) {
+      if (!mine.length) return { isError: true, content: [{ type: "text" as const, text: "Only a space admin can set a domain, and this account doesn't run a space." }] };
+      const list = mine.map(x => { const n = ctx.accounts.projectsIn(x.id).filter(p => p.live_deployment_id).map(p => p.name).slice(0, 2); return `- ${x.name} (${addr(x)})${n.length ? `: ${n.join(", ")}` : ""}`; }).join("\n");
+      return say(`${w ? `There's no space called "${wanted}". ` : ""}Which space should ${h} go on? Every artifact in that space moves onto it.\n${list}\n\nAsk the person, then call again with space set.`, { status: "choose_space", spaces: mine.map(x => ({ name: x.name, address: addr(x) })) });
+    }
+    const on = `${space.name} (${addr(space)})`;
     const sub = (row: { space_path?: string | null }) => row.space_path ? `/${row.space_path}` : "";
     const examples = (host: string) => ctx.accounts.projectsIn(space.id).filter(p => p.live_deployment_id && p.space_path).slice(0, 3).map(p => `https://${host}${sub(p)}/`);
     let d = ctx.accounts.domainFor(h);
     if (d && d.space_id !== space.id) return { isError: true, content: [{ type: "text" as const, text: `${h} is already used by another Herkness space. If it's theirs, they can remove it in that space's Settings.` }] };
     const own = ctx.accounts.spaceDomain(space.id);
-    if (own && own.hostname !== h) return say(`${space.name} already uses ${own.hostname}${own.status === "active" ? " (live)" : " (setting up)"}. To switch to ${h}, remove ${own.hostname} in Settings first (${ctx.publicBaseUrl}/s/settings#domain), then ask again.`, { status: "other_domain", current: own.hostname });
+    if (own && own.hostname !== h) return say(`${on} already uses ${own.hostname}${own.status === "active" ? " (live)" : " (setting up)"}. To switch to ${h}, remove ${own.hostname} in Settings first (${ctx.publicBaseUrl}/s/settings#domain), then ask again.`, { status: "other_domain", current: own.hostname });
     let fresh = false;
+    if (!D.service.configured && !(d?.status === "active")) return say(`Custom domains aren't switched on for Herkness yet, so ${h} can't be connected right now. Nothing for the person to add yet; try again later.`, { status: "unavailable" });
     if (!d) { await D.service.add(h, "space", space.id, space.id, ctx.user.id); d = ctx.accounts.domainFor(h)!; fresh = true; }
-    if (!fresh && d.status !== "active") { await D.service.check(h); d = ctx.accounts.domainFor(h)!; }
+    if (!fresh && d.status !== "active") {
+      const hadId = Boolean(d.detail_json && JSON.parse(d.detail_json).providerId);
+      await D.service.check(h); d = ctx.accounts.domainFor(h)!;
+      // Registered just now (after an earlier failure): the records are new to the person too.
+      if (!hadId && d.detail_json && JSON.parse(d.detail_json).providerId && d.status !== "active") fresh = true;
+    }
     const detail = d.detail_json ? JSON.parse(d.detail_json) : {};
+    if (d.status === "error") return say(`Couldn't connect ${h} on our side just now. Nothing for the person to add yet; ask me to try again in a minute.`, { status: "error", detail: detail.message ?? null });
     const records: Array<{ type: string; name: string; value: string }> = detail.records?.length ? detail.records : [{ type: "CNAME", name: h, value: D.dnsTarget }];
     if (d.status === "active") {
       const ex = examples(h);
-      return say(`Live: https://${h}\nEvery artifact and portal in ${space.name} is on it${ex.length ? `, for example ${ex.join(", ")}` : ""}. The ${space.name} herkness.com links keep working too.`, { status: "live", links: ex });
+      return say(`Live: https://${h}\nEvery artifact and portal in ${on} is on it${ex.length ? `, for example ${ex.join(", ")}` : ""}. The ${space.name} herkness.com links keep working too.`, { status: "live", links: ex });
     }
     const rows = records.map(r => ({ type: r.type, host: dnsHost(r.name).host, value: r.value }));
     const found = fresh ? [] : await Promise.all(records.map(r => dnsHas(r.type, r.name, r.value)));
     const table = ["| Type | Host | Value |", "| --- | --- | --- |", ...rows.map(r => `| ${r.type} | ${r.host} | ${r.value} |`)].join("\n");
     const apex = dnsHost(h).apex, atRoot = rows.some(r => r.type === "CNAME" && r.host === "@");
-    if (fresh) return say(`Add ${rows.length > 1 ? "these records" : "this record"} where you manage ${apex}:\n\n${table}\n${atRoot ? "\nSome providers call a CNAME at @ an ALIAS or ANAME record.\n" : ""}\nOnce ${rows.length > 1 ? "they're" : "it's"} added, tell me and I'll check. It usually goes live within minutes, sometimes a few hours.`, { status: "added", records: rows });
+    if (fresh) return say(`${h} is set up for ${on}. Add ${rows.length > 1 ? "these records" : "this record"} where you manage ${apex}:\n\n${table}\n${atRoot ? "\nSome providers call a CNAME at @ an ALIAS or ANAME record.\n" : ""}\nOnce ${rows.length > 1 ? "they're" : "it's"} added, tell me and I'll check. It usually goes live within minutes, sometimes a few hours.`, { status: "added", records: rows });
     if (found.every(Boolean)) return say(`The DNS ${rows.length > 1 ? "records are" : "record is"} in place for ${h}. Finishing setup (the secure certificate); this usually takes a few minutes. Ask me to check again shortly.`, { status: "dns_ok_pending", records: rows });
     const missing = rows.filter((_, i) => !found[i]);
     return say(`${h} isn't live yet: ${missing.length === rows.length ? "the DNS records aren't visible yet" : `still missing ${missing.map(r => `${r.type} ${r.host}`).join(", ")}`}. Here's what to add where you manage ${apex}:\n\n${table}\n\nIf they're already added, DNS can take a while to update; ask me to check again in a bit.`, { status: "dns_missing", records: rows, missing });

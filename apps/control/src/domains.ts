@@ -7,6 +7,8 @@ import type { Accounts } from "../../../packages/core/src/accounts.ts";
 
 export interface DomainProvider {
   configured: boolean;
+  /** When not configured: what's missing, for the startup log. */
+  missing?: string[];
   attach(hostname: string): Promise<{ id?: string; records: Array<{ type: string; name: string; value: string }>; active: boolean; message?: string }>;
   refresh(id: string): Promise<{ records: Array<{ type: string; name: string; value: string }>; active: boolean; message?: string }>;
   detach(id: string): Promise<void>;
@@ -45,8 +47,9 @@ export function railwayProvider(env: NodeJS.ProcessEnv, fallbackTarget: string):
     if (j.errors?.length) throw new Error(j.errors[0].message);
     return j.data as T;
   }
+  const missing = [!(projectToken || token) && "RAILWAY_PROJECT_TOKEN", !projectId && "RAILWAY_PROJECT_ID", !serviceId && "RAILWAY_SERVICE_ID", !environmentId && "RAILWAY_ENVIRONMENT_ID"].filter(Boolean) as string[];
   return {
-    configured,
+    configured, missing,
     async attach(hostname) {
       if (!configured) return { records: [{ type: "CNAME", name: hostname, value: fallbackTarget }], active: false };
       const d = await gql<{ customDomainCreate: { id: string } & { status: Status } }>(
@@ -72,6 +75,7 @@ export function createDomainService(accounts: Accounts, provider: DomainProvider
       const r = await provider.attach(hostname);
       accounts.setDomainStatus(hostname, r.active ? "active" : "pending", { providerId: r.id, records: r.records, message: r.message });
     } catch (err) {
+      console.warn(`[domains] ${hostname}: ${(err as Error).message}`);
       accounts.setDomainStatus(hostname, "error", { message: `Couldn't attach: ${(err as Error).message}` });
     }
   }
@@ -92,7 +96,12 @@ export function createDomainService(accounts: Accounts, provider: DomainProvider
       if (!r) return false;
       accounts.setDomainStatus(hostname, r.active ? "active" : "pending", { ...detail, ...("id" in r && r.id ? { providerId: r.id } : {}), records: r.records, message: r.message });
       return r.active;
-    } catch { return false; }
+    } catch (err) {
+      // Say what went wrong instead of quietly showing the fallback record forever.
+      console.warn(`[domains] ${hostname}: ${(err as Error).message}`);
+      if (!detail.providerId) accounts.setDomainStatus(hostname, "error", { ...detail, message: `Couldn't attach: ${(err as Error).message}` });
+      return false;
+    }
   }
   async function refreshPending() {
     const pending = accounts.db.prepare("SELECT * FROM custom_domains WHERE status <> 'active'").all() as any[];
@@ -105,5 +114,6 @@ export function createDomainService(accounts: Accounts, provider: DomainProvider
       } catch { /* try again next round */ }
     }
   }
+  console.log(`[domains] custom domains: ${provider.configured ? "Railway connected" : `not connected (missing ${(provider.missing ?? []).join(", ") || "configuration"})`}`);
   return { add, remove, check, refreshPending, configured: provider.configured };
 }
