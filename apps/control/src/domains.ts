@@ -9,6 +9,7 @@ export interface DomainProvider {
   configured: boolean;
   /** When not configured: what's missing, for the startup log. */
   missing?: string[];
+  name?: string;
   attach(hostname: string): Promise<{ id?: string; records: Array<{ type: string; name: string; value: string }>; active: boolean; message?: string }>;
   refresh(id: string): Promise<{ records: Array<{ type: string; name: string; value: string }>; active: boolean; message?: string }>;
   detach(id: string): Promise<void>;
@@ -49,7 +50,7 @@ export function railwayProvider(env: NodeJS.ProcessEnv, fallbackTarget: string):
   }
   const missing = [!(projectToken || token) && "RAILWAY_PROJECT_TOKEN", !projectId && "RAILWAY_PROJECT_ID", !serviceId && "RAILWAY_SERVICE_ID", !environmentId && "RAILWAY_ENVIRONMENT_ID"].filter(Boolean) as string[];
   return {
-    configured, missing,
+    configured, missing, name: "Railway",
     async attach(hostname) {
       if (!configured) return { records: [{ type: "CNAME", name: hostname, value: fallbackTarget }], active: false };
       const d = await gql<{ customDomainCreate: { id: string } & { status: Status } }>(
@@ -64,6 +65,45 @@ export function railwayProvider(env: NodeJS.ProcessEnv, fallbackTarget: string):
       return { records: toRecords(d.customDomain?.domain ?? "", s, fallbackTarget), active: isActive(s), message: s?.certificateErrorMessage ?? undefined };
     },
     async detach(id) { if (configured) await gql(`mutation($id: String!) { customDomainDelete(id: $id) }`, { id }); },
+  };
+}
+
+/**
+ * Cloudflare for SaaS: each customer domain is a custom hostname on our Cloudflare zone, so there's no per-service
+ * cap. The customer adds one CNAME to our target (e.g. domains.herkness.com); Cloudflare checks it over HTTP and
+ * issues the certificate. A Worker on the zone forwards the traffic to the app with the original host (see
+ * deploy/cloudflare/worker.js and HERKNESS_PROXY_SECRET).
+ */
+export function cloudflareProvider(env: NodeJS.ProcessEnv, opts: { fetch?: typeof fetch } = {}): DomainProvider {
+  const token = env.CLOUDFLARE_API_TOKEN, zone = env.CLOUDFLARE_ZONE_ID, target = env.CLOUDFLARE_CNAME_TARGET;
+  const configured = Boolean(token && zone && target);
+  const missing = [!token && "CLOUDFLARE_API_TOKEN", !zone && "CLOUDFLARE_ZONE_ID", !target && "CLOUDFLARE_CNAME_TARGET"].filter(Boolean) as string[];
+  const f = opts.fetch ?? fetch;
+  type Hostname = { id: string; hostname: string; status: string; ssl?: { status?: string; validation_errors?: Array<{ message: string }> }; verification_errors?: string[] };
+  async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const r = await f(`https://api.cloudflare.com/client/v4/zones/${zone}/custom_hostnames${path}`, {
+      method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined,
+    });
+    const j = await r.json() as { success: boolean; result: T; errors?: Array<{ message: string }> };
+    if (!j.success) throw new Error(j.errors?.[0]?.message ?? `Cloudflare said ${r.status}`);
+    return j.result;
+  }
+  const shape = (h: Hostname) => ({
+    records: [{ type: "CNAME", name: h.hostname, value: target! }],
+    active: h.status === "active" && h.ssl?.status === "active",
+    message: h.ssl?.validation_errors?.[0]?.message ?? h.verification_errors?.[0] ?? undefined,
+  });
+  return {
+    configured, missing, name: "Cloudflare",
+    async attach(hostname) {
+      if (!configured) return { records: [{ type: "CNAME", name: hostname, value: target ?? "" }], active: false };
+      // Already there (added before, or a retry): reuse it.
+      const found = await api<Hostname[]>("GET", `?hostname=${encodeURIComponent(hostname)}`);
+      const h = found[0] ?? await api<Hostname>("POST", "", { hostname, ssl: { method: "http", type: "dv", settings: { min_tls_version: "1.2" } } });
+      return { id: h.id, ...shape(h) };
+    },
+    async refresh(id) { return shape(await api<Hostname>("GET", `/${id}`)); },
+    async detach(id) { if (configured) await api("DELETE", `/${id}`); },
   };
 }
 
@@ -114,6 +154,6 @@ export function createDomainService(accounts: Accounts, provider: DomainProvider
       } catch { /* try again next round */ }
     }
   }
-  console.log(`[domains] custom domains: ${provider.configured ? "Railway connected" : `not connected (missing ${(provider.missing ?? []).join(", ") || "configuration"})`}`);
+  console.log(`[domains] custom domains: ${provider.configured ? `${provider.name ?? "provider"} connected` : `not connected (missing ${(provider.missing ?? []).join(", ") || "configuration"})`}`);
   return { add, remove, check, refreshPending, configured: provider.configured };
 }

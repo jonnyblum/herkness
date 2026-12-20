@@ -38,7 +38,7 @@ import { loadSigningKey, signContentPath } from "./sign.ts";
 import { landingHtml } from "./landing.ts";
 import { linkMomentPage, spacePage, artifactPage, portalPageUi, settingsPage, type UiContext, keepNotice } from "./ui.ts";
 import { stageVerifyMaybePromote, projectLayers, proposedLayers } from "./deploy.ts";
-import { railwayProvider, createDomainService, type DomainProvider } from "./domains.ts";
+import { railwayProvider, cloudflareProvider, createDomainService, type DomainProvider } from "./domains.ts";
 import { fontRegistry } from "../../../packages/builder/src/build.ts";
 
 const MAX_BODY = 20 * 1024 * 1024;
@@ -135,6 +135,8 @@ export interface ControlConfig {
   aliasControlHosts?: string[];
   mailer?: Mailer;
   domainProvider?: DomainProvider;
+  /** Shared with the Cloudflare Worker in front of customer domains: requests carrying it may say which host they're for. */
+  proxySecret?: string;
   signingKey?: string;
 }
 
@@ -167,7 +169,10 @@ export function createControlServer(cfg: ControlConfig) {
   const appsOrigin = new URL(cfg.appsBaseUrl).origin;
   const appsHost = new URL(cfg.appsBaseUrl).host.toLowerCase();
   const owner = cfg.ownerEmail ? accounts.bootstrapOwner(cfg.ownerEmail, { subdomain: cfg.ownerSubdomain, spaceName: cfg.ownerSpaceName }) : undefined;
-  const domains = createDomainService(accounts, cfg.domainProvider ?? railwayProvider(process.env, appsHost));
+  // Cloudflare for SaaS when it's set up (no cap on customer domains); otherwise Railway's custom domains.
+  const cf = cloudflareProvider(process.env);
+  const domains = createDomainService(accounts, cfg.domainProvider ?? (cf.configured ? cf : railwayProvider(process.env, appsHost)));
+  const proxySecret = cfg.proxySecret ?? process.env.HERKNESS_PROXY_SECRET;
   const interFont = readFileSync(new URL("../../../packages/builder/assets/fonts/inter/inter-latin-wght-normal.woff2", import.meta.url));
 
   const spacesDomain = cfg.spacesDomain?.toLowerCase();
@@ -689,6 +694,13 @@ drop.addEventListener("drop",function(e){e.preventDefault();drop.classList.remov
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://x");
+      // Customer domains arrive through our Cloudflare Worker, which says which domain was asked for. Only trust that
+      // when the request carries the shared secret; otherwise drop the headers so nobody can claim another host.
+      const fwd = req.headers["x-herkness-host"], said = req.headers["x-herkness-proxy"];
+      if (typeof fwd === "string" && typeof said === "string" && proxySecret && said.length === proxySecret.length && timingSafeEqual(Buffer.from(said), Buffer.from(proxySecret))) {
+        req.headers.host = fwd; req.headers["x-forwarded-proto"] = "https";
+      }
+      delete req.headers["x-herkness-host"]; delete req.headers["x-herkness-proxy"];
       const host = (req.headers.host ?? "").toLowerCase();
       // Search engines index herkness.com's public pages and claimed public links, nothing else:
       // everything starts noindex, and those pages lift it.
