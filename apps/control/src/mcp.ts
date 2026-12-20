@@ -216,7 +216,8 @@ function pick(a: ImportMeta): ImportMeta {
 function resolveArtifact(ctx: McpContext, ref: string): ProjectRow | undefined {
   const r = ref.trim().toLowerCase();
   const mine = ctx.accounts.spacesFor(ctx.user.id).flatMap(s => ctx.accounts.projectsIn(s.id));
-  return mine.find(p => p.slug === r || p.id === r || p.public_path === r || r.includes(`/${p.public_path}`) || (p.upstream_url ?? "").toLowerCase() === r)
+  const bare = (u: string) => u.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  return mine.find(p => p.slug === r || p.id === r || p.public_path === r || r.includes(`/${p.public_path}`) || (p.upstream_url ?? "").toLowerCase() === r || (p.live_deployment_id && bare(r) === bare(ctx.linkFor("project", p))))
     ?? mine.find(p => p.name.toLowerCase() === r)
     ?? mine.find(p => p.name.toLowerCase().includes(r));
 }
@@ -287,12 +288,13 @@ export function buildMcpServer(ctx: McpContext): McpServer {
 
   server.registerTool("custom_domain", {
     title: "Put the space on your own domain",
-    description: "Set up, or check on, the person's own domain (like reports.acme.com) for their space: every artifact and portal then lives at that domain plus its path. Call it with the domain they give you. The first time it returns the DNS records to add; show them as a small Type / Host / Value table and ask them to say when they've added them. Call it again with the same domain to check: it looks up their DNS and says what's live, what's still missing, or what to fix. Keep what you tell the person short and plain.",
+    description: "Set up, or check on, the person's own domain (like reports.acme.com) for their space: every artifact and portal then lives at that domain plus its path. Call it with the domain they give you, and the artifact if the conversation is about one. The first time it returns the DNS records to add; show them as a small Type / Host / Value table and ask them to say when they've added them. Call it again with the same domain to check: it looks up their DNS and says what's live, what's still missing, or what to fix. Keep what you tell the person short and plain.",
     inputSchema: {
       domain: z.string().describe("The domain the person wants, as they wrote it (a URL or with capitals is fine)."),
-      space: z.string().optional().describe("Which of their spaces it's for (its name or address). Needed when they have more than one; if you leave it out, you'll get the list to ask them."),
+      space: z.string().optional().describe("Which of their spaces it's for (its name or address)."),
+      artifact: z.string().optional().describe("The artifact this is for, if the conversation is about one (its name, link or slug): the domain goes on the space it lives in."),
     },
-  }, async ({ domain, space: wanted }) => {
+  }, async ({ domain, space: wanted, artifact }) => {
     const say = (text: string, extra: Record<string, unknown> = {}) => ({ content: [{ type: "text" as const, text }], structuredContent: { domain: h, ...extra } });
     // reports.acme.com from "HTTPS://Reports.Acme.com/ample/?x" and the like.
     const h = String(domain).trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#].*$/, "").replace(/:\d+$/, "").replace(/\.$/, "");
@@ -304,12 +306,16 @@ export function buildMcpServer(ctx: McpContext): McpServer {
     const addr = (x: Space) => x.subdomain && D.spacesDomain ? `${x.subdomain}.${D.spacesDomain}` : x.name;
     const holder = ctx.accounts.domainFor(h);
     const w = (wanted ?? "").trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#].*$/, "");
+    const art = artifact ? resolveArtifact(ctx, artifact) : undefined;
     const space = w ? mine.find(x => x.id === w || x.name.toLowerCase() === w || (x.subdomain ?? "") === w || addr(x) === w) ?? mine.find(x => x.name.toLowerCase().includes(w))
-      : mine.find(x => x.id === holder?.space_id) ?? (mine.length === 1 ? mine[0] : undefined);
+      : mine.find(x => x.id === holder?.space_id) ?? mine.find(x => x.id === art?.space_id) ?? (mine.length === 1 ? mine[0] : undefined);
     if (!space) {
       if (!mine.length) return { isError: true, content: [{ type: "text" as const, text: "Only a space admin can set a domain, and this account doesn't run a space." }] };
+      // Suggest the space they most recently published to, and say why.
+      const latest = mine.flatMap(x => ctx.accounts.projectsIn(x.id).filter(p => p.live_deployment_id)).sort((a, b) => (b.last_imported_at ?? "").localeCompare(a.last_imported_at ?? ""))[0];
+      const guess = latest && mine.find(x => x.id === latest.space_id);
       const list = mine.map(x => { const n = ctx.accounts.projectsIn(x.id).filter(p => p.live_deployment_id).map(p => p.name).slice(0, 2); return `- ${x.name} (${addr(x)})${n.length ? `: ${n.join(", ")}` : ""}`; }).join("\n");
-      return say(`${w ? `There's no space called "${wanted}". ` : ""}Which space should ${h} go on? Every artifact in that space moves onto it.\n${list}\n\nAsk the person, then call again with space set.`, { status: "choose_space", spaces: mine.map(x => ({ name: x.name, address: addr(x) })) });
+      return say(`${w ? `There's no space called "${wanted}". ` : artifact && !art ? `Couldn't find the artifact "${artifact}". ` : ""}Which space should ${h} go on? Every artifact in that space moves onto it.${guess ? ` Probably ${guess.name} (${addr(guess)}), where "${latest!.name}" is.` : ""}\n${list}\n\nConfirm with the person, then call again with space set.`, { status: "choose_space", suggested: guess ? { name: guess.name, address: addr(guess) } : null, spaces: mine.map(x => ({ name: x.name, address: addr(x) })) });
     }
     const on = `${space.name} (${addr(space)})`;
     const sub = (row: { space_path?: string | null }) => row.space_path ? `/${row.space_path}` : "";
