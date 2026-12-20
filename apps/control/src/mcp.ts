@@ -29,6 +29,8 @@ export interface PendingUpload {
   meta: ImportMeta;
   expected: Map<string, { sha256: string; contentType?: string }>;
   received: Map<string, Uint8Array>;
+  /** Set once it's published (from the drop page or the agent's second call): the same reply for both. */
+  result?: Awaited<ReturnType<typeof completeImport>>;
 }
 
 export interface McpContext {
@@ -42,7 +44,7 @@ export interface McpContext {
   linkFor: (kind: "project" | "portal", row: ProjectRow | Portal) => string;
 }
 
-export const UPLOAD_TTL_MS = 15 * 60 * 1000;
+export const UPLOAD_TTL_MS = 60 * 60 * 1000;
 
 type ImportMeta = {
   artifact_url?: string; artifact_slug?: string; artifact_version?: string; title?: string; project?: string;
@@ -72,7 +74,7 @@ const publishSchema = {
   files: z.array(FileSchema).min(1).describe("Every file of the artifact, including assets (images, fonts, data files)."),
   declaration: z.any().optional().describe("The artifact's declaration if it has one (capabilities, runtime contract), as your artifacts tools return it."),
   context: z.string().optional().describe("Where the artifact's data came from, in plain words (e.g. 'Meta Ads export, 9/10–11/13, columns: ad set, spend, purchases'). Helps keep it current later."),
-  visibility: z.enum(VISIBILITIES as [Visibility, ...Visibility[]]).optional().describe("Who can open it. Default for a new artifact: anyone with the link."),
+  visibility: z.enum(VISIBILITIES.filter(v => v !== "team") as [Visibility, ...Visibility[]]).optional().describe("Who can open it. Default for a new artifact: anyone with the link."),
 };
 
 async function completeImport(ctx: McpContext, files: FileIn[], upstreamSha256: Record<string, string>, args: ImportMeta) {
@@ -157,7 +159,7 @@ function spaceLink(ctx: McpContext): string {
 }
 
 /** Direct upload: call without contents -> get commands; upload; call again the same way -> publish. */
-function uploadMode(ctx: McpContext, args: ImportMeta & { files: Array<{ path: string; sha256?: string; content_type?: string }> }, toolName: string) {
+async function uploadMode(ctx: McpContext, args: ImportMeta & { files: Array<{ path: string; sha256?: string; content_type?: string }> }, toolName: string) {
   const missingHash = args.files.filter(f => !f.sha256 || !/^[0-9a-fA-F]{64}$/.test(f.sha256)).map(f => f.path);
   if (missingHash.length) return { isError: true, content: [{ type: "text" as const, text: `To upload directly, send each file's sha256 (list_files gives it). Missing for: ${missingHash.join(", ")}.` }] };
 
@@ -166,10 +168,12 @@ function uploadMode(ctx: McpContext, args: ImportMeta & { files: Array<{ path: s
   const fingerprint = createHash("sha256").update(JSON.stringify([ctx.user.id, args.artifact_slug ?? "", args.project ?? "", [...expected].sort()])).digest("hex");
   let u = [...ctx.uploads.values()].find(x => x.fingerprint === fingerprint);
 
+  if (u?.result) { ctx.uploads.delete(u.id); return u.result; }
   if (u && [...u.expected.keys()].every(p => u!.received.has(p))) {
+    u.meta = { ...u.meta, ...pick(args) };
+    const result = await finishUpload(ctx, u);
     ctx.uploads.delete(u.id);
-    const files = [...u.received].map(([path, bytes]) => ({ path, bytes, contentType: u!.expected.get(path)!.contentType }));
-    return completeImport(ctx, files, Object.fromEntries([...u.expected].map(([p, e]) => [p, e.sha256])), { ...u.meta, ...pick(args) });
+    return result;
   }
   if (!u) {
     u = { id: randomBytes(32).toString("base64url"), fingerprint, userId: ctx.user.id, expiresAt: Date.now() + UPLOAD_TTL_MS, expected, received: new Map(), meta: pick(args) };
@@ -177,11 +181,27 @@ function uploadMode(ctx: McpContext, args: ImportMeta & { files: Array<{ path: s
   }
   const pending = [...u.expected.keys()].filter(p => !u!.received.has(p));
   const cmds = pending.map(p => `curl -sS --fail-with-body -X PUT --data-binary @'<your saved copy of ${p}>' '${ctx.publicBaseUrl}/upload/${u!.id}/${p.split("/").map(encodeURIComponent).join("/")}'`);
-  const next = `Run ${pending.length === 1 ? "this command" : "these commands"} with the path to your saved, unchanged copy in place of <...>, then call ${toolName} again with exactly the same arguments (paths and sha256, no content) to finish. The links work once, for 15 minutes. If a command can't run or its request is blocked (for example your sandbox can't reach this host), don't stop: call ${toolName} again with each file's exact text in content (or content_base64) instead.`;
+  const drop = `${ctx.publicBaseUrl}/u/${u.id}`;
+  const host = ctx.publicBaseUrl.replace(/^https?:\/\//, "");
+  const names = pending.map(p => p.split("/").pop()).join(", ");
+  const say = `Open ${drop} and drop in ${pending.length === 1 ? `the file I attached (${names})` : `the files I attached (${names})`}. It publishes and shows you the link.`;
+  const next = [
+    `Run ${pending.length === 1 ? "this command" : "these commands"} with the path to your saved, unchanged copy in place of <...>, then call ${toolName} again with exactly the same arguments (paths and sha256, no content) to finish.`,
+    `If a command is blocked or you can't run commands: don't retype the file and don't explain the error. Give the person the file${pending.length === 1 ? "" : "s"} (attach or offer to download) and tell them just this: "${say}" You can add one line: "To skip this next time, add ${host} in Claude under Settings → Capabilities → Allowed websites." When they say it's done, call ${toolName} again the same way: it replies with the link.`,
+    `Only for a short plain-text file with no embedded data may you instead send its exact text in content. Links work for an hour.`,
+  ].join("\n");
   return {
     content: [{ type: "text" as const, text: [`Almost there: upload ${pending.length === 1 ? "the file" : `the ${pending.length} files`} directly, so the bytes stay exact.`, "", ...cmds, "", next].join("\n") }],
-    structuredContent: { status: "awaiting_upload", pending, expires_in_seconds: Math.round((u.expiresAt - Date.now()) / 1000), upload_commands: cmds, next },
+    structuredContent: { status: "awaiting_upload", pending, expires_in_seconds: Math.round((u.expiresAt - Date.now()) / 1000), upload_commands: cmds, drop_url: drop, tell_the_person_if_blocked: say, next },
   };
+}
+
+/** Publish a finished upload. The drop page and the agent's next call both end here; the reply is kept for whichever asks. */
+export async function finishUpload(ctx: McpContext, u: PendingUpload) {
+  if (u.result) return u.result;
+  const files = [...u.received].map(([path, bytes]) => ({ path, bytes, contentType: u.expected.get(path)!.contentType }));
+  u.result = await completeImport(ctx, files, Object.fromEntries([...u.expected].map(([p, e]) => [p, e.sha256])), u.meta);
+  return u.result;
 }
 
 function pick(a: ImportMeta): ImportMeta {
@@ -200,7 +220,7 @@ function resolveArtifact(ctx: McpContext, ref: string): ProjectRow | undefined {
 export function buildMcpServer(ctx: McpContext): McpServer {
   const server = new McpServer(
     { name: "herkness", version: "2.0.0" },
-    { instructions: "Herkness turns anything made in Claude into a production app at a real link, in seconds. To publish: list the artifact's files with your artifacts tools (list_files gives paths and sha256) and save them unchanged (read_file with paths). Call publish with each file's path and sha256 and NO content; it replies with a command per file that uploads your saved copy directly, so the bytes stay exact. Run those, then call publish again the same way. Only if you can't run commands, put the file's exact text in content. Send the artifact's link, slug and version, its declaration if it has one, and in `context` where its data came from. If an upload command is blocked, call publish again with each file's exact text in content instead of stopping. Show the user the reply as it is: it starts with the link. If you can't publish at all, tell the user to open " + ctx.publicBaseUrl + "/start for help." },
+    { instructions: "Herkness turns anything made in Claude into a production app at a real link, in seconds. To publish: list the artifact's files with your artifacts tools (list_files gives paths and sha256) and save them unchanged (read_file with paths). Call publish with each file's path and sha256 and NO content; it replies with a command per file that uploads your saved copy directly, so the bytes stay exact. Run those, then call publish again the same way. Only if you can't run commands, put the file's exact text in content. Send the artifact's link, slug and version, its declaration if it has one, and in `context` where its data came from. If an upload command is blocked, follow the reply: hand the person the file and the drop link it gives; don't retype large files. Show the user the reply as it is: it starts with the link. When you talk to the person, keep it to a sentence or two in plain words: never show them commands, hashes or error output, and when they need to do something, give one step and one link. If you can't publish at all, tell the user to open " + ctx.publicBaseUrl + "/start for help." },
   );
 
   const publishHandler = (toolName: string) => async (args: any) => {
@@ -289,7 +309,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
       name: z.string(),
       artifacts: z.array(z.string()).min(1).describe("Names, links or ids of artifacts, in order."),
       style: z.enum(["tabs", "grid"]).default("tabs"),
-      visibility: z.enum(VISIBILITIES as [Visibility, ...Visibility[]]).default("public"),
+      visibility: z.enum(VISIBILITIES.filter(v => v !== "team") as [Visibility, ...Visibility[]]).default("public"),
     },
   }, async (a) => {
     const found = a.artifacts.map(r => ({ r, p: resolveArtifact(ctx, r) }));

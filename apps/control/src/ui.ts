@@ -329,7 +329,7 @@ export function landingPage(ctx: UiContext, user: User | undefined, connectorUrl
   </form>
   <p class="hint" style="text-align:center">Or connect Claude once, then just say <b>“publish this to Herkness”</b>.</p>
   <div class="copyfield"><code>${e(connectorUrl)}</code><button class="btn small" type="button" data-copy="${e(connectorUrl)}">Copy</button></div>
-  <p class="hint">Claude → Settings → Connectors → Add custom connector → paste this URL → Connect.</p>
+  <p class="hint">Claude → Settings → Plugins → Add → Add custom connector → paste this URL.</p>
 </div>
 <div class="steps"><div><b>One message</b>Say “publish this”. You get a link.</div><div><b>Looks identical</b>Every version is checked against the original before it goes live.</div><div><b>Yours to manage</b>Claim it, choose who sees it, stack many into one portal.</div></div>
 </div></section>

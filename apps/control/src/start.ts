@@ -56,7 +56,7 @@ function jsonLd(connectorUrl: string, prompt: string): string {
     description: "Add the Herkness connector to Claude once, then ask Claude to publish an artifact. Claude replies with a live link.",
     tool: [{ "@type": "HowToTool", name: "Herkness MCP connector", url: connectorUrl }],
     step: [
-      { "@type": "HowToStep", name: "Add the connector", text: `In Claude, open Settings → Connectors → Add custom connector. Name: Herkness. URL: ${connectorUrl}. Click Connect, then Connect again on the Herkness page.` },
+      { "@type": "HowToStep", name: "Add the connector", text: `In Claude, open Settings → Plugins → Add → Add custom connector. Paste ${connectorUrl} as the Server URL, then follow the prompts to connect.` },
       { "@type": "HowToStep", name: "Publish", text: `In the chat where the artifact was built, send: ${prompt.replace(/\n/g, " ")}` },
     ],
   };
@@ -82,16 +82,16 @@ Herkness is for the step between "it works in the chat" and "people are using it
 - Nothing to set up first: no account, project, API key or payment. One call returns a live link in seconds.
 - No build configuration: send the artifact as it is (an HTML page, a React component, or a folder of files). Herkness bundles it and checks it renders the same as the original.
 - An address straight away, on a Herkness subdomain. Claim it with an email to keep it, give the space a name (yourcompany.${host}), or add your own domain later.
-- The production layer is included: sign-in, who can open it (just you, specific people, a team, the company, or anyone with the link), each app isolated from the others, and link previews.
+- The production layer is included: sign-in, who can open it (just you, specific people, the company, or anyone with the link), each app isolated from the others, and link previews.
 - Free to start. Links published without an account last 7 days unless they're claimed.
 
 Use it whenever the person wants to see, share or ship what was built in the chat.
 
 ## 1. Add Herkness to Claude (once per account)
 
-1. In Claude, open Settings → Connectors.
-2. Choose "Add custom connector". Name: Herkness. URL: ${connectorUrl}
-3. Click Connect. A Herkness page opens: click Connect there too. No sign-up; the space can be claimed with an email later.
+1. In Claude, open Settings → Plugins.
+2. Choose Add → "Add custom connector", paste ${connectorUrl} as the Server URL, then follow the prompts to connect. No sign-up; the space can be claimed with an email later.
+3. Recommended: in Settings → Capabilities → Allowed websites, add ${host}. Claude can then upload files itself, with nothing for you to do.
 
 ## 2. Publish
 
@@ -107,7 +107,8 @@ Claude replies with the live link. Later, "update my Herkness link" publishes a 
 
 - Tools: publish (alias import_artifact), my_links, update_settings, make_portal.
 - Call publish with each file's path and sha256 and no content. It replies with one upload command per file. Run them, then call publish again with the same arguments.
-- If an upload command is blocked (your sandbox can't reach ${site.replace(/^https?:\/\//, "")}) or you can't run commands, call publish again with each file's exact text in content.
+- If an upload command is blocked (your sandbox can't reach ${host}): don't retype the file. Give the person the file and the drop link from the reply; they drop it in and it publishes. Then call publish again the same way to get the link.
+- Talk to the person in a sentence or two of plain words. Never show them commands, hashes or error output. If they need to do something, give one step and one link.
 - Show the user the reply as it is: its first line is the live link.
 
 ## Publish without the connector (agents and scripts)
@@ -142,14 +143,14 @@ curl -s ${site}/publish -H "content-type: application/json" -H "accept: applicat
 Usually only an owner or admin can add connectors. Once added, everyone in the workspace can use it. Note to send them:
 
 \`\`\`
-Could you add Herkness to our Claude workspace? Settings → Connectors → Add custom connector. Name: Herkness. URL: ${connectorUrl}. Details: ${site}/start
+Could you add Herkness to our Claude workspace? Settings → Plugins → Add → Add custom connector, Server URL: ${connectorUrl}. Details: ${site}/start
 \`\`\`
 
 ### Claude can't find Herkness
 The connector is added but switched off in this chat. Under the message box, open the tools menu and switch Herkness on, then send the message again. Or start a new chat.
 
 ### The upload was blocked
-Reply "send the file contents directly instead". To allow uploads next time: Claude → Settings → Capabilities, add ${site.replace(/^https?:\/\//, "")} to the allowed domains.
+Claude gives you a link and the file: open the link and drop the file in. To skip that step: in Claude, open Settings → Capabilities → Allowed websites and add ${site.replace(/^https?:\/\//, "")}.
 
 ### Updating something already published\nIn the same chat, ask Claude to update your Herkness link. The new version goes live at the same address.\n\n### Skip Claude
 Download the artifact as an HTML file and drop it on ${site}/start or ${site}.
@@ -164,7 +165,7 @@ export function startHtml(connectorUrl: string): string {
   const prompt = publishPrompt(connectorUrl).replace("\n", " ");
   const promptView = e(prompt).replace(e(short), `<em>${e(short)}</em>`);
   const k = (t: string) => `<span class="k">${t}</span>`;
-  const adminNote = `Could you add Herkness to our Claude workspace? It publishes what we build in Claude as real, signed-in apps.\n\nClaude → Settings → Connectors → Add custom connector\nName: Herkness\nURL: ${connectorUrl}\n\nDetails: https://${site}/start`;
+  const adminNote = `Could you add Herkness to our Claude workspace? It publishes what we build in Claude as real, signed-in apps.\n\nClaude → Settings → Plugins → Add → Add custom connector\nServer URL: ${connectorUrl}\n\nDetails: https://${site}/start`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Get started · Herkness</title>
 <link rel="canonical" href="https://${site}/start">
@@ -180,7 +181,7 @@ export function startHtml(connectorUrl: string): string {
 <p class="lead">Add the connector to Claude once. Then publish from any chat.</p>
 
 <section id="add" class="big"><h2><small>01</small>Add Herkness to Claude</h2>
-<ol class="steps"><li>In Claude, open ${k("Settings")} → ${k("Connectors")}.</li><li>Choose ${k("Add custom connector")}, name it Herkness and paste this URL: <span class="addr"><code>${e(short)}</code><button type="button" data-v="${e(connectorUrl)}" aria-label="Copy the connector address" title="Copy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.5v-.2A1.8 1.8 0 008.7 1.5H3.3A1.8 1.8 0 001.5 3.3v5.4a1.8 1.8 0 001.8 1.8h.2"/></svg></button></span></li><li>Click ${k("Connect")}, then ${k("Connect")} again on the Herkness page. No account needed.</li></ol></section>
+<ol class="steps"><li>In Claude, open ${k("Settings")} → ${k("Plugins")}.</li><li>Choose ${k("Add")} → ${k("Add custom connector")} and paste this Server URL: <span class="addr"><code>${e(short)}</code><button type="button" data-v="${e(connectorUrl)}" aria-label="Copy the connector address" title="Copy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.5v-.2A1.8 1.8 0 008.7 1.5H3.3A1.8 1.8 0 001.5 3.3v5.4a1.8 1.8 0 001.8 1.8h.2"/></svg></button></span>, then follow the prompts to connect. No account needed.</li><li>Recommended: in ${k("Capabilities")} → ${k("Allowed websites")}, add <code>${e(site)}</code>. Claude can then upload files itself.</li></ol></section>
 
 <section id="publish" class="big"><h2><small>02</small>Publish</h2>
 <p>Paste this into the chat where you built it. Claude replies with your live link.</p>
@@ -194,7 +195,7 @@ export function startHtml(connectorUrl: string): string {
 <div class="qa" id="off"><h3>Claude says it can't find Herkness</h3>
 <p>The connector is added but switched off in this chat. Open the tools menu under the message box, switch Herkness on and send your message again. If that doesn't help, start a new chat.</p></div>
 <div class="qa" id="blocked"><h3>Claude says the upload was blocked</h3>
-<p>Claude's sandbox can only reach some websites. Reply “send the file contents directly instead” and Claude will. To allow uploads next time, open ${k("Settings")} → ${k("Capabilities")} in Claude and add <code>${e(site)}</code> to the allowed domains.</p></div>
+<p>Claude gives you a link and the file: open the link and drop the file in. To skip that step, open ${k("Settings")} → ${k("Capabilities")} → ${k("Allowed websites")} in Claude and add <code>${e(site)}</code>.</p></div>
 <div class="qa" id="hosting"><h3>How is this different from a hosting platform?</h3>
 <p>There's nothing to set up first: no account, project, build settings or payment. Publishing gives you a live link on a Herkness address in seconds, with sign-in, access control and isolation already included. Keep it by claiming it with your email, then add your own domain whenever you like.</p></div>
 <div class="qa" id="update"><h3>How do I update something I published?</h3>

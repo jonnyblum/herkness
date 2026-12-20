@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { Store, type ProjectRow } from "../../../packages/core/src/store.ts";
 import { Accounts, VISIBILITIES, type Portal, type User, type Visibility, type Role, type Space } from "../../../packages/core/src/accounts.ts";
-import { buildMcpServer, type PendingUpload, type FileIn, publishFiles } from "./mcp.ts";
+import { buildMcpServer, type PendingUpload, type FileIn, publishFiles, finishUpload } from "./mcp.ts";
 import { page as brandPage, escapeHtml } from "./auth.ts";
 import { startHtml, startMarkdown } from "./start.ts";
 import { themeChoice, themeCookie, type ThemeChoice } from "./theme.ts";
@@ -282,7 +282,7 @@ export function createControlServer(cfg: ControlConfig) {
         if (/text\/html/.test(accept) && !/^text\/markdown/.test(accept)) return redirect(res, "/start#add");
         res.writeHead(200, { "content-type": "text/markdown; charset=utf-8", "cache-control": "public, max-age=300" }).end(startMarkdown(`${controlOrigin}/mcp`)); return;
       }
-      if (!user) { res.writeHead(401, { "www-authenticate": oauth.challenge, "content-type": "application/json" }).end(JSON.stringify({ error: "unauthorized", error_description: `This is the Herkness MCP connector. Add ${controlOrigin}/mcp as a custom connector in Claude (Settings → Connectors). Setup help: ${controlOrigin}/start.md` })); return; }
+      if (!user) { res.writeHead(401, { "www-authenticate": oauth.challenge, "content-type": "application/json" }).end(JSON.stringify({ error: "unauthorized", error_description: `This is the Herkness MCP connector. Add ${controlOrigin}/mcp as a custom connector in Claude (Settings → Plugins → Add → Add custom connector). Setup help: ${controlOrigin}/start.md` })); return; }
       if (req.method !== "POST") { res.writeHead(405, { allow: "POST" }).end(); return; }
       const body = JSON.parse((await readBody(req)).toString("utf8") || "null");
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
@@ -308,6 +308,55 @@ export function createControlServer(cfg: ControlConfig) {
       if (got !== exp.sha256) { res.writeHead(422, { "content-type": "text/plain" }).end(`refused ${p}: received ${body.length} bytes with sha256 ${got}, expected ${exp.sha256}. Upload the unchanged file.\n`); return; }
       u.received.set(p, new Uint8Array(body));
       res.writeHead(200, { "content-type": "text/plain" }).end(`ok ${p} ${got}\n`);
+      return;
+    }
+
+    // ---- drop page: when an AI can't upload from its sandbox, the person drops the file here instead ----
+    const dm = path.match(/^\/u\/([A-Za-z0-9_-]{43})(\/finish)?$/);
+    if (dm) {
+      const u = uploads.get(dm[1]);
+      const gone = !u || u.expiresAt < Date.now();
+      if (dm[2]) {
+        if (req.method !== "POST" || !sameOrigin(req, controlOrigin)) { res.writeHead(405).end(); return; }
+        const json = (status: number, body: unknown) => res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(body));
+        if (gone) return json(410, { error: "This link has expired. Ask your AI to publish again." });
+        const missing = [...u!.expected.keys()].filter(p => !u!.received.has(p));
+        if (missing.length) return json(409, { error: `Still missing: ${missing.join(", ")}` });
+        const owner = accounts.getUser(u!.userId);
+        if (!owner) return json(410, { error: "This link has expired. Ask your AI to publish again." });
+        const r: any = await finishUpload(mcpContext(owner), u!);
+        const text: string = r.content?.[0]?.text ?? "";
+        return json(200, { url: r.structuredContent?.url ?? null, manage: r.structuredContent?.manage_url ?? null, error: r.isError ? "That didn’t work. Ask your AI to try again." : undefined });
+      }
+      if (req.method !== "GET") { res.writeHead(405).end(); return; }
+      if (gone) { html(res, 410, smallPage("Link expired", `<h1>This link has expired</h1><p>Ask your AI to publish again. It'll give you a new one.</p>`)); return; }
+      const files = [...u!.expected].map(([p, x]) => ({ path: p, name: p.split("/").pop(), sha256: x.sha256, done: u!.received.has(p) }));
+      const one = files.length === 1;
+      const body = `<h1>Drop in ${one ? "your file" : "your files"}</h1><p>${one ? `The one your AI gave you: <b>${escapeHtml(files[0].name)}</b>.` : `The ones your AI gave you: ${files.map(f => `<b>${escapeHtml(f.name)}</b>`).join(", ")}.`}</p>
+<label class="drop" id="drop"><input type="file" id="pick" ${one ? "" : "multiple"} hidden><span id="dmsg">Drop it here, or click to choose</span></label>
+<div id="out"></div>
+<style>.drop{display:flex;align-items:center;justify-content:center;min-height:140px;margin:0 0 16px;padding:18px;border:1.5px dashed var(--line-hover);border-radius:14px;color:var(--muted);text-align:center;cursor:pointer;transition:border-color .15s,background .15s}.drop:hover,.drop.over{border-color:var(--ink);color:var(--ink)}.drop.busy{pointer-events:none;opacity:.6}#out .err{color:#c0392b;font-size:14px;margin:0 0 12px}#out .ok{margin:0 0 12px}</style>
+<script>(function(){var F=${JSON.stringify(files).replace(/</g, "\\u003c")},ID=${JSON.stringify(dm[1])},drop=document.getElementById("drop"),pick=document.getElementById("pick"),msg=document.getElementById("dmsg"),out=document.getElementById("out");
+function hex(b){return [].map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")}
+function say(h){out.innerHTML=h}
+function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML}
+async function take(list){drop.classList.add("busy");msg.textContent="Uploading…";say("");
+ for(var i=0;i<list.length;i++){var f=list[i],buf=await f.arrayBuffer(),h=hex(await crypto.subtle.digest("SHA-256",buf));
+  var m=F.find(function(x){return x.sha256===h})||F.find(function(x){return x.name===f.name});
+  if(!m){say('<p class="err">'+esc(f.name)+" isn't one of the files your AI asked for.</p>");continue}
+  if(m.sha256!==h){say('<p class="err">That '+esc(f.name)+" isn't the same as the one your AI made. Use the file it gave you, unchanged.</p>");continue}
+  var r=await fetch("/upload/"+ID+"/"+m.path.split("/").map(encodeURIComponent).join("/"),{method:"PUT",body:buf});if(r.ok)m.done=true;else say('<p class="err">Couldn’t upload '+esc(f.name)+". Try again.</p>")}
+ var left=F.filter(function(x){return !x.done});drop.classList.remove("busy");
+ if(left.length){msg.textContent="Now drop in: "+left.map(function(x){return x.name}).join(", ");return}
+ msg.textContent="Publishing…";drop.classList.add("busy");
+ var res=await fetch("/u/"+ID+"/finish",{method:"POST"}),j=await res.json().catch(function(){return{}});drop.style.display="none";
+ if(j.url){say('<p class="ok"><b>It’s live.</b> Your AI can see it too.</p><div class="field"><code>'+esc(j.url)+'</code><button type="button" id="cp">Copy</button></div><a class="btn" href="'+esc(j.url)+'" target="_blank" rel="noopener">Open</a>');document.getElementById("cp").onclick=function(){navigator.clipboard.writeText(j.url);this.textContent="Copied"}}
+ else if(j.manage)say('<p class="ok"><b>Almost there.</b> It needs a quick look before it goes live.</p><a class="btn" href="'+esc(j.manage)+'">Review and publish</a>');
+ else say('<p>'+esc(j.error||"Something went wrong. Ask your AI to try again.")+"</p>")}
+pick.addEventListener("change",function(){if(pick.files.length)take(pick.files)});
+drop.addEventListener("dragover",function(e){e.preventDefault();drop.classList.add("over")});drop.addEventListener("dragleave",function(){drop.classList.remove("over")});
+drop.addEventListener("drop",function(e){e.preventDefault();drop.classList.remove("over");if(e.dataTransfer.files.length)take(e.dataTransfer.files)})})();</script>`;
+      html(res, 200, smallPage(one ? "Drop in your file" : "Drop in your files", body), { "cache-control": "no-store", "x-robots-tag": "noindex" });
       return;
     }
 
@@ -668,7 +717,8 @@ export function createControlServer(cfg: ControlConfig) {
       if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" }).end("internal error");
     }
   });
-  return { server, store, accounts, domains };
+  // Tests drive the connector for a given user and look at pending uploads.
+  return { server, store, accounts, domains, uploads, mcpFor: (user: User) => buildMcpServer(mcpContext(user)) };
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {

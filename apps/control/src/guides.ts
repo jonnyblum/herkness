@@ -44,8 +44,8 @@ Claude's own share link works for a quick look, but it lives on Claude's site, e
 
 ## Steps
 
-1. In Claude, open **Settings → Connectors** and choose **Add custom connector**.
-2. Name it Herkness and paste \`herkness.com/mcp\`. Click **Connect**, then **Connect** again on the Herkness page. No sign-up.
+1. In Claude, open **Settings → Plugins** and choose **Add → Add custom connector**.
+2. Paste \`https://herkness.com/mcp\` as the Server URL, then follow the prompts to connect. No sign-up.
 3. In the chat where you built the artifact, send:
 
 \`\`\`
