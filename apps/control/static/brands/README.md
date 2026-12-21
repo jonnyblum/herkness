@@ -7,6 +7,7 @@ Each source window on the homepage shows the tool's real icon when a file for it
 | `claude.svg` | Claude | Simple Icons (claude), colour #D97757 |
 | `chatgpt.png` | ChatGPT | Supplied by the owner (OpenAI mark) |
 | `lovable.png` | Lovable | Supplied by the owner |
+| `grok.svg` | Grok | Grok mark from @lobehub/icons (monochrome, drawn in the text colour) |
 | `tableau.png` | Tableau | Supplied by the owner |
 
 Use the official file and follow each company's brand guidelines (no recolouring or redrawing).

@@ -54,6 +54,14 @@ h1{font-weight:600;font-size:clamp(42px,5.2vw,62px);line-height:1.02;letter-spac
 .prompt .bar .btn.sm{white-space:nowrap}@media (min-width:561px){.prompt .bar .btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px}}.prompt .bar span{font-size:13px;color:var(--muted)}.prompt .bar .ps{display:none}@media (max-width:560px){.prompt .bar .pl{display:none}.prompt .bar .ps{display:inline}.sub .l3{display:none}.prompt .bar span{white-space:nowrap}.prompt pre .cl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 .prompt pre{margin:0;padding:18px;white-space:pre-wrap;font:13.5px/1.7 "Geist Mono",monospace;color:var(--ink2)}
 .prompt pre em{font-style:normal;color:inherit}
+.start{position:relative;display:inline-flex;align-items:center;gap:14px;margin:22px auto 0;padding:12px 18px;cursor:pointer}.start .st{font-size:15px;color:var(--ink2)}.ais{display:flex;gap:8px}
+.ai{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--prompt-bg);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+.ai:hover,.ai.on{background:var(--silver2);border-color:var(--line2)}.ai .bi{width:20px;height:20px;display:block}.ai b{width:18px;height:18px;border-radius:5px}
+.prompt.pop{position:absolute;z-index:20;bottom:100%;cursor:auto;left:50%;transform:translateX(-50%);width:min(330px,calc(100vw - 32px));max-width:none;margin:0;overflow:visible;box-shadow:var(--float-shadow)}
+.prompt.pop .nl{display:none}.prompt.pop .cl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.prompt.pop::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px}
+.prompt.pop .bar{padding:6px 6px 6px 14px}.prompt.pop .bar span{font-size:12.5px;white-space:nowrap}.prompt.pop .bar .btn.sm{height:28px;padding:0 12px;font-size:12.5px;border-radius:7px}
+.prompt.pop pre{padding:11px 14px 13px;font:12.5px/1.55 Geist,-apple-system,sans-serif;color:var(--ink2)}
+@media (max-width:560px){.prompt.pop .cl{-webkit-line-clamp:2}.start{margin-top:14px;gap:12px}.start .st{font-size:14px}.ai{width:40px;height:40px}}
 .fine{margin:18px auto 0;font-size:13px;color:var(--muted)}
 .fl{white-space:nowrap;font-size:clamp(10px,2.95vw,13px)}
 .addr-pill{display:inline-flex;align-items:center;gap:2px;margin:8px auto 0;height:30px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:8px;background:transparent;vertical-align:middle}
@@ -203,7 +211,7 @@ function portalBrowser(): string {
 /** The one message people paste into the chat where they built something. */
 export function publishPrompt(connectorUrl: string): string {
   const short = connectorUrl.replace(/^https?:\/\//, "");
-  return `Use ${short} to publish this artifact and reply with the live link.\nIf not set up yet, read ${short.replace(/\/mcp$/, "")}/start and walk me through it.`;
+  return `Use ${short} to publish this artifact and reply with the live link.\nIf not set up yet, read ${short.replace(/\/mcp$/, "")}/start.md and walk me through it.`;
 }
 
 export function landingHtml(connectorUrl: string, opts: { signedIn?: boolean; notice?: KeepNotice } = {}): string {
@@ -232,7 +240,8 @@ ${opts.notice ? `<div class="keep">${keepNoticeHtml(opts.notice, c => `<a href="
   <span class="chip"><b></b>Anyone can push to prod.</span>
   <h1>Build anywhere.<br>Host on your domain.</h1>
   <p class="sub">Turn what you’re building into a <span class="nw">production-grade app in seconds.</span><span class="l3"><br>Sign-in, security, your domain, your brand.</span></p>
-  <div class="prompt"><div class="bar"><span><span class="pl">Paste into the chat where you built it</span><span class="ps">Paste into your AI chat</span></span><button class="btn dark sm" type="button" data-copy="${e(prompt)}">Copy prompt</button></div><pre><span class="cl">${promptView}</span></pre></div>
+  <div class="start" id="start"><span class="st">Start with</span><span class="ais">${[["claude", "Claude", "#D97757"], ["chatgpt", "ChatGPT", "#10a37f"], ["grok", "Grok", "#111"]].map(([id, name, c]) => `<button class="ai" type="button" data-ai="${name}" aria-label="Copy the prompt for ${name}" aria-haspopup="dialog">${brandIcon(id, c)}</button>`).join("")}</span>
+    <div class="prompt pop" id="pp" role="dialog" aria-label="Prompt to paste" hidden><div class="bar"><span>Paste into <span id="ppn">Claude</span></span><button class="btn dark sm" type="button" data-copy="${e(prompt)}">Copy prompt</button></div><pre><span class="cl">${promptView}</span></pre></div></div>
   <form id="up" method="post" action="/publish" hidden><input type="file" id="file" accept=".html,.htm,text/html"><textarea name="html" id="html"></textarea><input type="hidden" name="filename" id="fname"></form>
 </div></header>
 
@@ -287,21 +296,24 @@ svg.appendChild(el("path",{d:"M"+mx+" "+jy+" L"+mx+" "+(h-1.5)}));
 svg.appendChild(el("path",{d:"M"+(mx-5.5)+" "+(h-7)+" L"+mx+" "+(h-1.5)+" L"+(mx+5.5)+" "+(h-7)}))}
 addEventListener("resize",draw);if(document.fonts)document.fonts.ready.then(draw);draw()})();
 
-// Phones: the subtext is two lines, its first as wide as the headline's first; the prompt box is about as wide
-// as the subtext and shows two lines of the prompt (Copy still copies all of it).
-(function(){var h=document.querySelector("header h1"),sub=document.querySelector("header .sub"),box=document.querySelector(".prompt");if(!h||!sub||!box)return;
+// Phones: the subtext is two lines, its first as wide as the headline's first.
+(function(){var h=document.querySelector("header h1"),sub=document.querySelector("header .sub");if(!h||!sub)return;
 function lines(el){var r=document.createRange();r.selectNodeContents(el);return [].slice.call(r.getClientRects()).filter(function(x){return x.width>0})}
 function rows(el){var g={};lines(el).forEach(function(x){var k=Math.round(x.top);g[k]=g[k]||[];g[k].push(x)});return Object.keys(g).sort(function(a,b){return a-b}).map(function(k){var l=g[k];return Math.max.apply(null,l.map(function(x){return x.right}))-Math.min.apply(null,l.map(function(x){return x.left}))})}
-var pre=box.querySelector("pre");
-function fit(){if(innerWidth>560){sub.style.fontSize="";
-// Desktop: the box is as wide as the subtext's first line, and the prompt keeps to its two lines.
-box.style.width=Math.round(rows(sub)[0])+"px";box.style.marginLeft=box.style.marginRight="auto";
-var f=13.5;pre.style.fontSize=f+"px";var lh=function(){var c=getComputedStyle(pre);return pre.clientHeight-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom)>2.5*parseFloat(c.lineHeight)};while(f>10&&lh()){f-=.25;pre.style.fontSize=f+"px"}return}
-pre.style.fontSize="";
+function fit(){if(innerWidth>560){sub.style.fontSize="";return}
 var t=document.createRange();t.selectNodeContents(h.firstChild);var target=t.getBoundingClientRect().width,f=16;sub.style.fontSize=f+"px";
-while(f<24&&rows(sub)[0]<target-2){f+=.25;sub.style.fontSize=f+"px"}while(f>12&&rows(sub)[0]>target+2){f-=.25;sub.style.fontSize=f+"px"}
-box.style.width=Math.round(Math.min(innerWidth-24,Math.max(Math.max.apply(null,rows(sub)),252)*1.05))+"px";box.style.marginLeft=box.style.marginRight="auto"}
+while(f<24&&rows(sub)[0]<target-2){f+=.25;sub.style.fontSize=f+"px"}while(f>12&&rows(sub)[0]>target+2){f-=.25;sub.style.fontSize=f+"px"}}
 fit();addEventListener("resize",fit);document.fonts&&document.fonts.ready.then(fit)})();
+
+// "Start with": hovering an AI shows the prompt; clicking one copies it straight away and shows it copied.
+(function(){var st=document.getElementById("start"),pp=document.getElementById("pp");if(!st||!pp)return;var nm=document.getElementById("ppn"),cp=pp.querySelector("[data-copy]"),t,hover=matchMedia("(hover:hover)").matches;
+function show(b){clearTimeout(t);nm.textContent=b?b.getAttribute("data-ai"):"your AI chat";st.querySelectorAll(".ai").forEach(function(x){x.classList.toggle("on",x===b)});pp.hidden=false}
+function hide(){pp.hidden=true;st.querySelectorAll(".ai.on").forEach(function(x){x.classList.remove("on")})}
+// Anywhere else in the row (the words, the space around the icons) means any AI chat.
+st.addEventListener(hover?"mouseover":"none",function(ev){var b=ev.target.closest(".ai");if(pp.contains(ev.target)||!b&&ev.target.closest(".ais")&&!pp.hidden)return;show(b)});
+st.addEventListener("click",function(ev){if(pp.contains(ev.target))return;show(ev.target.closest(".ai"));cp.click()});
+if(hover){st.addEventListener("mouseleave",function(){t=setTimeout(hide,250)});st.addEventListener("mouseenter",function(){clearTimeout(t)})}
+document.addEventListener("click",function(ev){if(!st.contains(ev.target))hide()});document.addEventListener("keydown",function(ev){if(ev.key==="Escape")hide()})})();
 
 // Clicking the text in a copy box copies it, like its button (a drag to select part of it still works).
 document.querySelectorAll(".prompt pre").forEach(function(pre){var b=pre.parentNode.querySelector("[data-copy]")||pre.closest(".prompt")&&pre.closest(".prompt").querySelector("[data-copy]");if(!b)return;pre.style.cursor="pointer";pre.title="Click to copy";pre.addEventListener("click",function(){if(String(getSelection()))return;b.click()})});
