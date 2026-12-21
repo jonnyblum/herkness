@@ -167,6 +167,7 @@ footer{border-top:1px solid var(--line)}footer .legal a{color:var(--muted)}foote
 @media (max-width:820px){.kpis em{display:none}.portal{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis div:nth-child(3){display:none}.chart .bars{height:96px}.portal{min-height:0}.kpis div{padding:8px 11px}.kpis small{font-size:10px}.kpis b{font-size:15.5px}.chart{padding:10px 12px;margin-top:10px}.chart .bars{margin-top:6px}.main{padding:14px 16px}.kpis{margin-top:12px}.mhead h4{font-size:15.5px}.mhead p{font-size:11px}.pbar{height:42px}}
 @media (max-width:1180px){.feats{grid-template-columns:1fr 1fr}}
 @media (max-width:760px){.prompt .nl{display:none}}
+@media (max-width:680px){.sub .l3{display:none}.sub .nw{display:block}}
 @media (max-width:820px){.flow{gap:0}.coltitle{margin:0 0 10px}.sources{margin-top:3px}.sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.sources .win{border-radius:9px}.sources .win .body{display:none}.sources .win .tb{border:0;height:32px;justify-content:center;padding:0 6px;background:var(--white)}.sources .win .tb i{display:none}.sources .win .tb span{margin:0;font-size:11.5px;font-weight:600;color:var(--ink)}.fan{display:block;width:100%;height:58px;margin:4px 0 12px;overflow:visible}.fan path{fill:none;stroke:var(--wire);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}.fan circle{fill:var(--accent)}.fan-tip path{fill:none;stroke:var(--wire);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}}
 @media (max-width:560px){.ptabs a:nth-child(n+2){display:none}.upd{display:none}.pbar{gap:14px;padding:0 12px}}
 @media (max-width:400px){.sources .win .tb span{font-size:10px;gap:4px}.sources{gap:6px}}
@@ -302,7 +303,7 @@ function lines(el){var r=document.createRange();r.selectNodeContents(el);return 
 function rows(el){var g={};lines(el).forEach(function(x){var k=Math.round(x.top);g[k]=g[k]||[];g[k].push(x)});return Object.keys(g).sort(function(a,b){return a-b}).map(function(k){var l=g[k];return Math.max.apply(null,l.map(function(x){return x.right}))-Math.min.apply(null,l.map(function(x){return x.left}))})}
 function fit(){if(innerWidth>560){sub.style.fontSize="";return}
 var t=document.createRange();t.selectNodeContents(h.firstChild);var target=t.getBoundingClientRect().width,f=16;sub.style.fontSize=f+"px";
-while(f<24&&rows(sub)[0]<target-2){f+=.25;sub.style.fontSize=f+"px"}while(f>12&&rows(sub)[0]>target+2){f-=.25;sub.style.fontSize=f+"px"}}
+while(f<20&&rows(sub)[0]<target-2){f+=.25;sub.style.fontSize=f+"px"}while(f>12&&rows(sub)[0]>target+2){f-=.25;sub.style.fontSize=f+"px"}}
 fit();addEventListener("resize",fit);document.fonts&&document.fonts.ready.then(fit)})();
 
 // "Start with": hovering an AI shows the prompt; clicking one copies it straight away and shows it copied.
